@@ -46,6 +46,8 @@
           ${kommend.map(x => { const r = LL.ex.stand(x); return `<a class="set-zeile" href="#/pruefung/${x.id}"><span><b>${esc(x.titel)}</b><small class="leise">${x.datum ? `${LL.ex.datumText(x)} · ${LL.ex.tageText(x)}` : 'ohne Datum'}${r.n ? ` · ${r.sitzt} von ${r.n} sitzen` : ''}</small></span>${LL.ex.balken(r)}</a>`; }).join('') || `<p class="leise">${LL.t('Bald eine Arbeit? Leg sie hier an und bereite dich vor.', 'Keine anstehenden Prüfungen.')}</p>`}
           <div class="kn-reihe"><a class="kn" href="#/pruefung-neu">${LL.icon('plus')} ${LL.t('Neue Arbeit', 'Neue Prüfung')}</a></div>
         </section>
+        ${!LL.apk && LL.istInstalliert && !LL.istInstalliert() && !p.appHinweisWeg ? `<div class="hinweis-zeile"><a class="sich-link" href="#/installieren">${LL.icon('start')}<span><b>OpenLab als App</b><small>${({apple: 'Safari: Teilen → Zum Home-Bildschirm', android: 'Chrome: Menü ⋮ → App installieren, oder als APK'})[LL.geraet()] || 'Am PC oder Mac als eigenes Fenster'}</small></span>${LL.icon('weiter')}</a><button class="kn-icon klein" data-app-weg aria-label="Hinweis ausblenden">${LL.icon('zu')}</button></div>` : ''}
+        ${LL.sicherungFaellig && LL.sicherungFaellig() ? `<a class="sich-link offen" href="#/sicherung">${LL.icon('schloss')}<span><b>Zeit für eine Sicherung</b><small>${esc(LL.sicherungStatus())} · dauert 10 Sekunden</small></span>${LL.icon('weiter')}</a>` : ''}
         <section class="karte">
           <h2>${LL.t('Deine Woche', 'Letzte 7 Tage')}</h2>
           <div class="woche" role="img" aria-label="Geübte Aufgaben in den letzten 7 Tagen: ${woche.map(w => `${w.tag} ${w.n}`).join(', ')}">
@@ -59,6 +61,8 @@
           <div class="kn-reihe"><a class="kn" href="#/neu">${LL.icon('plus')} Neues Set</a><a class="kn" href="#/material">${LL.icon('material')} Material</a></div>
         </section>
 `;
+      const weg = el.querySelector('[data-app-weg]');
+      if (weg) weg.onclick = () => { p.appHinweisWeg = true; LL.merke('profil'); weg.parentElement.remove(); };
     }
   });
 }

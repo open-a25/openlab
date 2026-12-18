@@ -12,16 +12,20 @@
   const ANBIETER = {
     claude: {name: 'Claude', firma: 'Anthropic', schluesselSeite: 'https://platform.claude.com/keys/api-keys', limitSeite: 'https://platform.claude.com/spending/spend-limits', preisSeite: 'https://platform.claude.com/docs/en/about-claude/pricing',
       modelle: [{id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5 (günstig)', ein: 0.10, aus: 0.50}, {id: 'claude-opus-5-5', name: 'Claude Opus 5.5 (stark, teurer)', ein: 4, aus: 20}],
-      alter: 'Die Verbraucherbedingungen von Anthropic setzen 18 Jahre voraus. Die API ist für Entwickler und Firmen gedacht.', limit: true, schule: true},
+      alter: 'Die Verbraucherbedingungen von Anthropic setzen 18 Jahre voraus. Die API ist für Entwickler und Firmen gedacht.', limit: true, schule: true, anfang: 'sk-ant-', konto: 'platform.claude.com',
+      schritte: ['Öffne die Seite von Anthropic und melde dich an (Google-Konto geht auch).', 'Unter <b>Billing</b> eine Zahlungsart hinterlegen und etwas Guthaben kaufen, zum Beispiel 5 $.', 'Links auf <b>API keys</b> und dann <b>Create key</b>. Als Namen zum Beispiel „OpenLab“.', 'Den Schlüssel kopieren. Er beginnt mit <code>sk-ant-</code> und wird nur einmal angezeigt.']},
     openai: {name: 'ChatGPT', firma: 'OpenAI', schluesselSeite: 'https://platform.openai.com/settings/organization/api-keys', limitSeite: 'https://platform.openai.com/settings/organization/limits', guthabenSeite: 'https://platform.openai.com/settings/organization/billing', preisSeite: 'https://developers.openai.com/api/docs/pricing',
       modelle: [{id: 'gpt-6-luna', name: 'GPT-6 Luna (günstig)', ein: 0.10, aus: 0.50}, {id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol (mittel)', ein: 2, aus: 10}, {id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra (stark, teuer)', ein: 8, aus: 40}],
-      alter: 'Laut OpenAI brauchen Minderjährige die Zustimmung der Eltern.', limit: true, schule: true},
+      alter: 'Laut OpenAI brauchen Minderjährige die Zustimmung der Eltern.', limit: true, schule: true, anfang: 'sk-', konto: 'platform.openai.com',
+      schritte: ['Öffne die Seite von OpenAI und melde dich an. Ein ChatGPT-Konto geht, die API wird aber extra bezahlt.', 'Unter <b>Billing</b> eine Zahlungsart hinterlegen und Guthaben kaufen, zum Beispiel 5 $.', 'Auf <b>API keys</b> und dann <b>Create new secret key</b>. Als Namen zum Beispiel „OpenLab“.', 'Den Schlüssel kopieren. Er beginnt mit <code>sk-</code> und wird nur einmal angezeigt.']},
     gemini: {name: 'Gemini', firma: 'Google', schluesselSeite: 'https://aistudio.google.com/apikey', guthabenSeite: 'https://aistudio.google.com/billing', preisSeite: 'https://ai.google.dev/gemini-api/docs/pricing',
       modelle: [{id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite (günstig)', ein: 0.30, aus: 2.50}, {id: 'gemini-4-carbon', name: 'Gemini 4 Carbon (stark, teurer)', ein: 4, aus: 20}],
-      alter: 'Laut Google nur ab 18 Jahren. Apps, die wahrscheinlich Kinder und Jugendliche nutzen, darf man damit nicht betreiben. In der Schulversion ist Gemini deshalb gesperrt.', limit: false, schule: false},
+      alter: 'Laut Google ab 18 Jahren. Ob du die API nutzt, entscheidest du – unter 18 bitte zusammen mit deinen Eltern.', limit: false, schule: true, anfang: 'AIza', konto: 'aistudio.google.com',
+      schritte: ['Öffne Google AI Studio und melde dich mit deinem Google-Konto an.', 'Auf <b>Get API key</b> und dann <b>Create API key</b> tippen.', 'Für mehr Anfragen unter <b>Billing</b> eine Zahlungsart einrichten. Ohne sie gibt es oft nur wenige Anfragen.', 'Den Schlüssel kopieren. Er beginnt mit <code>AIza</code>.']},
     deepseek: {name: 'DeepSeek', firma: 'DeepSeek', schluesselSeite: 'https://platform.deepseek.com/api_keys', guthabenSeite: 'https://platform.deepseek.com/top_up', preisSeite: 'https://api-docs.deepseek.com/quick_start/pricing',
       modelle: [{id: 'deepseek-flash', name: 'DeepSeek Flash (günstig)', ein: 0.30, aus: 1.20}, {id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro (stärker)', ein: 1.32, aus: 3.96}],
-      alter: 'Laut DeepSeek unter 18 nur mit Zustimmung der Eltern. Die Server stehen in China.', limit: false, schule: true}
+      alter: 'Laut DeepSeek unter 18 nur mit Zustimmung der Eltern. Die Server stehen in China.', limit: false, schule: true, anfang: 'sk-', konto: 'platform.deepseek.com',
+      schritte: ['Öffne die Seite von DeepSeek und melde dich an.', 'Unter <b>Top up</b> etwas Guthaben aufladen, zum Beispiel 2 $. Mehr ist nicht nötig.', 'Auf <b>API keys</b> und dann <b>Create new API key</b>. Als Namen zum Beispiel „OpenLab“.', 'Den Schlüssel kopieren. Er beginnt mit <code>sk-</code> und wird nur einmal angezeigt.']}
   };
 
   const einst = () => { try { return Object.assign({anbieter: 'claude', modell: '', limit: LL.schule() ? 2 : 5, verbrauch: {}, zugestimmt: {}}, JSON.parse(localStorage.getItem(EINST) || '{}')); } catch (e) { return {anbieter: 'claude', modell: '', limit: 2, verbrauch: {}, zugestimmt: {}}; } };
@@ -160,38 +164,71 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
 
   /* ---------- Einstellungen und Anleitung ---------- */
   LL.seite('ki', {
-    titel: 'KI über API', bereich: 'mehr', zurueck: 'mehr', hilfe: 'ki',
+    titel: 'KI über API', bereich: 'mehr', zurueck: 'mehr', hilfe: 'ki', hilfeLeise: true,
     zeige: el => {
       let zeigen = false;
       const zeichne = () => {
         const e = einst(); const a = e.anbieter; const an = ANBIETER[a]; const k = schluessel(a); const v = verbrauch(e); const m = modellVon(e);
+        const ok = !!(e.getestet || {})[a] && !!k;
+        const bsp = kosten(m, tokens('x'.repeat(30000)), tokens('x'.repeat(10000)));
+        const schritt = (nr, fertig, titel, inhalt) => `<li class="ki-schritt ${fertig ? 'fertig' : ''}"><span class="ki-nr" aria-hidden="true">${fertig ? LL.icon('haken') : nr}</span><div class="ki-schritt-inhalt"><h3>${titel}</h3>${inhalt}</div></li>`;
         el.innerHTML = `
-          <aside class="tipp">${LL.icon('gluehbirne')}<p>${LL.t('Lernen ohne KI ist genauso gut. Alles in OpenLab geht auch ohne – der Lerncode funktioniert mit jeder KI-App, ganz ohne Schlüssel.', 'Optional. Ohne Schlüssel funktioniert alles über den Lerncode mit jeder KI-App.')}</p></aside>
-          ${LL.schule() ? `<aside class="warn-box klein">${LL.icon('auge')} <b>Für Eltern und Lehrkräfte:</b> Ein API-Schlüssel ist an ein Konto mit Zahlungsart gebunden. Die Anbieter verlangen 18 Jahre oder die Zustimmung der Eltern. Richtet den Schlüssel bitte als erwachsene Person ein und setzt ein Limit.</aside>` : ''}
-          <section class="karte"><h2>Anbieter</h2>
-            <div class="chips" role="radiogroup">${Object.entries(ANBIETER).map(([id, x]) => `<button class="chip" role="radio" data-anbieter="${id}" aria-checked="${a === id}" aria-pressed="${a === id}" ${erlaubt(id) ? '' : 'disabled'}>${esc(x.name)}${erlaubt(id) ? '' : ' (gesperrt)'}</button>`).join('')}</div>
-            ${LL.schule() && !ANBIETER.gemini.schule ? `<p class="leise klein">Gemini ist in der Schulversion gesperrt: Google erlaubt die API nicht für Apps, die Jugendliche nutzen.</p>` : ''}
-            ${erlaubt(a) ? `<p class="leise klein">${esc(an.alter)}</p>
-            <label class="feld"><span>Modell</span><select data-modell>${an.modelle.map(x => `<option value="${x.id}" ${m.id === x.id ? 'selected' : ''}>${esc(x.name)} – ${x.ein.toLocaleString(LL.loc())} $ / ${x.aus.toLocaleString(LL.loc())} $ je 1 Mio. Tokens</option>`).join('')}<option value="__eigen" ${m.unbekannt ? 'selected' : ''}>Anderes Modell (Name eingeben)</option></select></label>
-            ${m.unbekannt || e.eigenesModell ? `<label class="feld"><span>Name des Modells</span><input data-eigen value="${esc(e.modell)}" placeholder="genau wie beim Anbieter" autocapitalize="off" spellcheck="false"></label>` : ''}
-            <p class="leise klein">Preise laut ${esc(an.firma)}, Stand 18.12.2026. <a href="${an.preisSeite}" target="_blank" rel="noopener">Aktuelle Preise</a></p>` : ''}
+          <section class="ki-kopf">
+            <span class="ki-kopf-ic">${LL.icon('gluehbirne')}</span>
+            <div><h2>KI ist freiwillig</h2><p>OpenLab geht komplett ohne KI. Wenn du willst, nimmt sie dir Arbeit ab. Du hast drei Wege:</p></div>
           </section>
-          ${erlaubt(a) ? `<section class="karte"><h2>Dein Schlüssel</h2>
-            ${k ? `<p>${LL.icon('haken')} Gespeichert ${dauerhaft(a) ? 'auf diesem Gerät' : 'bis du die App schließt'}: <code>${zeigen ? esc(k) : esc(k.slice(0, 7)) + '…' + esc(k.slice(-4))}</code> <button class="kn-text" data-zeigen>${zeigen ? 'verbergen' : 'zeigen'}</button></p>
-              <div class="kn-reihe"><button class="kn haupt" data-test>${LL.icon('blitz')} Verbindung testen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Schlüssel löschen</button></div>`
-            : `<label class="feld"><span>API-Schlüssel von ${esc(an.firma)}</span><input type="password" data-key autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hier einfügen"></label>
-              <label class="haken-zeile"><input type="checkbox" data-merken><span>Auf diesem Gerät merken (sonst nur bis die App geschlossen wird)</span></label>
-              <div class="kn-reihe"><button class="kn haupt" data-speichern>Speichern und testen</button><a class="kn" href="${an.schluesselSeite}" target="_blank" rel="noopener">Schlüssel bei ${esc(an.firma)} holen</a></div>`}
+          <div class="ki-wege">
+            <a class="ki-weg" href="#/pruefungen">${LL.icon('hand')}<b>Ohne KI</b><span>Karten und Fragen legst du selbst an.</span><em>kostenlos</em></a>
+            <a class="ki-weg" href="#/lerncode">${LL.icon('einfuegen')}<b>Lerncode</b><span>Prompt kopieren, in ChatGPT, Gemini oder Claude einfügen, Antwort zurück in die App.</span><em>kostenlos mit deiner KI-App</em></a>
+            <div class="ki-weg an">${LL.icon('schloss')}<b>Eigener Schlüssel</b><span>OpenLab fragt die KI direkt. Kein Kopieren mehr.</span><em>kostet pro Anfrage etwas</em></div>
+          </div>
+          <section class="karte"><h2>Was die KI dann für dich macht</h2>
+            <ul class="ki-kann">
+              <li>${LL.icon('karte')}<span><b>Lernstoff aus deinen Dateien</b> – Karteikarten, Fragen und Vokabeln, ohne Kopieren.</span></li>
+              <li>${LL.icon('pruefung')}<span><b>Übungs${LL.t('arbeiten', 'klausuren')}</b> schreiben und ein zweites Mal prüfen lassen.</span></li>
+              <li>${LL.icon('lupe')}<span><b>Fragen an dein Material</b> – die Antwort kommt nur aus deinen Dateien.</span></li>
+              <li>${LL.icon('stift')}<span><b>Rückmeldung</b> zu deinen eigenen Antworten – ohne Note.</span></li>
+            </ul>
+            <p class="leise klein">Die Knöpfe dafür erscheinen an den passenden Stellen, sobald dein Schlüssel funktioniert.</p>
+          </section>
+          <section class="karte"><h2>In 3 Schritten einrichten</h2>
+            <ol class="ki-schritte">
+              ${schritt(1, true, 'Anbieter wählen', `<div class="chips" role="radiogroup">${Object.entries(ANBIETER).map(([id, x]) => `<button class="chip" role="radio" data-anbieter="${id}" aria-checked="${a === id}" aria-pressed="${a === id}">${esc(x.name)}</button>`).join('')}</div>
+                <p class="leise klein">${esc(an.alter)}</p>
+                <details class="ki-mehr"><summary><span>Modell ändern</span><small class="leise">${esc(m.name)}</small></summary>
+                  <label class="feld"><span>Modell</span><select data-modell>${an.modelle.map(x => `<option value="${x.id}" ${m.id === x.id ? 'selected' : ''}>${esc(x.name)} – ${x.ein.toLocaleString(LL.loc())} $ / ${x.aus.toLocaleString(LL.loc())} $ je 1 Mio. Tokens</option>`).join('')}<option value="__eigen" ${m.unbekannt ? 'selected' : ''}>Anderes Modell (Name eingeben)</option></select></label>
+                  ${m.unbekannt || e.eigenesModell ? `<label class="feld"><span>Name des Modells</span><input data-eigen value="${esc(e.modell)}" placeholder="genau wie beim Anbieter" autocapitalize="off" spellcheck="false"></label>` : ''}
+                  <p class="leise klein">Für den Anfang reicht das günstige Modell. Preise laut ${esc(an.firma)}, Stand 18.12.2026. <a href="${an.preisSeite}" target="_blank" rel="noopener">Aktuelle Preise</a></p>
+                </details>`)}
+              ${schritt(2, !!k, `Schlüssel bei ${esc(an.firma)} holen`, `<ol class="ki-mini">${an.schritte.map(x => `<li>${x}</li>`).join('')}</ol>
+                <a class="kn" href="${an.schluesselSeite}" target="_blank" rel="noopener">${LL.icon('link')} Seite von ${esc(an.firma)} öffnen</a>
+                <p class="leise klein">Die Seite ist auf Englisch und sieht manchmal etwas anders aus. Such dort nach „API keys“.</p>`)}
+              ${schritt(3, ok, 'Einfügen und testen', k ? `<p>${LL.icon('haken')} Gespeichert ${dauerhaft(a) ? 'auf diesem Gerät' : 'bis du die App schließt'}: <code>${zeigen ? esc(k) : esc(k.slice(0, 7)) + '…' + esc(k.slice(-4))}</code> <button class="kn-text" data-zeigen>${zeigen ? 'verbergen' : 'zeigen'}</button></p>
+                ${ok ? `<p class="ki-ok">${LL.icon('haken')} Verbindung klappt. Du kannst loslegen.</p>` : ''}
+                <div class="kn-reihe"><button class="kn ${ok ? '' : 'haupt'}" data-test>${LL.icon('blitz')} Verbindung testen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Schlüssel löschen</button></div>`
+                : `<label class="feld"><span>API-Schlüssel von ${esc(an.firma)}</span><input type="password" data-key autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hier einfügen"></label>
+                <label class="haken-zeile"><input type="checkbox" data-merken checked><span>Auf diesem Gerät merken (sonst nur bis die App geschlossen wird)</span></label>
+                <button class="kn haupt" data-speichern>Speichern und testen</button>`)}
+            </ol>
             <p class="leise klein">${LL.icon('schloss')} Der Schlüssel bleibt auf diesem Gerät, geht nur an ${esc(an.firma)} und ist nie in der Datensicherung. Wer dein Gerät benutzt, kann ihn verwenden.</p>
           </section>
-          <section class="karte"><h2>Kosten</h2>
+          <section class="karte"><h2>Was kostet das?</h2>
+            <p>Du zahlst beim Anbieter nur, was du wirklich nutzt. Ein Beispiel: 10 Seiten Material zu Lernkarten machen kostet mit ${esc(m.name.replace(/ \(.*\)$/, ''))} etwa <b>${geld(bsp)}</b>.</p>
+            <p class="leise klein">Geschätzt mit den Preisen oben: etwa 30.000 Zeichen hinein, 10.000 heraus. Vor größeren Anfragen zeigt OpenLab dir die Kosten und fragt nach.</p>
             <p>Diesen Monat: <b>${geld(v.kosten)}</b> · ${mehrzahl(v.anfragen, 'Anfrage', 'Anfragen')}</p>
-            <p class="leise klein">Von OpenLab geschätzt. Was wirklich abgerechnet wird, siehst du nur bei ${esc(an.firma)}.</p>
             <label class="feld"><span>Mein Limit pro Monat in US-Dollar (0 = keins)</span><input type="number" min="0" step="0.5" data-limit value="${e.limit || 0}"></label>
-            ${an.limit ? `<p class="leise klein">Sicherer: auch beim Anbieter ein Limit setzen. <a href="${an.limitSeite}" target="_blank" rel="noopener">Limit bei ${esc(an.firma)}</a></p>` : `<p class="leise klein">${esc(an.firma)} hat ${a === 'deepseek' ? 'kein Ausgabenlimit. Lad nur wenig Guthaben auf' : 'kein festes Ausgabenlimit für Einzelne. Setz ein Budget mit Warnung'}${an.guthabenSeite ? `: <a href="${an.guthabenSeite}" target="_blank" rel="noopener">Abrechnung</a>` : ''}.</p>`}
+            ${an.limit ? `<p class="leise klein">Sicherer: auch beim Anbieter ein Limit setzen. <a href="${an.limitSeite}" target="_blank" rel="noopener">Limit bei ${esc(an.firma)}</a></p>` : `<p class="leise klein">${a === 'deepseek' ? `${esc(an.firma)} hat kein Ausgabenlimit. Lad nur wenig Guthaben auf.` : `${esc(an.firma)} hat kein festes Ausgabenlimit für Einzelne. Setz dort ein Budget mit Warnung.`}${an.guthabenSeite ? ` <a href="${an.guthabenSeite}" target="_blank" rel="noopener">Abrechnung</a>` : ''}</p>`}
             <button class="kn klein" data-zaehler>Zähler zurücksetzen</button>
-          </section>` : ''}
-          <a class="kn breit" href="#/anleitung/api">${LL.icon('frage')} Was ist eine API? Anleitung mit Bildern</a>`;
+          </section>
+          <section class="karte ki-fragen"><h2>Kurz erklärt</h2>
+            <details><summary>Was ist eine API?</summary><p>Eine Tür, durch die eine App direkt mit einer KI sprechen kann – ohne Chat-Fenster. OpenLab schickt deine Anfrage dorthin und bekommt die Antwort zurück.</p></details>
+            <details><summary>Was ist ein API-Schlüssel?</summary><p>Eine lange Zeichenkette, die wie ein Passwort funktioniert. Damit weiß der Anbieter, über welches Konto er abrechnet. Gib ihn niemandem weiter.</p></details>
+            <details><summary>Was ist ein Token?</summary><p>Die KI rechnet in Textstückchen, den Tokens. Ein Token ist ungefähr ein kurzes Wort oder ein Teil eines Wortes. Die Preise gelten je 1 Million Tokens.</p></details>
+            <details><summary>Was passiert mit meinen Daten?</summary><p>Nur der Text der Anfrage (Aufgabe und Material) geht direkt an ${esc(an.firma)}. OpenLab selbst bekommt nichts. Schick keine Namen und keine privaten Daten an die KI.</p></details>
+            <details><summary>Muss ich 18 sein?</summary><p>Die Anbieter verlangen meist 18 Jahre oder die Zustimmung der Eltern. Ob du die KI nutzt, entscheidest du – unter 18 zusammen mit deinen Eltern.</p></details>
+            <details><summary>Es klappt nicht. Was jetzt?</summary><p>Prüf, ob du den ganzen Schlüssel kopiert hast und ob beim Anbieter Guthaben da ist. OpenLab sagt dir bei jedem Fehler in einfachen Worten, woran es liegt.</p></details>
+            <a class="kn breit" href="#/anleitung/api">${LL.icon('frage')} Ausführliche Anleitung mit Bildern</a>
+          </section>`;
       };
       el.addEventListener('click', async ev => {
         const b = ev.target.closest('button'); if (!b) return; const e = einst();
@@ -199,10 +236,12 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
         if (b.hasAttribute('data-zeigen')) { zeigen = !zeigen; zeichne(); }
         if (b.hasAttribute('data-speichern')) {
           const k = $('[data-key]', el).value.trim().replace(/\s/g, ''); if (k.length < 20) { LL.meldung('Der Schlüssel ist zu kurz. Hast du ihn ganz kopiert?', 'warn'); return; }
+          const an = ANBIETER[e.anbieter];
+          if (an.anfang && !k.startsWith(an.anfang) && !await LL.bestaetigen('Richtiger Schlüssel?', `Schlüssel von ${an.firma} beginnen meist mit „${an.anfang}“. Dieser beginnt anders. Trotzdem speichern?`, 'Trotzdem speichern')) return;
           schluesselMerken(e.anbieter, k, $('[data-merken]', el).checked); zeichne(); testen();
         }
         if (b.hasAttribute('data-test')) testen();
-        if (b.hasAttribute('data-loeschen') && await LL.bestaetigen('Schlüssel löschen?', 'Er wird von diesem Gerät entfernt. Beim Anbieter bleibt er gültig – lösch ihn dort, wenn du ihn nicht mehr brauchst.', 'Löschen', 'gefahr')) { schluesselMerken(e.anbieter, ''); zeichne(); LL.meldung('Schlüssel gelöscht.'); }
+        if (b.hasAttribute('data-loeschen') && await LL.bestaetigen('Schlüssel löschen?', 'Er wird von diesem Gerät entfernt. Beim Anbieter bleibt er gültig – lösch ihn dort, wenn du ihn nicht mehr brauchst.', 'Löschen', 'gefahr')) { schluesselMerken(e.anbieter, ''); if (e.getestet) { delete e.getestet[e.anbieter]; sichern(e); } zeichne(); LL.meldung('Schlüssel gelöscht.'); }
         if (b.hasAttribute('data-zaehler') && await LL.bestaetigen('Zähler zurücksetzen?', 'Der geschätzte Verbrauch dieses Monats wird auf 0 gesetzt.', 'Zurücksetzen')) { delete e.verbrauch[monat()]; sichern(e); zeichne(); }
       });
       el.addEventListener('change', ev => {
@@ -213,8 +252,8 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
       });
       const testen = async () => {
         const e = einst(); const b = $('[data-test]', el); if (b) { b.disabled = true; b.textContent = 'Teste …'; }
-        try { await pruefAnfrage(e.anbieter, schluessel(e.anbieter)); LL.dialog({titel: 'Verbindung klappt', text: `Der Schlüssel funktioniert. Ob noch Guthaben da ist, zeigt sich erst bei der ersten richtigen Anfrage.`}); }
-        catch (x) { LL.dialog({titel: 'Verbindung klappt nicht', text: x instanceof TypeError ? (navigator.onLine ? `Keine Verbindung zu ${ANBIETER[e.anbieter].firma}. Vielleicht blockiert das Netzwerk die Verbindung.` : 'Du bist offline.') : x.message}); }
+        try { await pruefAnfrage(e.anbieter, schluessel(e.anbieter)); const e2 = einst(); e2.getestet = Object.assign({}, e2.getestet, {[e.anbieter]: true}); sichern(e2); LL.dialog({titel: 'Verbindung klappt', text: `Der Schlüssel funktioniert. Ob noch Guthaben da ist, zeigt sich erst bei der ersten richtigen Anfrage.`}); }
+        catch (x) { const e2 = einst(); if (e2.getestet) { delete e2.getestet[e.anbieter]; sichern(e2); } LL.dialog({titel: 'Verbindung klappt nicht', text: x instanceof TypeError ? (navigator.onLine ? `Keine Verbindung zu ${ANBIETER[e.anbieter].firma}. Vielleicht blockiert das Netzwerk die Verbindung.` : 'Du bist offline.') : x.message}); }
         finally { zeichne(); }
       };
       zeichne();

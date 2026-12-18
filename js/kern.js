@@ -168,8 +168,8 @@ window.LL = (() => {
   LL.meldung = (text, art = '', knopf) => {
     let box = $('#meldungen'); if (!box) { box = document.createElement('div'); box.id = 'meldungen'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
     const m = document.createElement('div'); m.className = 'meldung ' + art; m.innerHTML = `<span>${esc(text)}</span>`;
-    if (knopf) { const b = document.createElement('button'); b.className = 'kn klein'; b.textContent = knopf.text; b.onclick = () => { knopf.tun(); m.remove(); }; m.appendChild(b); }
-    box.appendChild(m); setTimeout(() => { m.classList.add('weg'); setTimeout(() => m.remove(), 400); }, knopf ? 9000 : 3200);
+    if (knopf && knopf.text) { const b = document.createElement('button'); b.className = 'kn klein'; b.textContent = knopf.text; b.onclick = () => { knopf.tun(); m.remove(); }; m.appendChild(b); }
+    box.appendChild(m); setTimeout(() => { m.classList.add('weg'); setTimeout(() => m.remove(), 400); }, knopf ? (knopf.dauer || 9000) : 3200);
   };
 
   /* ---------- Dialog: gibt den Wert des gedrückten Knopfs zurück ---------- */
@@ -186,7 +186,14 @@ window.LL = (() => {
   LL.bestaetigen = (titel, text, ja = 'Ja', art = 'haupt') => LL.dialog({titel, text, knoepfe: [{text: 'Abbrechen', wert: false}, {text: ja, wert: true, art}]});
 
   /* ---------- Datei auf dem Gerät speichern (Download aus der App heraus) ---------- */
+  /* In der Android-App (APK) übernimmt Android das Speichern und Drucken */
+  LL.apk = /OpenLabApp\//.test(navigator.userAgent) && !!window.OpenLabAndroid;
+  let apkWarten = null;
+  LL.androidGespeichert = (ok, gewaehlt) => { if (apkWarten) { apkWarten(ok); apkWarten = null; } if (gewaehlt && !ok) LL.meldung('Speichern hat nicht geklappt.', 'warn'); };
+  if (LL.apk) window.print = () => window.OpenLabAndroid.drucken();
+  const zuBase64 = async inhalt => { const blob = inhalt instanceof Blob ? inhalt : new Blob([inhalt]); const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }); return String(url).split(',')[1] || ''; };
   LL.speichereDatei = (name, inhalt, typ = 'application/json') => {
+    if (LL.apk) return zuBase64(inhalt).then(b => new Promise(ok => { apkWarten = ok; window.OpenLabAndroid.speichern(name, typ, b); }));
     const url = URL.createObjectURL(new Blob([inhalt], {type: typ})); const a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
@@ -198,6 +205,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
+  LL.VERSION = '2.2.0';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };
@@ -213,18 +221,30 @@ window.LL = (() => {
     const args = teile.slice(1); const def = (args.length && seiten[name + '/']) || seiten[name] || seiten.start;
     const app = $('#app'); document.body.classList.toggle('schule', LL.schule()); document.body.classList.toggle('studium', !LL.schule());
     const voll = def.vollbild; const titel = typeof def.titel === 'function' ? def.titel(args) : def.titel;
-    app.innerHTML = `${voll ? '' : `<nav class="leiste" aria-label="Hauptmenü"><div class="marke">${LL.logo()}<span>OpenLab</span></div>${NAV.map(([n, t, i]) => `<a href="#/${n}" class="${(def.bereich || name) === n ? 'an' : ''}" ${(def.bereich || name) === n ? 'aria-current="page"' : ''}>${LL.icon(i)}<span>${typeof t === 'function' ? t() : t}</span></a>`).join('')}</nav>`}
-      <div class="rahmen ${voll ? 'voll' : ''}">
-        ${def.ohneKopf ? '' : `<header class="kopf">${def.zurueck ? `<button class="kn-icon" data-zurueck aria-label="Zurück">${LL.icon(voll ? 'zu' : 'zurueck')}</button>` : `<span class="kopf-marke">${LL.logo()}</span>`}<h1>${esc(titel || '')}</h1>${def.hilfe ? `<button class="kn-icon" data-hilfe aria-label="Erklärung zu dieser Seite">${LL.icon('frage')}</button>` : '<span class="kn-platz"></span>'}</header>`}
-        <main id="inhalt" class="inhalt" tabindex="-1"></main>
-      </div>`;
+    /* Das Menü bleibt stehen (schneller, und die Markierung kann gleiten); nur der Inhalt wird neu gezeichnet */
+    const bereich = def.bereich || name;
+    let nav = voll ? null : app.querySelector(':scope > .leiste');
+    if (!voll && !nav) {
+      app.innerHTML = `<nav class="leiste" aria-label="Hauptmenü"><div class="marke">${LL.logo()}<span>OpenLab</span></div>${NAV.map(([n, t, i]) => `<a href="#/${n}" data-nav="${n}">${LL.icon(i)}<span>${typeof t === 'function' ? t() : t}</span></a>`).join('')}</nav>`;
+      nav = app.firstElementChild;
+    }
+    if (nav) { const i = NAV.findIndex(([n]) => n === bereich); nav.style.setProperty('--an', Math.max(0, i)); nav.classList.toggle('ohne-an', i < 0); }
+    if (nav) nav.querySelectorAll('[data-nav]').forEach(x => { const an = x.dataset.nav === bereich; x.classList.toggle('an', an); if (an) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    const alt = app.querySelector(':scope > .rahmen'); if (voll) app.querySelectorAll(':scope > .leiste').forEach(x => x.remove());
+    const r = document.createElement('div'); r.className = `rahmen rein ${voll ? 'voll' : ''}`; setTimeout(() => r.classList.remove('rein'), 600);
+    r.innerHTML = `${def.ohneKopf ? '' : `<header class="kopf">${def.zurueck ? `<button class="kn-icon" data-zurueck aria-label="Zurück">${LL.icon(voll ? 'zu' : 'zurueck')}</button>` : `<span class="kopf-marke">${LL.logo()}</span>`}<h1>${esc(titel || '')}</h1>${def.hilfe ? `<button class="kn-icon" data-hilfe aria-label="Erklärung zu dieser Seite">${LL.icon('frage')}</button>` : '<span class="kn-platz"></span>'}</header>`}
+        <main id="inhalt" class="inhalt" tabindex="-1"></main>`;
+    if (alt) alt.replaceWith(r); else app.appendChild(r);
     const main = $('#inhalt'); aktuell = {name, args, def};
     const zb = $('[data-zurueck]'); if (zb) zb.onclick = () => { const z = typeof def.zurueck === 'function' ? def.zurueck(args) : def.zurueck; if (def.vorZurueck && def.vorZurueck() === false) return; LL.gehe(z); };
     const hb = $('[data-hilfe]'); if (hb) hb.onclick = () => LL.hilfe.zeige(typeof def.hilfe === 'function' ? def.hilfe(args) : def.hilfe);
     try { const r = def.zeige(main, args); aktuell.weg = r && r.weg; } catch (e) { console.error(e); main.innerHTML = `<div class="karte"><p>Hier ist etwas schiefgegangen. Geh zurück zur Startseite.</p><a class="kn haupt" href="#/start">Zur Startseite</a></div>`; }
-    if (def.hilfe) { const hid = typeof def.hilfe === 'function' ? def.hilfe(args) : def.hilfe; const hier = aktuell; setTimeout(() => { if (aktuell === hier) LL.hilfe.beimErstenMal(hid); }, 250); }
+    if (def.hilfe && !def.hilfeLeise) { const hid = typeof def.hilfe === 'function' ? def.hilfe(args) : def.hilfe; const hier = aktuell; setTimeout(() => { if (aktuell === hier) LL.hilfe.beimErstenMal(hid); }, 250); }
     main.scrollTop = 0; window.scrollTo(0, 0);
   };
+  /* Seitenwechsel mit weichem Übergang, wo der Browser es kann */
+  const ruhig = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  LL.wechsel = () => { if (document.startViewTransition && !ruhig() && document.visibilityState === 'visible') { try { document.startViewTransition(() => LL.zeigen()); return; } catch (e) { /* weiter ohne */ } } LL.zeigen(); };
   LL.logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--haupt)"/><path d="M16 6.5a7 7 0 0 0-4.4 12.4c.9.8 1.2 1.6 1.2 2.6h6.4c0-1 .3-1.8 1.2-2.6A7 7 0 0 0 16 6.5z" fill="var(--akzent)"/><path d="M13.2 24h5.6M14 26.5h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 
   return LL;

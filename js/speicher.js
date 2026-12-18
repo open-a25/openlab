@@ -39,12 +39,16 @@
   window.addEventListener('pagehide', () => LL.jetztSpeichern());
 
   /* ---------- Sicherung ---------- */
-  LL.sicherungSpeichern = async () => {
+  LL.sicherungText = async () => {
     await LL.jetztSpeichern();
     const daten = {}; SCHLUESSEL.forEach(k => { daten[k] = LL.d[k]; });
-    const inhalt = JSON.stringify({app: 'OpenLab', art: 'sicherung', version: 1, datum: new Date().toISOString(), daten});
-    LL.speichereDatei(`openlab-sicherung-${LL.u.tagIso()}.json`, inhalt);
+    return JSON.stringify({app: 'OpenLab', art: 'sicherung', version: 1, datum: new Date().toISOString(), daten});
   };
+  LL.sicherungSpeichern = async () => { const r = await LL.speichereDatei(`openlab-sicherung-${LL.u.tagIso()}.json`, await LL.sicherungText()); if (r !== false) LL.sicherungGemacht(); return r; };
+  LL.sicherungGemacht = () => { if (LL.d.profil) { LL.d.profil.letzteSicherung = Date.now(); LL.merke('profil'); } };
+  /* einzelne Werte außerhalb der Lerndaten (z. B. der gewählte Speicherort der Sicherung) */
+  LL.kvLesen = k => db ? new Promise(ok => { try { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); } catch (e) { ok(undefined); } }) : Promise.resolve(undefined);
+  LL.kvSchreiben = (k, v) => db ? tx('readwrite', s => v === undefined ? s.delete(k) : s.put(v, k)).catch(() => {}) : Promise.resolve();
   LL.sicherungPruefen = text => {
     let j; try { j = JSON.parse(text); } catch (e) { throw new Error('Das ist keine OpenLab-Sicherung. Die Datei lässt sich nicht lesen.'); }
     if (!j || j.app !== 'OpenLab' || j.art !== 'sicherung' || !j.daten || typeof j.daten !== 'object') throw new Error('Das ist keine OpenLab-Sicherung.');

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="hg">#F3F4F8</color>
+  <color name="logo_hg">#2457E6</color>
+  <style name="Thema" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+    <item name="android:windowBackground">@color/hg</item>
+    <item name="android:statusBarColor">@color/hg</item>
+    <item name="android:navigationBarColor">@color/hg</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+</resources>

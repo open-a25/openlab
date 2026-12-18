@@ -8,6 +8,8 @@
 
   let installEreignis = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEreignis = e; });
+  LL.installAngebot = () => installEreignis;
+  LL.installFrei = () => { installEreignis = null; };
 
   LL.seite('mehr', {
     titel: 'Mehr', hilfe: 'mehr',
@@ -46,24 +48,26 @@
           <div class="kn-reihe"><button class="kn" data-einfuehrung>${LL.icon('gluehbirne')} Einführung ansehen</button><button class="kn" data-hilfe-neu>${LL.icon('frage')} Alle Erklärungen wieder zeigen</button></div>
         </section>
         <section class="karte">
+          <h2>App-Version</h2>
+          <p>OpenLab ${LL.VERSION}</p>
+          <div data-update-box>${LL.update && LL.update.bereit() ? `<p class="ki-ok">${LL.icon('stern')} Eine neue Fassung ist da.</p><button class="kn haupt" data-update-jetzt>${LL.icon('laden')} Jetzt aktualisieren</button>` : `<button class="kn" data-update-suchen>${LL.icon('wiederholen')} Nach Update suchen</button>`}</div>
+          <p class="leise klein">Deine Daten bleiben beim Aktualisieren erhalten.</p>
+        </section>
+        <section class="karte">
           <h2>Deine Daten</h2>
           <p>${LL.t('Alles, was du hier machst, ist nur auf diesem Gerät gespeichert. Es gibt kein Konto, kein Tracking und keine Werbung.', 'Alle Daten liegen lokal in diesem Browser (IndexedDB). Kein Konto, kein Tracking, keine Werbung.')}</p>
           <p class="leise klein">${mehrzahl(LL.d.sets.length, 'Set', 'Sets')} · ${mehrzahl(LL.d.material.length, 'Material', 'Materialien')} · <span data-platz></span></p>
           <p class="leise klein">${LL.t('Wenn du die Browserdaten löschst, ist auch alles hier weg. Speichere darum ab und zu eine Sicherung.', 'Beim Löschen der Websitedaten geht alles verloren. Regelmäßig sichern.')}</p>
-          <div class="kn-reihe">
-            <button class="kn haupt" data-sichern>${LL.icon('laden')} Sicherung speichern</button>
-            <button class="kn" data-einspielen>${LL.icon('hochladen')} Sicherung laden</button>
-          </div>
+          <a class="sich-link ${LL.sicherungFaellig() ? 'offen' : ''}" href="#/sicherung">${LL.icon('schloss')}<span><b>Daten sichern</b><small>${esc(LL.sicherungStatus())} · iCloud, Google Drive oder Datei</small></span>${LL.icon('weiter')}</a>
           <button class="kn gefahr" data-alles-weg>${LL.icon('muell')} Alles löschen</button>
         </section>
         <section class="karte">
           <h2>App installieren</h2>
-          ${installiert ? '<p>OpenLab ist auf diesem Gerät installiert.</p>' : installEreignis ? '<button class="kn haupt" data-installieren>Auf den Startbildschirm</button>' : ios ? '<p>In Safari: Tippe auf <b>Teilen</b> und dann auf <b>Zum Home-Bildschirm</b>.</p>' : '<p class="leise">In Chrome oder Edge: Menü öffnen und „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.</p>'}
-          <p class="leise klein">Ist die App einmal geladen, gehen die Grundfunktionen auch ohne Internet.</p>
+          <a class="sich-link" href="#/installieren">${LL.icon('start')}<span><b>${installiert ? 'OpenLab ist als App installiert' : 'Als App auf den Home-Bildschirm'}</b><small>iPhone, iPad, Android, PC und Mac</small></span>${LL.icon('weiter')}</a>
         </section>
         <section class="karte">
           <h2>Über OpenLab</h2>
-          <p class="leise klein">Fassung 2.0 (18.12.2026): Vokabeln in vielen Sprachen, Prüfungen, Lerncode, Klausurgenerator, KI mit eigenem Schlüssel (freiwillig), Spiele und Zusatzwerkzeuge.</p>
+          <p class="leise klein">Fassung 2.2 (18.12.2026): Vokabeln in vielen Sprachen, Prüfungen, Lerncode, Klausurgenerator, KI mit eigenem Schlüssel (freiwillig), Spiele und Zusatzwerkzeuge.</p>
           <p class="leise klein">Hinweis: OpenLab verarbeitet deine Daten auf dem Gerät. Ob die Nutzung in deiner Schule oder Hochschule erlaubt ist und Datenschutzregeln erfüllt, kann die App nicht pauschal zusagen.</p>
           <a class="kn" href="#/lizenzen">Lizenzen der Bibliotheken</a>
         </section>`;
@@ -77,14 +81,13 @@
         if (b.dataset.thema) { p.darstellung = b.dataset.thema; LL.merke('profil'); LL.darstellung(); neu(); }
         if (b.hasAttribute('data-einfuehrung')) LL.einfuehrung();
         if (b.hasAttribute('data-hilfe-neu')) { LL.hilfe.zuruecksetzen(); LL.meldung('Die Erklärungen erscheinen wieder beim ersten Öffnen.', 'gut'); }
-        if (b.hasAttribute('data-sichern')) { await LL.sicherungSpeichern(); LL.meldung('Sicherung gespeichert. Sie liegt bei deinen Downloads.', 'gut'); }
-        if (b.hasAttribute('data-einspielen')) {
-          const [f] = await LL.waehleDatei('.json,application/json'); if (!f) return;
-          try { const {daten, datum} = LL.sicherungPruefen(await f.text());
-            const ok = await LL.bestaetigen('Sicherung laden?', `Sicherung vom ${datum ? new Date(datum).toLocaleDateString(LL.loc()) : 'unbekannten Datum'}: ${mehrzahl(daten.sets.length, 'Set', 'Sets')}, ${mehrzahl(daten.material.length, 'Material', 'Materialien')}. Alles, was jetzt auf diesem Gerät ist, wird dabei ersetzt.`, 'Laden und ersetzen', 'gefahr');
-            if (ok) { await LL.sicherungEinspielen(daten); LL.darstellung(); LL.meldung('Sicherung geladen.', 'gut'); LL.gehe('start'); }
-          } catch (x) { LL.dialog({titel: 'Das ging nicht', text: x.message}); }
+        if (b.hasAttribute('data-update-suchen')) {
+          const box = el.querySelector('[data-update-box]'); b.disabled = true; b.innerHTML = `${LL.icon('wiederholen')} Suche …`;
+          const r = LL.update ? await LL.update.suchen() : 'kein';
+          box.innerHTML = r === 'neu' ? `<p class="ki-ok">${LL.icon('stern')} Eine neue Fassung ist da.</p><button class="kn haupt" data-update-jetzt>${LL.icon('laden')} Jetzt aktualisieren</button>`
+            : `<p>${LL.icon('haken')} ${r === 'aktuell' ? 'Du hast die neueste Fassung.' : r === 'offline' ? 'Gerade keine Verbindung. Versuch es später noch einmal.' : 'Updates kommen automatisch, sobald die App online geöffnet wird.'}</p><button class="kn" data-update-suchen>${LL.icon('wiederholen')} Nochmal suchen</button>`;
         }
+        if (b.hasAttribute('data-update-jetzt')) { b.disabled = true; LL.update.installieren(); }
         if (b.hasAttribute('data-alles-weg')) {
           const ok = await LL.dialog({titel: 'Wirklich alles löschen?', text: 'Alle Sets, dein Lernstand, das Fehlerheft, dein Material und die Einstellungen werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Tipp: Speichere vorher eine Sicherung.', knoepfe: [{text: 'Abbrechen', wert: false}, {text: 'Sicherung speichern', wert: 'sichern'}, {text: 'Alles löschen', wert: true, art: 'gefahr'}]});
           if (ok === 'sichern') { await LL.sicherungSpeichern(); return; }

@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' data: blob: https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.deepseek.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' data: blob: https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.deepseek.com https://api.github.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>OpenLab</title>
 <meta name="description" content="Vokabeln und Prüfungen lernen. Alles bleibt auf deinem Gerät.">
-<meta name="theme-color" content="#2457e6">
+<meta name="theme-color" content="#f3f4f8">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -44,6 +45,8 @@
   <script src="js/lerncode-seiten.js"></script>
   <script src="js/klausur.js"></script>
   <script src="js/ki.js"></script>
+<script src="js/sicherung.js"></script>
+<script src="js/installieren.js"></script>
 <script src="js/einstellungen.js"></script>
 <script src="js/werkzeuge.js"></script>
 <script src="js/anleitungen.js"></script>
