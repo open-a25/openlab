@@ -37,10 +37,10 @@
   ex.loesung = loesung;
 
   LL.seite('pueben/', {
-    vollbild: true, titel: a => a[1] === 'probe' ? LL.t('Probearbeit', 'Probeprüfung') : SPIELE[a[1]] || 'Üben', zurueck: a => zurueckZu(a[0]),
-    hilfe: a => ({probe: 'probe', reihenfolge: 'reihenfolge', sortieren: 'sortieren', fehler: 'fehlerfinden'}[a[1]] || 'pueben'),
+    vollbild: true, titel: a => a[1] === 'probe' ? LL.t('Probearbeit', 'Probeprüfung') : a[1] === 'karte' ? 'Karteikarten' : SPIELE[a[1]] || 'Üben', zurueck: a => zurueckZu(a[0]),
+    hilfe: a => ({probe: 'probe', karte: 'karten', reihenfolge: 'reihenfolge', sortieren: 'sortieren', fehler: 'fehlerfinden'}[a[1]] || 'pueben'),
     zeige: (el, [q, art = 'mix']) => {
-      let alle = pool(q); if (SPIELE[art]) alle = alle.filter(x => x.a.typ === art);
+      let alle = pool(q); if (SPIELE[art] || art === 'karte') alle = alle.filter(x => x.a.typ === art);
       if (!alle.length) { el.innerHTML = `<div class="karte mitte"><p>${q === 'heute' ? 'Für heute ist nichts mehr fällig.' : q === 'fehler' ? 'Im Fehlerheft sind keine Prüfungsaufgaben.' : 'Hier gibt es noch keine passenden Aufgaben.'}</p><a class="kn haupt" href="#/${zurueckZu(q)}">Zurück</a></div>`; return; }
       if (art === 'probe') return probeStart(el, alle, q);
       return runde(el, auswahl(alle, SPIELE[art] ? 8 : LL.schule() ? 10 : 15), {art, q});

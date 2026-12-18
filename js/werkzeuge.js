@@ -9,7 +9,7 @@
     {ziel: 'ki', name: 'KI mit eigenem Schlüssel', icon: 'schloss'},
     {ziel: 'fokus', name: 'Fokus-Timer', icon: 'uhr'},
     {ziel: 'duell', name: 'Lernduell', icon: 'spiel', nur: () => LL.schule() || LL.d.profil.spiele !== false},
-    {ziel: 'anki', name: 'Anki-Karten laden', icon: 'laden', nur: () => !LL.schule()},
+    {ziel: 'anki', name: 'Anki: Karten laden und mitnehmen', icon: 'laden'},
     {ziel: 'anleitungen', name: 'Anleitungen', icon: 'frage'}
   ];
 

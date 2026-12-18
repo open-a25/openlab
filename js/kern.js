@@ -205,7 +205,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.2.0';
+  LL.VERSION = '2.2.1';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };
@@ -231,7 +231,7 @@ window.LL = (() => {
     if (nav) { const i = NAV.findIndex(([n]) => n === bereich); nav.style.setProperty('--an', Math.max(0, i)); nav.classList.toggle('ohne-an', i < 0); }
     if (nav) nav.querySelectorAll('[data-nav]').forEach(x => { const an = x.dataset.nav === bereich; x.classList.toggle('an', an); if (an) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     const alt = app.querySelector(':scope > .rahmen'); if (voll) app.querySelectorAll(':scope > .leiste').forEach(x => x.remove());
-    const r = document.createElement('div'); r.className = `rahmen rein ${voll ? 'voll' : ''}`; setTimeout(() => r.classList.remove('rein'), 600);
+    const r = document.createElement('div'); r.className = `rahmen rein ${voll ? 'voll' : ''}`; setTimeout(() => r.classList.remove('rein'), 300);
     r.innerHTML = `${def.ohneKopf ? '' : `<header class="kopf">${def.zurueck ? `<button class="kn-icon" data-zurueck aria-label="Zurück">${LL.icon(voll ? 'zu' : 'zurueck')}</button>` : `<span class="kopf-marke">${LL.logo()}</span>`}<h1>${esc(titel || '')}</h1>${def.hilfe ? `<button class="kn-icon" data-hilfe aria-label="Erklärung zu dieser Seite">${LL.icon('frage')}</button>` : '<span class="kn-platz"></span>'}</header>`}
         <main id="inhalt" class="inhalt" tabindex="-1"></main>`;
     if (alt) alt.replaceWith(r); else app.appendChild(r);
@@ -241,11 +241,11 @@ window.LL = (() => {
     try { const r = def.zeige(main, args); aktuell.weg = r && r.weg; } catch (e) { console.error(e); main.innerHTML = `<div class="karte"><p>Hier ist etwas schiefgegangen. Geh zurück zur Startseite.</p><a class="kn haupt" href="#/start">Zur Startseite</a></div>`; }
     if (def.hilfe && !def.hilfeLeise) { const hid = typeof def.hilfe === 'function' ? def.hilfe(args) : def.hilfe; const hier = aktuell; setTimeout(() => { if (aktuell === hier) LL.hilfe.beimErstenMal(hid); }, 250); }
     main.scrollTop = 0; window.scrollTo(0, 0);
+    (LL.nachSeite || []).forEach(f => { try { f(aktuell, r); } catch (e) { console.error(e); } });
   };
-  /* Seitenwechsel mit weichem Übergang, wo der Browser es kann */
-  const ruhig = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  LL.wechsel = () => { if (document.startViewTransition && !ruhig() && document.visibilityState === 'visible') { try { document.startViewTransition(() => LL.zeigen()); return; } catch (e) { /* weiter ohne */ } } LL.zeigen(); };
-  LL.logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--haupt)"/><path d="M16 6.5a7 7 0 0 0-4.4 12.4c.9.8 1.2 1.6 1.2 2.6h6.4c0-1 .3-1.8 1.2-2.6A7 7 0 0 0 16 6.5z" fill="var(--akzent)"/><path d="M13.2 24h5.6M14 26.5h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  /* Seitenwechsel ohne View Transition: die macht vorher ein Bild der ganzen Seite und ruckelt auf Handys. Das sanfte Hereingleiten kommt aus dem CSS (.rein). */
+  LL.wechsel = () => LL.zeigen();
+  LL.logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="logo-schein-v"><stop offset="0" stop-color="#fff7b8" stop-opacity=".95"/><stop offset=".55" stop-color="#ffe066" stop-opacity=".35"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></radialGradient></defs><rect width="32" height="32" rx="9" fill="var(--haupt)"/><circle class="logo-schein" cx="16" cy="13" r="12" fill="url(#logo-schein-v)"/><path class="logo-strahlen" d="M16 2.4v1.8M7.2 5.8l1.3 1.3M24.8 5.8l-1.3 1.3M4 13.5h1.8M26.2 13.5H28" stroke="#fff7b8" stroke-width="1.6" stroke-linecap="round"/><path class="logo-birne" d="M16 6.5a7 7 0 0 0-4.4 12.4c.9.8 1.2 1.6 1.2 2.6h6.4c0-1 .3-1.8 1.2-2.6A7 7 0 0 0 16 6.5z" fill="var(--akzent)"/><path d="M13.2 24h5.6M14 26.5h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 
   return LL;
 })();

@@ -1,4 +1,4 @@
-/* OpenLab – Anki-Karten laden (Studium).
+/* OpenLab – Anki-Karten laden und als Anki-Datei mitnehmen (Schule und Studium).
    Unterstützt: Textexport aus Anki („Notizen als Text“, .txt/.tsv) und Anki-Pakete (.apkg/.colpkg):
    ältere (collection.anki2/.anki21, SQLite) und neuere (collection.anki21b, zusätzlich zstd-gepackt).
    Übernommen werden die ersten beiden Felder jeder Notiz als Vorder- und Rückseite. Lückentexte ({{c1::…}}) werden zu Karten.
@@ -58,14 +58,15 @@
   };
 
   LL.seite('anki', {
-    titel: 'Anki-Karten laden', bereich: 'mehr', zurueck: 'mehr', hilfe: 'anki',
+    titel: 'Anki', bereich: 'mehr', zurueck: 'mehr', hilfe: 'anki',
     zeige: el => {
       let erg = null;
       const start = () => {
         el.innerHTML = `<section class="karte start-karte">${LL.szene('karte')}<h2>Karten aus Anki übernehmen</h2>
           <p class="leise">Wähl ein Anki-Paket (.apkg) oder einen Textexport (.txt). Übernommen werden Vorder- und Rückseite, auch Lückentexte.</p>
           <button class="kn haupt gross" data-wahl>${LL.icon('laden')} Datei wählen</button>
-          <p class="leise klein">Nicht übernommen werden Bilder, Töne und dein Lernstand aus Anki. Die Datei verlässt dein Gerät nicht.</p></section>`;
+          <p class="leise klein">Nicht übernommen werden Bilder, Töne und dein Lernstand aus Anki. Die Datei verlässt dein Gerät nicht.</p></section>
+          <section class="karte"><h2>Von OpenLab nach Anki</h2><p class="leise">Jedes Vokabelset und jede ${LL.t('Arbeit', 'Prüfung')} hat unten den Knopf <b>Für Anki speichern</b>. Die Datei öffnest du in Anki mit Datei → Importieren.</p></section>`;
       };
       const vorschau = () => {
         const k = erg.karten; const pr = LL.d.pruefungen || [];
@@ -113,5 +114,19 @@
       start();
     }
   });
-  LL.hilfe.dazu({}, {anki: () => ({titel: 'Anki-Karten laden', schritte: [['datei', 'In Anki: Datei → Exportieren. Ein .apkg-Paket oder „Notizen als Text“.'], ['vorschau', 'Hier die Datei wählen, Vorschau ansehen und als Set oder in eine Prüfung übernehmen.']]})});
+  /* Export nach Anki: Textdatei mit Kopfzeilen, die Anki ab Version 2.1.55 versteht (Datei → Importieren). */
+  const ankiFeld = t => esc(String(t || '').trim()).replace(/\t/g, ' ').replace(/\r?\n/g, '<br>');
+  LL.ankiExport = (name, paare) => {
+    const gut = paare.filter(p => String(p[0] || '').trim() && String(p[1] || '').trim());
+    if (!gut.length) { LL.dialog({titel: 'Nichts zum Mitnehmen', text: 'Es gibt noch keine Karten mit Vorder- und Rückseite in Textform.'}); return; }
+    const deck = String(name || 'OpenLab').replace(/[\t\r\n#]+/g, ' ').trim() || 'OpenLab';
+    const text = `#separator:tab\n#html:true\n#deck:${deck}\n` + gut.map(p => ankiFeld(p[0]) + '\t' + ankiFeld(p[1])).join('\n') + '\n';
+    LL.speichereDatei(deck.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-') + '-anki.txt', text);
+    LL.meldung(`${mehrzahl(gut.length, 'Karte', 'Karten')} als Anki-Datei gespeichert.`, 'gut');
+  };
+  LL.ankiFrage = async (name, paare, weg) => {
+    const w = await LL.dialog({titel: 'Für Anki speichern', html: `<p class="leise">Du bekommst eine Textdatei mit ${mehrzahl(paare.filter(p => p[0] && p[1]).length, 'Karte', 'Karten')}. In Anki: <b>Datei → Importieren</b> und die Datei wählen. Anki legt dafür den Stapel „${esc(name)}“ an.</p>${weg ? `<p class="leise klein">${esc(weg)}</p>` : ''}<p class="leise klein">Dein Lernstand aus OpenLab kommt nicht mit.</p>`, knoepfe: [{text: 'Abbrechen', wert: false}, {text: 'Datei speichern', wert: 'ja', art: 'haupt'}]});
+    if (w === 'ja') LL.ankiExport(name, paare);
+  };
+  LL.hilfe.dazu({}, {anki: () => ({titel: 'Anki', schritte: [['datei', 'In Anki: Datei → Exportieren. Ein .apkg-Paket oder „Notizen als Text“.'], ['vorschau', `Hier die Datei wählen, Vorschau ansehen und als Set oder in eine ${LL.t('Arbeit', 'Prüfung')} übernehmen.`], ['teilen', 'Andersherum: In jedem Set und jeder Arbeit gibt es „Für Anki speichern“.']]})});
 }

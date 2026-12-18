@@ -64,6 +64,15 @@
   };
 
   /* ---------- Übersicht ---------- */
+  /* Eine Aufgabe als Paar Vorderseite/Rückseite für Anki (nur Text) */
+  const ankiPaar = a => {
+    const z = x => String(x || '').trim();
+    if (a.typ === 'karte') return z(a.vorne && a.vorne.text) && z(a.hinten && a.hinten.text) ? [a.vorne.text, a.hinten.text] : null;
+    if (a.typ === 'offen') return z(a.frage) && (a.stichpunkte || []).length ? [a.frage, a.stichpunkte.map(t => '• ' + t).join('\n')] : null;
+    if (a.typ === 'mc') return z(a.frage) && (a.optionen || []).some(o => o.richtig && z(o.t)) ? [a.frage + '\n\n' + a.optionen.filter(o => z(o.t)).map(o => '– ' + o.t).join('\n'), a.optionen.filter(o => o.richtig).map(o => o.t).join('\n')] : null;
+    if (a.typ === 'fehler') return z(a.aussage) ? ['Stimmt das? ' + a.aussage, a.stimmt ? 'Stimmt.' : 'Stimmt nicht. ' + z(a.korrektur)] : null;
+    return null;
+  };
   LL.seite('pruefungen', {
     titel: 'ExamLab', hilfe: 'pruefungen',
     zeige: el => {
@@ -166,7 +175,7 @@
             ${ex.balken(r)}<p class="klein"><span class="punkt sitzt"></span>${r.sitzt} sitzen <span class="punkt lernen"></span>${r.lernen} im Lernen <span class="punkt neu"></span>${r.neu} neu${r.fehler ? ` <span class="punkt falsch"></span>${r.fehler} im Fehlerheft` : ''}</p>
             ${r.n ? `<a class="kn haupt gross breit" href="#/pueben/${p.id}/mix">${LL.t('Jetzt üben', 'Lernen')}</a><p class="leise klein mitte">${r.faellig ? `${r.faellig} dran` : 'Nichts fällig'}${r.neu ? ` · ${r.neu} neu` : ''}</p>`
               : `<p>${LL.t('Noch keine Aufgaben. Öffne ein Thema und leg dort Karten oder Fragen an.', 'Noch keine Aufgaben. Aufgaben werden je Thema angelegt.')}</p>`}
-            <div class="kn-reihe">${r.n ? `<a class="kn" href="#/pueben/${p.id}/probe">${LL.icon('uhr')} ${LL.t('Probearbeit', 'Probeprüfung')}</a>` : ''}<a class="kn" href="#/blatt/${p.id}">${LL.icon('blatt')} Leeres Blatt</a></div>
+            <div class="kn-reihe">${typen.has('karte') ? `<a class="kn" href="#/pueben/${p.id}/karte">${LL.icon('karte')} Karteikarten</a>` : ''}${r.n ? `<a class="kn" href="#/pueben/${p.id}/probe">${LL.icon('uhr')} ${LL.t('Probearbeit', 'Probeprüfung')}</a>` : ''}<a class="kn" href="#/blatt/${p.id}">${LL.icon('blatt')} Leeres Blatt</a></div>
             ${(LL.PRUEFUNG_EXTRAS || []).map(f => f(p)).filter(Boolean).length ? `<div class="kn-reihe">${LL.PRUEFUNG_EXTRAS.map(f => f(p)).join('')}</div>` : ''}
           </section>
           ${t != null && t > 0 && nichtSicher ? `<aside class="tipp vorschlag">${LL.icon('kalender')}<p><b>Vorschlag:</b> ${LL.t(`Bis zur Arbeit sind es ${mehrzahl(t, 'Tag', 'Tage')}. ${mehrzahl(nichtSicher, 'Thema sitzt', 'Themen sitzen')} noch nicht ganz.`, `${mehrzahl(t, 'Tag', 'Tage')} bis zur Prüfung, ${mehrzahl(nichtSicher, 'Thema', 'Themen')} noch nicht sicher.`)} ${t >= nichtSicher ? `Wenn du ${t >= 2 * nichtSicher ? 'jeden zweiten Tag' : 'an den meisten Tagen'} ein Thema übst, kommst du einmal durch alle.` : `Etwa ${Math.ceil(nichtSicher / t)} Themen pro Tag reichen für einen Durchgang.`} Wann du lernst, entscheidest du selbst.</p></aside>` : ''}
@@ -190,9 +199,10 @@
           </div><p class="leise klein">${LL.t('Es erscheinen nur Spiele, zu denen du passende Aufgaben hast.', 'Nur Spiele mit passenden Aufgaben werden angezeigt.')}</p></section>` : ''}
           ${p.material.length ? `<section class="karte"><h2>Material</h2><ul class="wortliste">${p.material.map(mid => LL.d.material.find(m => m.id === mid)).filter(Boolean).map(m => `<li>${LL.icon('datei')}<a href="#/material/${m.id}">${esc(m.name)}</a></li>`).join('')}</ul></section>` : ''}
           ${LL.tipp('testen')}
-          <div class="kn-reihe"><a class="kn" href="#/pruefung-bearbeiten/${p.id}">${LL.icon('bearbeiten')} Bearbeiten</a><button class="kn" data-reset>${LL.icon('rueckgaengig')} Lernstand zurücksetzen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Löschen</button></div>`;
+          <div class="kn-reihe"><a class="kn" href="#/pruefung-bearbeiten/${p.id}">${LL.icon('bearbeiten')} Bearbeiten</a>${ex.eintraege(p).some(x => ankiPaar(x.a)) ? `<button class="kn" data-anki>${LL.icon('hochladen')} Für Anki speichern</button>` : ''}<button class="kn" data-reset>${LL.icon('rueckgaengig')} Lernstand zurücksetzen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Löschen</button></div>`;
       };
       el.addEventListener('click', async e => {
+        if (e.target.closest('[data-anki]')) { const l = ex.eintraege(p).map(x => ankiPaar(x.a)).filter(Boolean); LL.ankiFrage(p.titel, l, 'Mit dabei: Karteikarten, offene Fragen (mit Stichpunkten), Multiple Choice und „Fehler finden“. Bilder und Zeichnungen kommen nicht mit.'); return; }
         const c = e.target.closest('[data-einsch]'); if (c) { const th = ex.thema(p, c.dataset.einsch); th.einschaetzung = +c.dataset.w; LL.merke('pruefungen'); zeichne(); return; }
         if (e.target.closest('[data-reset]') && await LL.bestaetigen('Lernstand zurücksetzen?', 'Alle Aufgaben gelten danach wieder als neu. Die Aufgaben selbst bleiben.', 'Zurücksetzen', 'gefahr')) { LL.wh.vergiss(`e:${p.id}:`); p.themen.forEach(th => { delete th.blatt; }); LL.merke('pruefungen'); zeichne(); }
         if (e.target.closest('[data-loeschen]') && await LL.bestaetigen(`${ex.wort()} löschen?`, `„${p.titel}“ mit allen Themen, Aufgaben und dem Lernstand wird von diesem Gerät gelöscht. Das Material bleibt.`, 'Löschen', 'gefahr')) { ex.loeschen(p); LL.gehe('pruefungen'); }

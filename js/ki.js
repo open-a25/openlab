@@ -42,7 +42,7 @@
   const tokens = text => Math.ceil(String(text).length / 3.5);
   const kosten = (m, ein, aus) => (ein * m.ein + aus * m.aus) / 1e6;
 
-  LL.ki = {ANBIETER};
+  LL.ki = {ANBIETER, geld, tokens, kosten};
   LL.ki.bereit = () => { const e = einst(); return erlaubt(e.anbieter) && !!schluessel(e.anbieter); };
   LL.ki.name = () => { const e = einst(); return ANBIETER[e.anbieter].name; };
 
@@ -95,7 +95,7 @@
 
   /* ---------- Senden mit Zustimmung, Kostenschätzung und Limit ---------- */
   let laeuft = null;
-  LL.ki.senden = async (prompt, {zweck = 'Anfrage', ausgabe = 4000} = {}) => {
+  LL.ki.senden = async (prompt, {zweck = 'Anfrage', ausgabe = 4000, leise = false} = {}) => {
     const e = einst(); const a = e.anbieter; const an = ANBIETER[a];
     if (!erlaubt(a)) { LL.dialog({titel: 'Nicht verfügbar', text: an.alter}); return null; }
     const key = schluessel(a); if (!key) { if (await LL.bestaetigen('Keine KI eingerichtet', 'Dafür brauchst du einen API-Schlüssel. Ohne KI geht alles andere genauso, zum Beispiel mit dem Lerncode.', 'Einrichten')) LL.gehe('ki'); return null; }
@@ -115,7 +115,7 @@
     }
     if (laeuft) { LL.meldung('Es läuft schon eine Anfrage.'); return null; }
     const ctrl = new AbortController(); laeuft = ctrl;
-    const warte = LL.dialog({titel: 'Die KI arbeitet …', html: `<p class="leise">${esc(an.name)} · ${esc(m.name)}</p><div class="lade-balken"><span></span></div><p class="leise klein">Das kann bei viel Material eine Minute dauern.</p>`, knoepfe: [{text: 'Abbrechen', wert: 'abbruch'}], schliessbar: false});
+    const warte = leise ? new Promise(() => {}) : LL.dialog({titel: 'Die KI arbeitet …', html: `<p class="leise">${esc(an.name)} · ${esc(m.name)}</p><div class="lade-balken"><span></span></div><p class="leise klein">Das kann bei viel Material eine Minute dauern.</p>`, knoepfe: [{text: 'Abbrechen', wert: 'abbruch'}], schliessbar: false});
     warte.then(w => { if (w === 'abbruch') ctrl.abort(); });
     try {
       const r = await anfrage(a, key, m.id, prompt, ausgabe, ctrl.signal);
@@ -213,6 +213,7 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
             <p class="leise klein">${LL.icon('schloss')} Der Schlüssel bleibt auf diesem Gerät, geht nur an ${esc(an.firma)} und ist nie in der Datensicherung. Wer dein Gerät benutzt, kann ihn verwenden.</p>
           </section>
           <section class="karte"><h2>Was kostet das?</h2>
+            <p class="anl-geld"><b>Das Geld geht direkt an ${esc(an.firma)}.</b> OpenLab ist kostenlos und verdient nichts daran.</p>
             <p>Du zahlst beim Anbieter nur, was du wirklich nutzt. Ein Beispiel: 10 Seiten Material zu Lernkarten machen kostet mit ${esc(m.name.replace(/ \(.*\)$/, ''))} etwa <b>${geld(bsp)}</b>.</p>
             <p class="leise klein">Geschätzt mit den Preisen oben: etwa 30.000 Zeichen hinein, 10.000 heraus. Vor größeren Anfragen zeigt OpenLab dir die Kosten und fragt nach.</p>
             <p>Diesen Monat: <b>${geld(v.kosten)}</b> · ${mehrzahl(v.anfragen, 'Anfrage', 'Anfragen')}</p>
@@ -220,6 +221,8 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
             ${an.limit ? `<p class="leise klein">Sicherer: auch beim Anbieter ein Limit setzen. <a href="${an.limitSeite}" target="_blank" rel="noopener">Limit bei ${esc(an.firma)}</a></p>` : `<p class="leise klein">${a === 'deepseek' ? `${esc(an.firma)} hat kein Ausgabenlimit. Lad nur wenig Guthaben auf.` : `${esc(an.firma)} hat kein festes Ausgabenlimit für Einzelne. Setz dort ein Budget mit Warnung.`}${an.guthabenSeite ? ` <a href="${an.guthabenSeite}" target="_blank" rel="noopener">Abrechnung</a>` : ''}</p>`}
             <button class="kn klein" data-zaehler>Zähler zurücksetzen</button>
           </section>
+          <section class="karte"><h2>${LL.icon('gluehbirne')} KI-Helfer im Chat</h2><p class="leise">In VocabLab, ExamLab und Material gibt es unten rechts den Knopf <b>KI-Helfer</b>: Material rein, fragen, Karten übernehmen. Ohne Schlüssel geht er über Kopieren und Einfügen.</p>
+            <label class="schalter"><input type="checkbox" data-kichat ${LL.d.profil.kiChat !== false ? 'checked' : ''}><span>Knopf „KI-Helfer“ zeigen</span></label></section>
           <section class="karte ki-fragen"><h2>Kurz erklärt</h2>
             <details><summary>Was ist eine API?</summary><p>Eine Tür, durch die eine App direkt mit einer KI sprechen kann – ohne Chat-Fenster. OpenLab schickt deine Anfrage dorthin und bekommt die Antwort zurück.</p></details>
             <details><summary>Was ist ein API-Schlüssel?</summary><p>Eine lange Zeichenkette, die wie ein Passwort funktioniert. Damit weiß der Anbieter, über welches Konto er abrechnet. Gib ihn niemandem weiter.</p></details>
@@ -227,6 +230,7 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
             <details><summary>Was passiert mit meinen Daten?</summary><p>Nur der Text der Anfrage (Aufgabe und Material) geht direkt an ${esc(an.firma)}. OpenLab selbst bekommt nichts. Schick keine Namen und keine privaten Daten an die KI.</p></details>
             <details><summary>Muss ich 18 sein?</summary><p>Die Anbieter verlangen meist 18 Jahre oder die Zustimmung der Eltern. Ob du die KI nutzt, entscheidest du – unter 18 zusammen mit deinen Eltern.</p></details>
             <details><summary>Es klappt nicht. Was jetzt?</summary><p>Prüf, ob du den ganzen Schlüssel kopiert hast und ob beim Anbieter Guthaben da ist. OpenLab sagt dir bei jedem Fehler in einfachen Worten, woran es liegt.</p></details>
+            <a class="kn breit" href="#/anleitung/mitohne">${LL.icon('gluehbirne')} Mit KI oder ohne? So läuft das</a>
             <a class="kn breit" href="#/anleitung/api">${LL.icon('frage')} Ausführliche Anleitung mit Bildern</a>
           </section>`;
       };
@@ -248,6 +252,7 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
         const e = einst();
         if (ev.target.matches('[data-modell]')) { if (ev.target.value === '__eigen') { e.eigenesModell = true; e.modell = ''; } else { e.eigenesModell = false; e.modell = ev.target.value; } sichern(e); zeichne(); }
         if (ev.target.matches('[data-eigen]')) { e.modell = ev.target.value.trim(); e.eigenesModell = true; sichern(e); }
+        if (ev.target.matches('[data-kichat]')) { LL.d.profil.kiChat = ev.target.checked; LL.merke('profil'); LL.meldung(ev.target.checked ? 'Der Knopf ist wieder da.' : 'Der Knopf ist ausgeblendet.'); }
         if (ev.target.matches('[data-limit]')) { e.limit = Math.max(0, +ev.target.value || 0); sichern(e); LL.meldung('Limit gespeichert.'); }
       });
       const testen = async () => {

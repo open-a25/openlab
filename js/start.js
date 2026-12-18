@@ -19,7 +19,7 @@
     ['geraet', LL.t('Alles, was du hier machst, bleibt auf deinem Gerät. Du brauchst kein Konto.', 'Alle Daten bleiben lokal auf dem Gerät. Kein Konto, kein Tracking, keine Werbung.')],
     ['eingeben', LL.t('Bring deine Vokabeln in die App: tippen, einfügen, aus einer Datei oder mit einem Foto.', 'Inhalte per Tastatur, Datei oder Foto einlesen: PDF, Word, PowerPoint, Excel.')],
     ['abstand', LL.t('Üben mit Abstand: Was du gut kannst, kommt seltener. Was schwer ist, kommt öfter.', 'Wiederholung in wachsenden Abständen, Fehlerheft und Probetest.')],
-    ['ohneKi', LL.t('Du brauchst keine KI. Alles Wichtige geht auch ohne.', 'KI ist optional. Alle Kernfunktionen laufen ohne.')]
+    ['ohneKi', LL.t('Du brauchst keine KI. Alles Wichtige geht auch ohne. Nutzt du KI, zahlst du den KI-Anbieter – OpenLab bleibt kostenlos.', 'KI ist optional. Alle Kernfunktionen laufen ohne. KI-Kosten zahlst du direkt beim Anbieter, nie an OpenLab.')]
   ]);
 
   LL.seite('willkommen', {

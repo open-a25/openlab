@@ -67,7 +67,7 @@
         </section>
         <section class="karte">
           <h2>Über OpenLab</h2>
-          <p class="leise klein">Fassung 2.2 (18.12.2026): Vokabeln in vielen Sprachen, Prüfungen, Lerncode, Klausurgenerator, KI mit eigenem Schlüssel (freiwillig), Spiele und Zusatzwerkzeuge.</p>
+          <p class="leise klein">Fassung 2.2.1 (18.12.2026): Vokabeln in vielen Sprachen, Prüfungen, Lerncode, Klausurgenerator, KI mit eigenem Schlüssel (freiwillig), Spiele und Zusatzwerkzeuge. Neu: KI-Helfer im Chat, Anki für alle (laden und speichern), Karteikarten in Arbeiten, Anleitung „Mit KI oder ohne?“, flüssigere Seitenwechsel.</p>
           <p class="leise klein">Hinweis: OpenLab verarbeitet deine Daten auf dem Gerät. Ob die Nutzung in deiner Schule oder Hochschule erlaubt ist und Datenschutzregeln erfüllt, kann die App nicht pauschal zusagen.</p>
           <a class="kn" href="#/lizenzen">Lizenzen der Bibliotheken</a>
         </section>`;

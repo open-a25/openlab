@@ -24,14 +24,30 @@ Updates: the web app installs new versions with one tap (More → App version). 
 - **VocabLab:** vocabulary in any language pair and direction (English–German, Arabic–Turkish, Russian–English …), terms with definitions; type, write by hand, listen, play
 - **ExamLab:** exams and class tests with topics, flashcards, open questions, multiple choice, order, sort, find the mistake, "blank page" and mock exams; mistakes go to the mistake book, repetition is planned automatically
 - **Read your material:** PDF, Word, PowerPoint, Excel, OpenDocument, text and photos with text recognition, all on the device
+- **AI helper (chat):** in VocabLab, ExamLab and Material – add a photo, file or pasted text, ask for flashcards, a summary or an explanation, take the cards over and practise. Works with your own key or by copy and paste with any AI app
 - **Learning code:** turn your own files into study material with any AI app (ChatGPT, Claude, Gemini …), no API key needed
 - **Exam generator:** practice exams in the style of the real one, with marking scheme and a second check; you write under time and mark yourself
-- **Extras:** focus timer, study duel, explain terms, oral practice, "the test is tomorrow", chapters and definitions from lecture notes, Anki import, formulas (KaTeX)
+- **Extras:** focus timer, study duel, explain terms, oral practice, "the test is tomorrow", chapters and definitions from lecture notes, formulas (KaTeX)
+- **Anki:** import Anki decks (.apkg or text) and save any set or test as an Anki file
 - **School or university mode**, light and dark, works offline after the first visit
 - **Backup** to iCloud Drive or Google Drive via your device, or as a file
 - Languages: German, English, French
 
 AI features are optional and use **your own** API key, which stays on your device: **Anthropic Claude**, **OpenAI**, **Google Gemini** or **DeepSeek**. The app explains step by step how to get a key and shows an estimate of the cost. Without a key you can paste answers from any AI app.
+
+## AI: with or without
+
+OpenLab works completely **without AI**. You choose one of three ways:
+
+| | Without AI | Learning code | Your own key (API) |
+|---|---|---|---|
+| **How** | You write cards and questions yourself | OpenLab writes a prompt, you paste it into your own AI app (ChatGPT, Gemini, Claude …) and paste the answer back | OpenLab asks the AI directly, no copying |
+| **Cost** | Free | Free in OpenLab; the AI app has its own free tier or subscription | A few cents per request, paid to the AI provider |
+| **Your data** | Stays on your device | Goes to your AI app | Goes directly to the provider |
+
+What AI does for you: turns long notes into flashcards and questions in minutes, writes practice exams and checks them a second time, answers questions from your own material and gives feedback on open answers (no grades). AI can be wrong – check what matters.
+
+**Who gets the money?** OpenLab is and stays free: no subscription, no in-app purchases, no ads. OpenLab earns nothing from AI and never sees your key. If you use your own key, you pay **only the AI provider** (Anthropic, OpenAI, Google or DeepSeek), directly and by usage. OpenLab shows the estimated cost before larger requests, a monthly counter and your own limit.
 
 ## Privacy
 
@@ -101,10 +117,24 @@ OpenLab ist und bleibt kostenlos. Wenn dir die App hilft, kannst du mir einen Ka
 - **VocabLab:** Vokabeln in jeder Sprache und Richtung, Fachbegriffe mit Erklärung; tippen, mit der Hand schreiben, hören, spielen
 - **ExamLab:** Klassenarbeiten und Prüfungen mit Themen, Karteikarten, offenen Fragen, Multiple Choice und mehr; Fehlerheft und automatische Wiederholung
 - **Material lesen:** PDF, Word, PowerPoint, Excel, Fotos mit Texterkennung – alles auf dem Gerät
+- **KI-Helfer im Chat:** in VocabLab, ExamLab und Material – Foto, Datei oder Text rein, Karteikarten, Zusammenfassung oder Erklärung wünschen, Karten übernehmen und üben. Mit eigenem Schlüssel oder per Kopieren mit jeder KI-App
 - **Lerncode:** mit jeder KI-App aus eigenen Dateien Lernstoff machen, ohne API-Schlüssel
-- **Klausurgenerator**, Fokus-Timer, Lernduell, Anki-Import, Formeln
+- **Klausurgenerator**, Fokus-Timer, Lernduell, Formeln
+- **Anki:** Stapel laden (.apkg oder Text) und jedes Set und jede Arbeit als Anki-Datei speichern
 - **Sicherung** nach iCloud Drive oder Google Drive, **Update-Knopf**, offline nutzbar
 - KI mit **eigenem Schlüssel** (freiwillig): Claude, OpenAI, Gemini, DeepSeek – mit Schritt-für-Schritt-Anleitung und Kostenbeispiel
+
+## KI: mit oder ohne
+
+OpenLab geht komplett **ohne KI**. Du hast drei Wege:
+
+- **Ohne KI:** Karten und Aufgaben selbst anlegen. Kostenlos, alles bleibt auf dem Gerät.
+- **Lerncode:** OpenLab schreibt einen Prompt, du fügst ihn in deine eigene KI-App ein (ChatGPT, Gemini, Claude …) und die Antwort zurück in OpenLab. Kostet in OpenLab nichts; die KI-App hat ihre eigene Gratis-Stufe oder ein Abo.
+- **Eigener Schlüssel (API):** OpenLab fragt die KI direkt. Kostet wenige Cent pro Anfrage – an den KI-Anbieter.
+
+Was die KI dir abnimmt: aus langen Skripten in Minuten Karten und Fragen machen, Übungsarbeiten schreiben und prüfen lassen, Fragen an dein Material, Rückmeldung zu offenen Antworten (ohne Note). KI kann sich irren – Wichtiges prüfen.
+
+**Wer bekommt das Geld?** OpenLab ist und bleibt kostenlos: kein Abo, keine Käufe in der App, keine Werbung. OpenLab verdient nichts an der KI und sieht deinen Schlüssel nie. Mit eigenem Schlüssel zahlst du **nur den KI-Anbieter** (Anthropic, OpenAI, Google oder DeepSeek), direkt und nach Verbrauch. OpenLab zeigt vorher die geschätzten Kosten, einen Monatszähler und dein eigenes Limit.
 
 ## Datenschutz
 

@@ -211,6 +211,7 @@
         <label class="nur-sr" for="lc-text">Lerncode</label><textarea id="lc-text" rows="14" spellcheck="false" placeholder="LERNCODE 1&#10;…&#10;ENDE">${beispiel ? esc(LL.lc.beispiel()) : ''}</textarea>
         <div class="kn-reihe"><button class="kn" data-datei>${LL.icon('datei')} Aus Datei</button><button class="kn haupt gross" data-pruefen>Prüfen</button></div>
         <p class="leise klein">${LL.icon('schloss')} Der Code wird nur als Text gelesen, nie ausgeführt.</p></section>`;
+      if (LL.lcVorlage) { $('#lc-text').value = LL.lcVorlage; LL.lcVorlage = null; setTimeout(() => { const b = $('[data-pruefen]', el); if (b) b.click(); }, 0); }
       $('[data-datei]', el).onclick = async () => { const [f] = await LL.waehleDatei('.txt,.md,.lerncode,text/plain'); if (f && f.size < 3e6) $('#lc-text').value = await f.text(); };
       $('[data-pruefen]', el).onclick = () => {
         const text = $('#lc-text').value; const erg = LL.lc.lesen(text);

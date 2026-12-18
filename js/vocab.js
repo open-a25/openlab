@@ -1,7 +1,7 @@
 /* OpenLab – VocabLab: Sets anlegen (tippen, einfügen, Datei, Foto), prüfen, bearbeiten, teilen, laden. */
 'use strict';
 {
-  const LL = window.LL, {esc, neueId, mehrzahl, $, $$} = LL.u;
+  const LL = window.LL, {esc, neueId, mehrzahl, glatt, $, $$} = LL.u;
   const bereiche = () => LL.schule() ? (LL.d.profil.faecher || []) : (LL.d.profil.module || []);
   /* Sprache zu einem Fach: „Russisch“ → ru usw. */
   const SPRACHFACH = f => { const e = Object.entries(LL.SPRACHEN).find(([k, v]) => k !== 'de' && k !== 'xx' && (v.name === f || v.name.split(' ')[0] === f)); return e ? e[0] : null; };
@@ -135,8 +135,9 @@
           <section class="karte"><div class="karte-kopf"><h2>Wörter</h2><span class="kn-reihe klein-kn"><a class="kn klein" href="#/bearbeiten/${s.id}">${LL.icon('bearbeiten')} Bearbeiten</a></span></div>
             <ul class="wortliste">${s.karten.map(k => `<li><span class="punkt ${LL.wh.status(`v:${s.id}:${k.id}`)}" title="${{neu: 'neu', lernen: 'im Lernen', sitzt: 'sitzt'}[LL.wh.status(`v:${s.id}:${k.id}`)]}"></span><b ${LL.la(LL.sprA(s))}>${esc(k.a)}</b><span ${LL.la(LL.sprB(s))}>${esc(k.b)}</span></li>`).join('')}</ul>
           </section>
-          <div class="kn-reihe"><button class="kn" data-teilen>${LL.icon('teilen')} Teilen</button><button class="kn" data-reset>${LL.icon('rueckgaengig')} Lernstand zurücksetzen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Set löschen</button></div>`;
+          <div class="kn-reihe"><button class="kn" data-teilen>${LL.icon('teilen')} Teilen</button><button class="kn" data-anki>${LL.icon('hochladen')} Für Anki speichern</button><button class="kn" data-reset>${LL.icon('rueckgaengig')} Lernstand zurücksetzen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Set löschen</button></div>`;
         el.querySelector('[data-teilen]').onclick = () => teilen(s);
+        el.querySelector('[data-anki]').onclick = () => LL.ankiFrage(s.titel, s.karten.map(k => [k.a, k.satz ? `${k.b}\n\n${k.satz}` : k.b]));
         el.querySelector('[data-reset]').onclick = async () => { if (await LL.bestaetigen('Lernstand zurücksetzen?', 'Alle Wörter dieses Sets gelten danach wieder als neu. Die Wörter selbst bleiben.', 'Zurücksetzen', 'gefahr')) { LL.wh.vergiss(`v:${s.id}:`); zeichne(); } };
         el.querySelector('[data-loeschen]').onclick = async () => { if (await LL.bestaetigen('Set löschen?', `„${s.titel}“ und der Lernstand dazu werden von diesem Gerät gelöscht.`, 'Löschen', 'gefahr')) { LL.wh.vergiss(`v:${s.id}:`); LL.d.sets = LL.d.sets.filter(x => x.id !== s.id); LL.merke('sets'); LL.gehe('vokabeln'); } };
       };
@@ -192,6 +193,9 @@
     el.addEventListener('input', e => { if (e.target.matches('.ed-a,.ed-b')) { const z = e.target.closest('.ed-zeile'); if (z.classList.contains('pruefen')) { z.classList.remove('pruefen'); const w = z.querySelector('.ed-warn'); if (w) w.remove(); set.karten[+z.dataset.i].pruefen = ''; } } });
     el.addEventListener('change', e => { if (e.target.matches('[data-spr-a],[data-spr-b]')) { lesen(); LL.sprachWahlLesen(el, set); set.titel = $('[data-titel]', el).value; zeichne(); LL.sprachWahlBinden(el); } });
     zeichne(); LL.sprachWahlBinden(el);
+    /* Für den KI-Helfer: Karten direkt als neue Zeilen in die offene Liste */
+    LL.editorDazu = {el, dazu: paare => { lesen(); set.karten = set.karten.filter(k => k.a || k.b); const da = new Set(set.karten.map(k => glatt(k.a))); let n = 0;
+      paare.forEach(([a, b]) => { if (da.has(glatt(a))) return; da.add(glatt(a)); set.karten.push({id: neueId(), a: a.slice(0, 200), b: b.slice(0, 400), satz: ''}); n++; }); zeichne(); LL.sprachWahlBinden(el); return n; }};
   };
 
   LL.seite('bearbeiten/', {
