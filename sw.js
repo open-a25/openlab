@@ -1,0 +1,28 @@
+/* OpenLab – Offline-Unterstützung. Speichert die App-Dateien auf dem Gerät.
+   Texterkennung, Sprachdaten, Formel-Schriften und das Anki-Leseprogramm werden beim ersten Gebrauch gespeichert und gehen danach auch offline.
+   Bei jeder neuen Fassung VERSION erhöhen. */
+const VERSION = 'openlab-2-1-0';
+const EXTRA = 'openlab-extra';
+const DATEIEN = [
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  'js/kern.js', 'js/sprache-en.js', 'js/sprache-fr.js', 'js/sprache.js', 'js/speicher.js', 'js/hilfe.js', 'js/wiederholung.js', 'js/zeichnen.js', 'js/darstellung.js', 'js/lesen.js', 'js/vocab-paare.js',
+  'js/start.js', 'js/startseite.js', 'js/material.js', 'js/vocab.js', 'js/vocab-ueben.js', 'js/vocab-hand.js', 'js/spiele.js', 'js/exam.js',
+  'js/exam-aufgaben.js', 'js/exam-ueben.js', 'js/lerncode.js', 'js/lerncode-seiten.js', 'js/klausur.js', 'js/ki.js', 'js/einstellungen.js', 'js/werkzeuge.js',
+  'js/anleitungen.js', 'js/extras.js', 'js/anki.js', 'js/app.js',
+  'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'vendor/pdfjs/pdf.min.js', 'vendor/pdfjs/pdf.worker.min.js', 'vendor/jszip/jszip.min.js',
+  'vendor/katex/katex.min.js', 'vendor/katex/katex.min.css',
+  'vendor/katex/fonts/KaTeX_AMS-Regular.woff2', 'vendor/katex/fonts/KaTeX_Caligraphic-Bold.woff2', 'vendor/katex/fonts/KaTeX_Caligraphic-Regular.woff2', 'vendor/katex/fonts/KaTeX_Fraktur-Bold.woff2', 'vendor/katex/fonts/KaTeX_Fraktur-Regular.woff2', 'vendor/katex/fonts/KaTeX_Main-Bold.woff2', 'vendor/katex/fonts/KaTeX_Main-BoldItalic.woff2', 'vendor/katex/fonts/KaTeX_Main-Italic.woff2', 'vendor/katex/fonts/KaTeX_Main-Regular.woff2', 'vendor/katex/fonts/KaTeX_Math-BoldItalic.woff2', 'vendor/katex/fonts/KaTeX_Math-Italic.woff2', 'vendor/katex/fonts/KaTeX_SansSerif-Bold.woff2', 'vendor/katex/fonts/KaTeX_SansSerif-Italic.woff2', 'vendor/katex/fonts/KaTeX_SansSerif-Regular.woff2', 'vendor/katex/fonts/KaTeX_Script-Regular.woff2', 'vendor/katex/fonts/KaTeX_Size1-Regular.woff2', 'vendor/katex/fonts/KaTeX_Size2-Regular.woff2', 'vendor/katex/fonts/KaTeX_Size3-Regular.woff2', 'vendor/katex/fonts/KaTeX_Size4-Regular.woff2', 'vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2'
+];
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN))); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSION && n !== EXTRA).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
+self.addEventListener('message', e => { if (e.data === 'jetzt') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const r = e.request; if (r.method !== 'GET') return;
+  const u = new URL(r.url); if (u.origin !== location.origin) return;
+  if (r.mode === 'navigate') { e.respondWith(caches.match('index.html').then(t => t || fetch(r))); return; }
+  e.respondWith(caches.match(r, {ignoreSearch: true}).then(t => t || fetch(r).then(a => {
+    if (a.ok && u.pathname.includes('/vendor/')) { const k = a.clone(); caches.open(EXTRA).then(c => c.put(r, k)); }
+    return a;
+  })));
+});

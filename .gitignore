@@ -1,0 +1,7 @@
+# Nur für Tests und Planung
+testdateien/
+Masterprompt LernLab.txt
+
+# System und Werkzeuge
+.DS_Store
+.claude/

@@ -1,0 +1,256 @@
+/* OpenLab – KI über einen eigenen API-Schlüssel (freiwillig).
+   Anbieter: Claude (Anthropic), OpenAI, Gemini (Google), DeepSeek. Anfragen gehen direkt vom Gerät zum Anbieter.
+   Der Schlüssel liegt nur auf diesem Gerät (localStorage) oder nur bis zum Schließen (sessionStorage),
+   nie in der Datensicherung (die sichert nur die Lerndaten aus IndexedDB) und nie im Code.
+   Kostenschätzung vor größeren Anfragen, Verbrauchszähler pro Monat und eigenes Limit.
+   Preise: offizielle Preisseiten der Anbieter, Stand 18.12.2026 (US-Dollar je 1 Mio. Tokens). Sie können sich ändern. */
+'use strict';
+{
+  const LL = window.LL, {esc, $, $$, mehrzahl} = LL.u;
+  const EINST = 'openlab-ki', SCHL = a => 'openlab-ki-schluessel-' + a;
+
+  const ANBIETER = {
+    claude: {name: 'Claude', firma: 'Anthropic', schluesselSeite: 'https://platform.claude.com/keys/api-keys', limitSeite: 'https://platform.claude.com/spending/spend-limits', preisSeite: 'https://platform.claude.com/docs/en/about-claude/pricing',
+      modelle: [{id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5 (günstig)', ein: 0.10, aus: 0.50}, {id: 'claude-opus-5-5', name: 'Claude Opus 5.5 (stark, teurer)', ein: 4, aus: 20}],
+      alter: 'Die Verbraucherbedingungen von Anthropic setzen 18 Jahre voraus. Die API ist für Entwickler und Firmen gedacht.', limit: true, schule: true},
+    openai: {name: 'ChatGPT', firma: 'OpenAI', schluesselSeite: 'https://platform.openai.com/settings/organization/api-keys', limitSeite: 'https://platform.openai.com/settings/organization/limits', guthabenSeite: 'https://platform.openai.com/settings/organization/billing', preisSeite: 'https://developers.openai.com/api/docs/pricing',
+      modelle: [{id: 'gpt-6-luna', name: 'GPT-6 Luna (günstig)', ein: 0.10, aus: 0.50}, {id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol (mittel)', ein: 2, aus: 10}, {id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra (stark, teuer)', ein: 8, aus: 40}],
+      alter: 'Laut OpenAI brauchen Minderjährige die Zustimmung der Eltern.', limit: true, schule: true},
+    gemini: {name: 'Gemini', firma: 'Google', schluesselSeite: 'https://aistudio.google.com/apikey', guthabenSeite: 'https://aistudio.google.com/billing', preisSeite: 'https://ai.google.dev/gemini-api/docs/pricing',
+      modelle: [{id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite (günstig)', ein: 0.30, aus: 2.50}, {id: 'gemini-4-carbon', name: 'Gemini 4 Carbon (stark, teurer)', ein: 4, aus: 20}],
+      alter: 'Laut Google nur ab 18 Jahren. Apps, die wahrscheinlich Kinder und Jugendliche nutzen, darf man damit nicht betreiben. In der Schulversion ist Gemini deshalb gesperrt.', limit: false, schule: false},
+    deepseek: {name: 'DeepSeek', firma: 'DeepSeek', schluesselSeite: 'https://platform.deepseek.com/api_keys', guthabenSeite: 'https://platform.deepseek.com/top_up', preisSeite: 'https://api-docs.deepseek.com/quick_start/pricing',
+      modelle: [{id: 'deepseek-flash', name: 'DeepSeek Flash (günstig)', ein: 0.30, aus: 1.20}, {id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro (stärker)', ein: 1.32, aus: 3.96}],
+      alter: 'Laut DeepSeek unter 18 nur mit Zustimmung der Eltern. Die Server stehen in China.', limit: false, schule: true}
+  };
+
+  const einst = () => { try { return Object.assign({anbieter: 'claude', modell: '', limit: LL.schule() ? 2 : 5, verbrauch: {}, zugestimmt: {}}, JSON.parse(localStorage.getItem(EINST) || '{}')); } catch (e) { return {anbieter: 'claude', modell: '', limit: 2, verbrauch: {}, zugestimmt: {}}; } };
+  const sichern = e => { try { localStorage.setItem(EINST, JSON.stringify(e)); } catch (x) { /* voll */ } };
+  const schluessel = a => { try { return sessionStorage.getItem(SCHL(a)) || localStorage.getItem(SCHL(a)) || ''; } catch (e) { return ''; } };
+  const schluesselMerken = (a, k, dauerhaft) => { try { localStorage.removeItem(SCHL(a)); sessionStorage.removeItem(SCHL(a)); if (k) (dauerhaft ? localStorage : sessionStorage).setItem(SCHL(a), k); } catch (e) { LL.meldung('Der Schlüssel konnte nicht gespeichert werden.', 'warn'); } };
+  const dauerhaft = a => { try { return !!localStorage.getItem(SCHL(a)); } catch (e) { return false; } };
+  const erlaubt = a => !!ANBIETER[a] && (!LL.schule() || ANBIETER[a].schule);
+  const modellVon = e => { const an = ANBIETER[e.anbieter]; return an.modelle.find(m => m.id === e.modell) || (e.modell && e.eigenesModell ? {id: e.modell, name: e.modell, ein: Math.max(...an.modelle.map(m => m.ein)), aus: Math.max(...an.modelle.map(m => m.aus)), unbekannt: true} : an.modelle[0]); };
+  const monat = () => new Date().toISOString().slice(0, 7);
+  const verbrauch = e => e.verbrauch[monat()] || {kosten: 0, anfragen: 0, ein: 0, aus: 0};
+  const geld = x => !x ? '0 $' : x < 0.01 ? 'unter 1 Cent' : x.toLocaleString(LL.loc(), {style: 'currency', currency: 'USD', minimumFractionDigits: x < 1 ? 3 : 2});
+  /* Grobe Schätzung: etwa 3,5 Zeichen je Token bei deutschem Text */
+  const tokens = text => Math.ceil(String(text).length / 3.5);
+  const kosten = (m, ein, aus) => (ein * m.ein + aus * m.aus) / 1e6;
+
+  LL.ki = {ANBIETER};
+  LL.ki.bereit = () => { const e = einst(); return erlaubt(e.anbieter) && !!schluessel(e.anbieter); };
+  LL.ki.name = () => { const e = einst(); return ANBIETER[e.anbieter].name; };
+
+  /* ---------- Anfrage an den Anbieter ---------- */
+  const anfrage = async (a, key, modell, prompt, maxAus, signal) => {
+    let url, kopf, body, lies;
+    if (a === 'claude') {
+      url = 'https://api.anthropic.com/v1/messages';
+      kopf = {'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'};
+      body = {model: modell, max_tokens: maxAus, messages: [{role: 'user', content: prompt}]};
+      lies = j => ({text: (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), ein: (j.usage || {}).input_tokens || 0, aus: (j.usage || {}).output_tokens || 0, abgeschnitten: j.stop_reason === 'max_tokens'});
+    } else if (a === 'openai' || a === 'deepseek') {
+      url = a === 'openai' ? 'https://api.openai.com/v1/chat/completions' : 'https://api.deepseek.com/chat/completions';
+      kopf = {'content-type': 'application/json', authorization: 'Bearer ' + key};
+      body = {model: modell, messages: [{role: 'user', content: prompt}]}; body[a === 'openai' ? 'max_completion_tokens' : 'max_tokens'] = a === 'deepseek' ? Math.min(maxAus, 8000) : maxAus;
+      lies = j => ({text: ((j.choices || [])[0] || {}).message ? j.choices[0].message.content || '' : '', ein: (j.usage || {}).prompt_tokens || 0, aus: (j.usage || {}).completion_tokens || 0, abgeschnitten: ((j.choices || [])[0] || {}).finish_reason === 'length'});
+    } else if (a === 'gemini') {
+      url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modell)}:generateContent`;
+      kopf = {'content-type': 'application/json', 'x-goog-api-key': key}; /* mehr Kopfzeilen lässt Google im Browser nicht zu */
+      body = {contents: [{parts: [{text: prompt}]}], generationConfig: {maxOutputTokens: maxAus}};
+      lies = j => { const c = (j.candidates || [])[0] || {}; return {text: ((c.content || {}).parts || []).map(p => p.text || '').join(''), ein: (j.usageMetadata || {}).promptTokenCount || 0, aus: (j.usageMetadata || {}).candidatesTokenCount || 0, abgeschnitten: c.finishReason === 'MAX_TOKENS'}; };
+    }
+    const r = await fetch(url, {method: 'POST', headers: kopf, body: JSON.stringify(body), signal});
+    let j = null; try { j = await r.json(); } catch (e) { /* keine JSON-Antwort */ }
+    if (!r.ok) throw fehler(a, r.status, j);
+    return lies(j || {});
+  };
+  const pruefAnfrage = async (a, key) => {
+    const url = {claude: 'https://api.anthropic.com/v1/models', openai: 'https://api.openai.com/v1/models', gemini: 'https://generativelanguage.googleapis.com/v1beta/models', deepseek: 'https://api.deepseek.com/models'}[a];
+    const kopf = a === 'claude' ? {'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'} : a === 'gemini' ? {'x-goog-api-key': key} : {authorization: 'Bearer ' + key};
+    const r = await fetch(url, {headers: kopf}); let j = null; try { j = await r.json(); } catch (e) { /* egal */ }
+    if (!r.ok) throw fehler(a, r.status, j);
+    return true;
+  };
+  /* Verständliche Fehlermeldungen */
+  const fehler = (a, status, j) => {
+    const roh = JSON.stringify(j || {}).toLowerCase(); const an = ANBIETER[a];
+    const e = new Error(); e.status = status;
+    if (/api_key_invalid|invalid_api_key|invalid x-api-key|authentication|incorrect api key/.test(roh) || status === 401) e.message = 'Der Schlüssel stimmt nicht oder wurde gelöscht. Prüf, ob du ihn ganz kopiert hast.';
+    else if (status === 402 || /insufficient_quota|credit_balance|insufficient balance|billing|credit balance is too low/.test(roh)) e.message = `Kein Guthaben mehr bei ${an.firma}. Lade dort Guthaben auf oder hinterlege eine Zahlungsart.`;
+    else if (/spend_limit|spending limit|usage limits|enforced_spend_limit/.test(roh)) e.message = `Dein Ausgabenlimit bei ${an.firma} ist erreicht. Du kannst es dort ändern oder bis zum nächsten Monat warten.`;
+    else if (status === 429) e.message = 'Gerade zu viele Anfragen. Warte eine Minute und versuch es noch einmal.';
+    else if (status === 403) e.message = a === 'gemini' ? 'Der Schlüssel hat keine Berechtigung für die Gemini-API, oder sie ist in deinem Land nicht verfügbar.' : 'Kein Zugriff. Vielleicht ist der Dienst in deinem Land nicht verfügbar oder der Schlüssel hat zu wenig Rechte.';
+    else if (status === 404 || /model_not_found|not found/.test(roh)) e.message = 'Dieses Modell gibt es bei dem Anbieter nicht (mehr). Wähl ein anderes Modell.';
+    else if (status === 529 || status === 503 || status === 500 || status === 502) e.message = `${an.firma} ist gerade überlastet. Versuch es später noch einmal.`;
+    else if (status === 400) e.message = 'Der Anbieter hat die Anfrage abgelehnt' + (/too long|context|maximum/.test(roh) ? ': Der Text ist zu lang. Nimm weniger Material auf einmal.' : '.');
+    else e.message = `Unerwarteter Fehler (${status}).`;
+    return e;
+  };
+
+  /* ---------- Senden mit Zustimmung, Kostenschätzung und Limit ---------- */
+  let laeuft = null;
+  LL.ki.senden = async (prompt, {zweck = 'Anfrage', ausgabe = 4000} = {}) => {
+    const e = einst(); const a = e.anbieter; const an = ANBIETER[a];
+    if (!erlaubt(a)) { LL.dialog({titel: 'Nicht verfügbar', text: an.alter}); return null; }
+    const key = schluessel(a); if (!key) { if (await LL.bestaetigen('Keine KI eingerichtet', 'Dafür brauchst du einen API-Schlüssel. Ohne KI geht alles andere genauso, zum Beispiel mit dem Lerncode.', 'Einrichten')) LL.gehe('ki'); return null; }
+    const m = modellVon(e); const ein = tokens(prompt) + 50; const max = kosten(m, ein, ausgabe); const v = verbrauch(e);
+    if (e.limit && v.kosten + max > e.limit) { LL.dialog({titel: 'Das wäre über deinem Limit', text: `Diesen Monat: ${geld(v.kosten)} von ${geld(e.limit)}. Diese Anfrage könnte bis zu ${geld(max)} kosten. Du kannst das Limit unter „KI über API“ ändern.`}); return null; }
+    /* Vor dem ersten Senden an diesen Anbieter: was geht wohin */
+    if (!e.zugestimmt[a]) {
+      const ok = await LL.dialog({titel: `Text geht an ${an.firma}`, html: `<div class="ki-fluss">${LL.icon('datei')}<span>→</span><b>${esc(an.firma)}</b></div>
+        <p>Der Text deiner Anfrage (Aufgabe und Material) geht direkt von diesem Gerät an ${esc(an.firma)}. OpenLab selbst bekommt nichts.</p>
+        <p><b>Schick keine Namen und keine privaten Daten</b> – auch nicht von anderen, z. B. aus Mitschriften.</p><p class="leise klein">${esc(an.alter)}</p>`, knoepfe: [{text: 'Abbrechen', wert: false}, {text: 'Verstanden, senden', art: 'haupt', wert: true}]});
+      if (!ok) return null; e.zugestimmt[a] = Date.now(); sichern(e);
+    }
+    /* Kostenschätzung vor größeren Anfragen */
+    if (max >= 0.01 || m.unbekannt) {
+      const ok = await LL.bestaetigen(`${zweck}: Kosten`, `${m.unbekannt ? 'Für dieses Modell kennt OpenLab den Preis nicht. Höchstens etwa' : 'Geschätzt höchstens'} ${geld(max)} (etwa ${ein.toLocaleString(LL.loc())} Tokens hin, bis zu ${ausgabe.toLocaleString(LL.loc())} zurück, ${m.name}). Diesen Monat bisher: ${geld(v.kosten)}${e.limit ? ` von ${geld(e.limit)}` : ''}.`, 'Senden');
+      if (!ok) return null;
+    }
+    if (laeuft) { LL.meldung('Es läuft schon eine Anfrage.'); return null; }
+    const ctrl = new AbortController(); laeuft = ctrl;
+    const warte = LL.dialog({titel: 'Die KI arbeitet …', html: `<p class="leise">${esc(an.name)} · ${esc(m.name)}</p><div class="lade-balken"><span></span></div><p class="leise klein">Das kann bei viel Material eine Minute dauern.</p>`, knoepfe: [{text: 'Abbrechen', wert: 'abbruch'}], schliessbar: false});
+    warte.then(w => { if (w === 'abbruch') ctrl.abort(); });
+    try {
+      const r = await anfrage(a, key, m.id, prompt, ausgabe, ctrl.signal);
+      const k = kosten(m, r.ein || ein, r.aus); const e2 = einst(); const v2 = verbrauch(e2);
+      e2.verbrauch[monat()] = {kosten: v2.kosten + k, anfragen: v2.anfragen + 1, ein: v2.ein + (r.ein || ein), aus: v2.aus + r.aus}; sichern(e2);
+      if (!r.text.trim()) throw Object.assign(new Error('Die KI hat eine leere Antwort geschickt. Versuch es noch einmal.'), {status: 0});
+      if (r.abgeschnitten) LL.meldung('Die Antwort wurde wegen der Länge abgeschnitten.', 'warn');
+      return r.text;
+    } catch (x) {
+      if (x.name === 'AbortError') { LL.meldung('Abgebrochen.'); return null; }
+      const offline = x instanceof TypeError; LL.dialog({titel: 'Das hat nicht geklappt', text: offline ? (navigator.onLine ? `Keine Verbindung zu ${an.firma}. Vielleicht blockiert ein Netzwerk (z. B. im Schul-WLAN) die Verbindung.` : 'Du bist offline. Für die KI brauchst du Internet.') : x.message});
+      return null;
+    } finally { laeuft = null; document.querySelectorAll('.dialog-hg').forEach(d => { if (d.querySelector('.lade-balken')) d.remove(); }); }
+  };
+
+  /* ---------- Material als Text ---------- */
+  const MAX_TEXT = 60000;
+  const materialText = (matIds, seitenFilter) => {
+    let t = LL.lc.pakete(matIds, 1e9).map(p => p.text).join('\n\n');
+    if (seitenFilter) t = seitenFilter(t);
+    return t.length > MAX_TEXT ? {text: t.slice(0, MAX_TEXT), gekuerzt: true} : {text: t, gekuerzt: false};
+  };
+
+  /* Lerncode-Auftrag direkt über die API (ein Teil) */
+  LL.ki.lerncode = async (a, t) => {
+    let teil = t;
+    if (!t.text && a.matIds && a.matIds.length) {
+      const ids = a.matIds.filter(id => { const m = LL.d.material.find(x => x.id === id); return m && (!t.dateien || !t.dateien.length || t.dateien.includes(m.name)); });
+      const mt = materialText(ids.length ? ids : a.matIds); if (!mt.text) { LL.dialog({titel: 'Kein Text im Material', text: 'Aus diesen Dateien konnte die App keinen Text lesen (z. B. Fotos ohne Texterkennung). Nutz den Prompt und hänge die Dateien in der KI-App an.'}); return null; }
+      if (mt.gekuerzt) LL.meldung('Das Material ist sehr lang. Nur der Anfang wird gesendet – teil es besser in mehrere Teile.', 'warn');
+      teil = Object.assign({}, t, {text: mt.text});
+    } else if (!t.text) { LL.dialog({titel: 'Material fehlt', text: 'Für die direkte KI-Anfrage braucht die App das Material als Text. Leg die Dateien zuerst unter „Material“ ab und wähl sie im Auftrag aus – oder nutz den Prompt in deiner KI-App.'}); return null; }
+    let prompt = LL.lc.promptFuer(a, teil);
+    if (t.status === 'weiter' && t.letzter) prompt += '\n\n' + LL.lc.fortsetzen(t.letzter, t.verworfen);
+    return LL.ki.senden(prompt, {zweck: 'Lerncode', ausgabe: a.art === 'klausur' ? 12000 : 8000});
+  };
+
+  /* Rückmeldung zu einer freien Antwort: keine Note */
+  LL.ki.rueckmeldung = (a, antwort) => LL.ki.senden(`Du gibst einer lernenden Person eine kurze, freundliche Rückmeldung zu ihrer Antwort. ${LL.schule() ? 'Sie geht zur Schule. Schreib einfach.' : 'Sie studiert.'}
+Regeln: Keine Note, keine Punktzahl. Nenne zuerst, was gut ist, dann was fehlt oder falsch ist, und einen Tipp. Höchstens 6 Sätze. Stütze dich nur auf die Musterlösung und die Stichpunkte unten. Wenn die Antwort etwas behauptet, das dort nicht steht, sag, dass du es damit nicht prüfen kannst.
+
+FRAGE: ${a.frage}
+STICHPUNKTE: ${(a.stichpunkte || []).join(' | ') || '(keine)'}
+MUSTERLÖSUNG: ${a.loesung || '(keine)'}
+ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
+
+  /* ---------- Einstellungen und Anleitung ---------- */
+  LL.seite('ki', {
+    titel: 'KI über API', bereich: 'mehr', zurueck: 'mehr', hilfe: 'ki',
+    zeige: el => {
+      let zeigen = false;
+      const zeichne = () => {
+        const e = einst(); const a = e.anbieter; const an = ANBIETER[a]; const k = schluessel(a); const v = verbrauch(e); const m = modellVon(e);
+        el.innerHTML = `
+          <aside class="tipp">${LL.icon('gluehbirne')}<p>${LL.t('Lernen ohne KI ist genauso gut. Alles in OpenLab geht auch ohne – der Lerncode funktioniert mit jeder KI-App, ganz ohne Schlüssel.', 'Optional. Ohne Schlüssel funktioniert alles über den Lerncode mit jeder KI-App.')}</p></aside>
+          ${LL.schule() ? `<aside class="warn-box klein">${LL.icon('auge')} <b>Für Eltern und Lehrkräfte:</b> Ein API-Schlüssel ist an ein Konto mit Zahlungsart gebunden. Die Anbieter verlangen 18 Jahre oder die Zustimmung der Eltern. Richtet den Schlüssel bitte als erwachsene Person ein und setzt ein Limit.</aside>` : ''}
+          <section class="karte"><h2>Anbieter</h2>
+            <div class="chips" role="radiogroup">${Object.entries(ANBIETER).map(([id, x]) => `<button class="chip" role="radio" data-anbieter="${id}" aria-checked="${a === id}" aria-pressed="${a === id}" ${erlaubt(id) ? '' : 'disabled'}>${esc(x.name)}${erlaubt(id) ? '' : ' (gesperrt)'}</button>`).join('')}</div>
+            ${LL.schule() && !ANBIETER.gemini.schule ? `<p class="leise klein">Gemini ist in der Schulversion gesperrt: Google erlaubt die API nicht für Apps, die Jugendliche nutzen.</p>` : ''}
+            ${erlaubt(a) ? `<p class="leise klein">${esc(an.alter)}</p>
+            <label class="feld"><span>Modell</span><select data-modell>${an.modelle.map(x => `<option value="${x.id}" ${m.id === x.id ? 'selected' : ''}>${esc(x.name)} – ${x.ein.toLocaleString(LL.loc())} $ / ${x.aus.toLocaleString(LL.loc())} $ je 1 Mio. Tokens</option>`).join('')}<option value="__eigen" ${m.unbekannt ? 'selected' : ''}>Anderes Modell (Name eingeben)</option></select></label>
+            ${m.unbekannt || e.eigenesModell ? `<label class="feld"><span>Name des Modells</span><input data-eigen value="${esc(e.modell)}" placeholder="genau wie beim Anbieter" autocapitalize="off" spellcheck="false"></label>` : ''}
+            <p class="leise klein">Preise laut ${esc(an.firma)}, Stand 18.12.2026. <a href="${an.preisSeite}" target="_blank" rel="noopener">Aktuelle Preise</a></p>` : ''}
+          </section>
+          ${erlaubt(a) ? `<section class="karte"><h2>Dein Schlüssel</h2>
+            ${k ? `<p>${LL.icon('haken')} Gespeichert ${dauerhaft(a) ? 'auf diesem Gerät' : 'bis du die App schließt'}: <code>${zeigen ? esc(k) : esc(k.slice(0, 7)) + '…' + esc(k.slice(-4))}</code> <button class="kn-text" data-zeigen>${zeigen ? 'verbergen' : 'zeigen'}</button></p>
+              <div class="kn-reihe"><button class="kn haupt" data-test>${LL.icon('blitz')} Verbindung testen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Schlüssel löschen</button></div>`
+            : `<label class="feld"><span>API-Schlüssel von ${esc(an.firma)}</span><input type="password" data-key autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hier einfügen"></label>
+              <label class="haken-zeile"><input type="checkbox" data-merken><span>Auf diesem Gerät merken (sonst nur bis die App geschlossen wird)</span></label>
+              <div class="kn-reihe"><button class="kn haupt" data-speichern>Speichern und testen</button><a class="kn" href="${an.schluesselSeite}" target="_blank" rel="noopener">Schlüssel bei ${esc(an.firma)} holen</a></div>`}
+            <p class="leise klein">${LL.icon('schloss')} Der Schlüssel bleibt auf diesem Gerät, geht nur an ${esc(an.firma)} und ist nie in der Datensicherung. Wer dein Gerät benutzt, kann ihn verwenden.</p>
+          </section>
+          <section class="karte"><h2>Kosten</h2>
+            <p>Diesen Monat: <b>${geld(v.kosten)}</b> · ${mehrzahl(v.anfragen, 'Anfrage', 'Anfragen')}</p>
+            <p class="leise klein">Von OpenLab geschätzt. Was wirklich abgerechnet wird, siehst du nur bei ${esc(an.firma)}.</p>
+            <label class="feld"><span>Mein Limit pro Monat in US-Dollar (0 = keins)</span><input type="number" min="0" step="0.5" data-limit value="${e.limit || 0}"></label>
+            ${an.limit ? `<p class="leise klein">Sicherer: auch beim Anbieter ein Limit setzen. <a href="${an.limitSeite}" target="_blank" rel="noopener">Limit bei ${esc(an.firma)}</a></p>` : `<p class="leise klein">${esc(an.firma)} hat ${a === 'deepseek' ? 'kein Ausgabenlimit. Lad nur wenig Guthaben auf' : 'kein festes Ausgabenlimit für Einzelne. Setz ein Budget mit Warnung'}${an.guthabenSeite ? `: <a href="${an.guthabenSeite}" target="_blank" rel="noopener">Abrechnung</a>` : ''}.</p>`}
+            <button class="kn klein" data-zaehler>Zähler zurücksetzen</button>
+          </section>` : ''}
+          <a class="kn breit" href="#/anleitung/api">${LL.icon('frage')} Was ist eine API? Anleitung mit Bildern</a>`;
+      };
+      el.addEventListener('click', async ev => {
+        const b = ev.target.closest('button'); if (!b) return; const e = einst();
+        if (b.dataset.anbieter) { e.anbieter = b.dataset.anbieter; e.modell = ''; e.eigenesModell = false; sichern(e); zeigen = false; zeichne(); }
+        if (b.hasAttribute('data-zeigen')) { zeigen = !zeigen; zeichne(); }
+        if (b.hasAttribute('data-speichern')) {
+          const k = $('[data-key]', el).value.trim().replace(/\s/g, ''); if (k.length < 20) { LL.meldung('Der Schlüssel ist zu kurz. Hast du ihn ganz kopiert?', 'warn'); return; }
+          schluesselMerken(e.anbieter, k, $('[data-merken]', el).checked); zeichne(); testen();
+        }
+        if (b.hasAttribute('data-test')) testen();
+        if (b.hasAttribute('data-loeschen') && await LL.bestaetigen('Schlüssel löschen?', 'Er wird von diesem Gerät entfernt. Beim Anbieter bleibt er gültig – lösch ihn dort, wenn du ihn nicht mehr brauchst.', 'Löschen', 'gefahr')) { schluesselMerken(e.anbieter, ''); zeichne(); LL.meldung('Schlüssel gelöscht.'); }
+        if (b.hasAttribute('data-zaehler') && await LL.bestaetigen('Zähler zurücksetzen?', 'Der geschätzte Verbrauch dieses Monats wird auf 0 gesetzt.', 'Zurücksetzen')) { delete e.verbrauch[monat()]; sichern(e); zeichne(); }
+      });
+      el.addEventListener('change', ev => {
+        const e = einst();
+        if (ev.target.matches('[data-modell]')) { if (ev.target.value === '__eigen') { e.eigenesModell = true; e.modell = ''; } else { e.eigenesModell = false; e.modell = ev.target.value; } sichern(e); zeichne(); }
+        if (ev.target.matches('[data-eigen]')) { e.modell = ev.target.value.trim(); e.eigenesModell = true; sichern(e); }
+        if (ev.target.matches('[data-limit]')) { e.limit = Math.max(0, +ev.target.value || 0); sichern(e); LL.meldung('Limit gespeichert.'); }
+      });
+      const testen = async () => {
+        const e = einst(); const b = $('[data-test]', el); if (b) { b.disabled = true; b.textContent = 'Teste …'; }
+        try { await pruefAnfrage(e.anbieter, schluessel(e.anbieter)); LL.dialog({titel: 'Verbindung klappt', text: `Der Schlüssel funktioniert. Ob noch Guthaben da ist, zeigt sich erst bei der ersten richtigen Anfrage.`}); }
+        catch (x) { LL.dialog({titel: 'Verbindung klappt nicht', text: x instanceof TypeError ? (navigator.onLine ? `Keine Verbindung zu ${ANBIETER[e.anbieter].firma}. Vielleicht blockiert das Netzwerk die Verbindung.` : 'Du bist offline.') : x.message}); }
+        finally { zeichne(); }
+      };
+      zeichne();
+    }
+  });
+
+  /* ---------- Fragen an das eigene Material, Zusammenfassungen ---------- */
+  LL.seite('ki-fragen/', {
+    titel: 'Frag dein Material', bereich: 'pruefungen', zurueck: a => a[1] ? `thema/${a[0]}/${a[1]}` : 'pruefung/' + a[0], hilfe: 'kiFragen',
+    zeige: (el, [pid, tid]) => {
+      const p = LL.ex.von(pid); if (!p) { LL.gehe('pruefungen', true); return; } const th = tid ? LL.ex.thema(p, tid) : null;
+      const ids = (p.material || []).filter(id => LL.d.material.some(m => m.id === id));
+      const antworten = [];
+      const zeichne = () => {
+        el.innerHTML = `<section class="karte"><p class="leise klein">Die KI antwortet nur aus deinem Material${th ? ` zum Thema „${esc(th.titel)}“` : ''}. Steht etwas nicht darin, sagt sie das. ${LL.icon('auge')} KI kann sich irren – prüf mit dem Material.</p>
+          ${ids.length ? '' : `<p class="warn-box klein">Diese ${LL.t('Arbeit', 'Prüfung')} hat noch kein Material. Leg Dateien unter „Material“ ab und verbinde sie mit der ${LL.t('Arbeit', 'Prüfung')}.</p>`}
+          <label class="feld"><span>Deine Frage</span><textarea rows="3" data-frage placeholder="${LL.t('Was ist der Unterschied zwischen …?', 'Erklär mir …')}"></textarea></label>
+          <div class="kn-reihe"><button class="kn haupt" data-fragen ${ids.length ? '' : 'disabled'}>${LL.icon('blitz')} Fragen</button>${th ? `<button class="kn" data-zusammen ${ids.length ? '' : 'disabled'}>Zusammenfassung erstellen</button>` : ''}
+          ${LL.schule() ? `<button class="kn" data-stufen ${ids.length ? '' : 'disabled'}>In drei Stufen erklären</button>` : ''}</div></section>
+          ${antworten.slice().reverse().map(x => `<section class="karte"><p class="feld-titel">${esc(x.f)}</p><div class="fliess">${LL.reich(x.a)}</div>${x.speichern ? `<button class="kn klein" data-als-zf>Als Zusammenfassung des Themas speichern</button>` : ''}</section>`).join('')}`;
+      };
+      const quelle = () => { const mt = materialText(ids); if (mt.gekuerzt) LL.meldung('Das Material ist sehr lang. Nur der Anfang wird mitgeschickt.', 'warn'); return mt.text; };
+      const regel = `Antworte nur mit Hilfe des MATERIALS unten. Wenn die Antwort nicht darin steht, schreib genau: „Das steht nicht in deinem Material.“ und sonst nichts dazu. Nenne am Ende die Fundstelle(n) in Klammern, z. B. (skript.pdf, Seite 3). ${LL.schule() ? 'Die Person geht zur Schule. Schreib einfach und kurz.' : 'Die Person studiert. Schreib fachlich genau und knapp.'} Keine Namen von Personen.`;
+      el.addEventListener('click', async ev => {
+        const b = ev.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-fragen')) { const f = $('[data-frage]', el).value.trim(); if (!f) { LL.meldung('Schreib zuerst eine Frage.'); return; } const t = quelle(); if (!t) { LL.meldung('Im Material ist kein lesbarer Text.', 'warn'); return; }
+          const r = await LL.ki.senden(`${regel}\n${th ? `THEMA: ${th.titel}\n` : ''}FRAGE: ${f}\n\nMATERIAL-ANFANG\n${t}\nMATERIAL-ENDE`, {zweck: 'Frage', ausgabe: 1200}); if (r) { antworten.push({f, a: r}); zeichne(); } }
+        if (b.hasAttribute('data-zusammen')) { const t = quelle(); if (!t) return;
+          const r = await LL.ki.senden(`${regel}\nAUFGABE: Fasse das Thema „${th.titel}“ in 4 bis 8 Sätzen zusammen. Nur was im Material steht. Danach die wichtigsten Begriffe als kurze Liste mit Erklärung.\n\nMATERIAL-ANFANG\n${t}\nMATERIAL-ENDE`, {zweck: 'Zusammenfassung', ausgabe: 1500}); if (r) { antworten.push({f: 'Zusammenfassung: ' + th.titel, a: r, speichern: true}); zeichne(); } }
+        if (b.hasAttribute('data-stufen')) { const f = $('[data-frage]', el).value.trim() || (th ? th.titel : ''); if (!f) { LL.meldung('Schreib, was erklärt werden soll.'); return; } const t = quelle(); if (!t) return;
+          const r = await LL.ki.senden(`${regel}\nAUFGABE: Erkläre „${f}“ in drei Stufen. Stufe 1: ganz einfach, wie für ein jüngeres Kind, 2 Sätze. Stufe 2: normal für die Klassenstufe, 3 bis 4 Sätze. Stufe 3: genauer, mit Fachbegriffen aus dem Material. Schreib vor jede Stufe „Stufe 1:“, „Stufe 2:“, „Stufe 3:“.\n\nMATERIAL-ANFANG\n${t}\nMATERIAL-ENDE`, {zweck: 'Erklärung', ausgabe: 1200}); if (r) { antworten.push({f: 'Erklärung in drei Stufen: ' + f, a: r}); zeichne(); } }
+        if (b.hasAttribute('data-als-zf')) { const x = antworten.filter(y => y.speichern).pop(); th.zusammenfassung = x.a + '\n\n(Mit KI erstellt – bitte mit dem Material prüfen.)'; LL.merke('pruefungen'); LL.meldung('Als Zusammenfassung gespeichert.', 'gut'); b.remove(); }
+      });
+      zeichne();
+    }
+  });
+  /* Knopf auf der Prüfungsseite, nur wenn eine KI eingerichtet ist */
+  if (LL.PRUEFUNG_EXTRAS) LL.PRUEFUNG_EXTRAS.push(p => LL.ki.bereit() ? `<a class="kn" href="#/ki-fragen/${p.id}">${LL.icon('blitz')} Frag dein Material</a>` : '');
+}
