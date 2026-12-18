@@ -1,68 +1,117 @@
 # OpenLab
 
-Eine Lern-App für Schule und Studium, die komplett im Browser läuft. Sie braucht kein Konto und keinen Server, und es gibt keine Werbung. Alle Lerndaten bleiben auf dem Gerät. Die Oberfläche gibt es auf Deutsch, Englisch und Französisch (umschaltbar unter Mehr → Einstellungen → Sprache).
+**Free, open-source study app for vocabulary and exams. By learners, for learners.**
+No account, no server, no ads, no tracking. Everything stays on your device.
 
-OpenLab hat zwei Teile:
+🇩🇪 [Deutsche Version weiter unten](#deutsch)
 
-- **VocabLab – Vokabeln** in vielen Sprachen und in jede Richtung, zum Beispiel Englisch–Deutsch, Arabisch–Türkisch oder Russisch–Englisch. Dazu Fachbegriffe mit Erklärung. Man kann tippen, mit der Hand schreiben, hören und spielen.
-- **ExamLab – Prüfungen und Klassenarbeiten** mit Themen, Karteikarten, offenen Fragen, Multiple Choice, Reihenfolge, Sortieren, Fehler finden, „Leeres Blatt“ und Probearbeit. Falsche Antworten landen im Fehlerheft, und die Wiederholung wird automatisch geplant.
-- **Material lesen**: PDF, Word, PowerPoint, Excel, OpenDocument, Text und Fotos mit Texterkennung, alles auf dem Gerät.
-- **Lerncode**: Mit jeder KI-App (ChatGPT, Claude, Gemini …) aus eigenen Dateien Lernstoff machen, ganz ohne API-Schlüssel.
-- **Klausurgenerator**: Übungsklausuren im Stil der echten Prüfung. Mit Punkteschema und zweitem Prüfdurchgang. Man schreibt unter Zeit und wertet selbst aus.
-- **KI mit eigenem Schlüssel** (freiwillig): Claude, OpenAI, Gemini, DeepSeek.
-- **Extras**: Fokus-Timer, Lernduell, Begriffe erklären, mündlich üben, „Morgen ist die Arbeit“, Kapitel und Definitionen aus Skripten, Anki-Import, Formeln.
+[![Support OpenLab on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/A5X32CL8GO)
 
-Die App funktioniert auch offline, nachdem sie einmal geöffnet wurde.
+OpenLab is and stays free. If it helps you, you can buy me a coffee. Completely voluntary, there are no extra features for supporters.
+
+## Get the app
+
+| Platform | How |
+|---|---|
+| **Android** | Download `OpenLab.apk` from [Releases](../../releases), open it and allow "install unknown apps" for your browser or file manager. |
+| **Web app** (any phone or computer) | Open **https://open-a25.github.io/openlab/** in your browser. On iPhone and iPad: Safari, Share, then "Add to Home Screen" – it then opens like an app from the App Store. On Android: menu, then "Install app". On PC/Mac: the install icon in Chrome or Edge, or File → "Add to Dock" in Safari. |
+| **iPhone app** | Use the web app from your home screen. |
+
+Updates: the web app installs new versions with one tap (More → App version). The Android app checks GitHub for a newer APK and downloads it; install it over the old one. Your data stays.
+
+## Features
+
+- **VocabLab:** vocabulary in any language pair and direction (English–German, Arabic–Turkish, Russian–English …), terms with definitions; type, write by hand, listen, play
+- **ExamLab:** exams and class tests with topics, flashcards, open questions, multiple choice, order, sort, find the mistake, "blank page" and mock exams; mistakes go to the mistake book, repetition is planned automatically
+- **Read your material:** PDF, Word, PowerPoint, Excel, OpenDocument, text and photos with text recognition, all on the device
+- **Learning code:** turn your own files into study material with any AI app (ChatGPT, Claude, Gemini …), no API key needed
+- **Exam generator:** practice exams in the style of the real one, with marking scheme and a second check; you write under time and mark yourself
+- **Extras:** focus timer, study duel, explain terms, oral practice, "the test is tomorrow", chapters and definitions from lecture notes, Anki import, formulas (KaTeX)
+- **School or university mode**, light and dark, works offline after the first visit
+- **Backup** to iCloud Drive or Google Drive via your device, or as a file
+- Languages: German, English, French
+
+AI features are optional and use **your own** API key, which stays on your device: **Anthropic Claude**, **OpenAI**, **Google Gemini** or **DeepSeek**. The app explains step by step how to get a key and shows an estimate of the cost. Without a key you can paste answers from any AI app.
+
+## Privacy
+
+There is no OpenLab server. Data is stored only on your device (Android app) or in your browser (web app). Only if you use it: your own API key sends the text of a request directly to the provider you chose. Backups go wherever you save them (for example your own iCloud Drive or Google Drive); OpenLab never signs in anywhere. Your API key is never part of a backup.
+
+In the web app, data lives in the browser. Back up regularly (More → Back up data) and add the app to your home screen, otherwise some browsers may clear it.
+
+AI providers usually require users to be 18 or to have parental consent. Learning without AI works just as well.
+
+## Build from source
+
+The web app is plain JavaScript without a build step: serve the folder with any static web server (GitHub Pages serves `main` directly).
+
+Android: Java 21 and Android build tools 35 (`aapt2`, `d8`, `zipalign`, `apksigner`, platform `android-35`).
+
+```bash
+bash android/baue-apk.sh         # builds OpenLab.apk from the web app
+```
+
+The script creates your own signing key on first run. Never commit it.
+
+Project layout:
+
+```
+index.html, js/, css/     app source (plain JavaScript)
+js/sprache-en.js, -fr.js  translations (German string → target language)
+vendor/                   PDF.js, JSZip, Tesseract.js, KaTeX, sql.js, fzstd
+android/                  Android wrapper (WebView, offline files, save dialog, printing)
+sw.js                     offline cache (raise VERSION with every release)
+```
+
+## Translations
+
+The app is written in German. `js/sprache-en.js` and `js/sprache-fr.js` map German strings to English and French. Keep `{}` placeholders and punctuation. The translations were machine-made and spot-checked – corrections from native speakers are very welcome.
+
+## What is tested
+
+Phone, iPad and PC sizes in Chromium (light and dark, all three languages), offline mode and the update button in Chrome, backup and restore, the APK build and signature. **Not yet tested:** real iPhones/iPads with Safari, the APK on a real Android device, saving to iCloud/Google Drive on real devices, AI answers with a valid key.
+
+## License
+
+[GPL-3.0](LICENSE). You may use, change and share it, but derived apps must stay open source.
+
+Third-party libraries and their licenses: see [LIZENZEN.md](LIZENZEN.md) (PDF.js, Tesseract.js: Apache 2.0; JSZip, KaTeX, sql.js, fzstd: MIT).
 
 ---
 
-## Auf GitHub Pages veröffentlichen (ohne Programmierkenntnisse)
+<a name="deutsch"></a>
 
-Du brauchst nur ein kostenloses GitHub-Konto.
+# OpenLab (Deutsch)
 
-1. **Neues Repository anlegen**: Auf github.com oben rechts auf **+** und dann **New repository** klicken. Einen Namen eingeben, z. B. `openlab`, und **Public** wählen. Dann **Create repository** klicken.
-2. **Dateien hochladen**: Im neuen Repository auf **uploading an existing file** klicken. Den **Inhalt** des Ordners `OpenLab` hineinziehen (nicht den Ordner selbst). Es müssen alle Ordner dabei sein: `css`, `js`, `icons`, `vendor` und dazu `index.html`, `sw.js`, `manifest.webmanifest`, `.nojekyll`. Nicht nötig sind die Ordner aus der `.gitignore`-Liste.
-   - Ziehst du alles in einem Rutsch hinein, kann der Browser bei vielen Dateien hängen. Lade dann zuerst alles außer `vendor` hoch und danach `vendor` einzeln.
-   - Unten auf **Commit changes** klicken.
-3. **Pages einschalten**: **Settings → Pages** öffnen. Unter „Build and deployment“ bei **Source** die Option **Deploy from a branch** wählen. Bei **Branch** `main` und `/ (root)` einstellen und dann **Save** klicken.
-4. Nach ein bis zwei Minuten steht oben die Adresse, etwa `https://DEIN-NAME.github.io/openlab/`. Fertig.
+**Kostenlose Open-Source-Lern-App für Vokabeln und Prüfungen. Von Lernenden für Lernende.**
+Kein Konto, kein Server, keine Werbung, kein Tracking. Alles bleibt auf deinem Gerät.
 
-**Auf dem Handy oder iPad wie eine App nutzen** (in der App unter **Mehr → App installieren** erklärt)
-- iPhone/iPad: Die Adresse in Safari öffnen, dann **Teilen → Zum Home-Bildschirm → Hinzufügen**. OpenLab liegt dann auf dem Home-Bildschirm und öffnet sich wie eine App: ohne Adressleiste, im ganzen Bildschirm, auch offline. Achtung: Die Home-Bildschirm-App hat ihren eigenen Speicher, getrennt von Safari – Daten mit einer Sicherung mitnehmen.
-- Android: Die Adresse in Chrome öffnen, dann im Menü **App installieren**. Oder die **APK-Datei** unter [Releases](https://github.com/open-a25/openlab/releases/latest) laden und öffnen. Die APK enthält die ganze App und läuft ohne Internet.
-- PC und Mac: In Chrome oder Edge auf **Installieren** in der Adressleiste. Safari am Mac: **Ablage → Zum Dock hinzufügen**.
+[![OpenLab auf Ko-fi unterstützen](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/A5X32CL8GO)
 
-**Daten sichern**: Unter **Mehr → Daten sichern**. Auf iPhone, iPad und Android über das Teilen-Menü bzw. den Speichern-Dialog direkt in iCloud Drive oder Google Drive. Am PC/Mac mit Chrome oder Edge einmal einen Speicherort wählen (z. B. den iCloud- oder Drive-Ordner), danach mit einem Tipp überschreiben oder von dort laden. OpenLab meldet sich dabei bei keinem Dienst an.
+OpenLab ist und bleibt kostenlos. Wenn dir die App hilft, kannst du mir einen Kaffee ausgeben. Ganz freiwillig, Unterstützer bekommen keine Extra-Funktionen.
 
-**Eine neue Fassung hochladen**
-Die geänderten Dateien wieder hochladen. In `sw.js` steht oben `VERSION` und in `js/kern.js` `LL.VERSION`. Beides bei jeder neuen Fassung erhöhen. Die App meldet dann „Eine neue Fassung ist da“; unter **Mehr → App-Version** gibt es dafür auch einen Knopf. Die Android-App sieht unter Releases nach einer neueren APK.
+## So bekommst du die App
 
----
+- **Android:** `OpenLab.apk` unter [Releases](../../releases) laden, öffnen und „Unbekannte Apps installieren“ für Browser oder Dateimanager erlauben. Die App meldet neue Versionen selbst. Die Daten bleiben.
+- **Web-App:** **https://open-a25.github.io/openlab/** öffnen. iPhone und iPad: in Safari auf Teilen, dann „Zum Home-Bildschirm“ – dann wirkt OpenLab wie eine App aus dem App Store. Android: Menü, „App installieren“. PC/Mac: Installieren-Symbol in Chrome oder Edge, in Safari Ablage → „Zum Dock hinzufügen“.
+- **iPhone-App:** die Web-App vom Home-Bildschirm nutzen.
 
-## Datenschutz in kurz
+## Was die App kann
 
-- Alle Lerndaten liegen nur im Browser des Geräts (IndexedDB). Die App hat keinen eigenen Server und kein Tracking. Sie lädt nichts von fremden Servern nach.
-- Die Datensicherung ist eine Datei, die man selbst speichert. Ein API-Schlüssel steht nie darin.
-- Die KI über einen eigenen Schlüssel ist freiwillig. Die Anfrage geht dann direkt vom Gerät zum gewählten Anbieter, und vor dem ersten Senden sagt die App genau, was wohin geht. Bitte keine Namen und keine privaten Daten an eine KI schicken.
-- Die Anbieter verlangen meist 18 Jahre oder die Zustimmung der Eltern (Google für Gemini: ab 18). Ob man die KI nutzt, entscheidet man selbst – unter 18 zusammen mit den Eltern. Lernen ohne KI ist genauso gut: Mit dem Lerncode geht alles auch ohne Schlüssel.
+- **VocabLab:** Vokabeln in jeder Sprache und Richtung, Fachbegriffe mit Erklärung; tippen, mit der Hand schreiben, hören, spielen
+- **ExamLab:** Klassenarbeiten und Prüfungen mit Themen, Karteikarten, offenen Fragen, Multiple Choice und mehr; Fehlerheft und automatische Wiederholung
+- **Material lesen:** PDF, Word, PowerPoint, Excel, Fotos mit Texterkennung – alles auf dem Gerät
+- **Lerncode:** mit jeder KI-App aus eigenen Dateien Lernstoff machen, ohne API-Schlüssel
+- **Klausurgenerator**, Fokus-Timer, Lernduell, Anki-Import, Formeln
+- **Sicherung** nach iCloud Drive oder Google Drive, **Update-Knopf**, offline nutzbar
+- KI mit **eigenem Schlüssel** (freiwillig): Claude, OpenAI, Gemini, DeepSeek – mit Schritt-für-Schritt-Anleitung und Kostenbeispiel
 
-## Was getestet ist
+## Datenschutz
 
-Stand: 18.12.2026.
+Es gibt keinen OpenLab-Server. Die Daten liegen nur auf deinem Gerät bzw. in deinem Browser. Nur wenn du es nutzt: Dein eigener API-Schlüssel schickt den Text einer Anfrage direkt an den gewählten Anbieter. Sicherungen landen dort, wo du sie speicherst; OpenLab meldet sich nirgends an. Die Anbieter verlangen meist 18 Jahre oder die Zustimmung der Eltern – unter 18 entscheidest du das mit deinen Eltern.
 
-- **Getestet**:
-  - Handygröße (375 × 812), iPad-Größe und PC im Browser-Bereich der Claude-App (Chromium), hell und dunkel.
-  - Offline in Chrome: Server abgeschaltet, App startet aus dem Speicher, Hauptseiten und Formeln gehen (auch auf Französisch).
-  - Sprachen: alle Seiten auf Englisch und Französisch durchgesehen; nichts ragt auf dem Handy seitlich heraus.
-  - Ohne Schlüssel geht alles außer den KI-Knöpfen. Diese erscheinen nur mit eingerichtetem Schlüssel.
-  - Lerncode-Prompts mit drei Claude-Modellen; die Verbindung zu allen vier KI-Anbietern mit einem absichtlich falschen Schlüssel.
-  - Update-Knopf in Chrome: neue Fassung wird gefunden, installiert, Daten bleiben.
-  - Sicherung: Datei erstellen, prüfen, Vorschau vor dem Laden, Abbrechen. Welche Knöpfe erscheinen (Teilen-Menü, Speicherort), hängt vom Browser ab.
-  - APK: gebaut, signiert und von `apksigner` geprüft; Inhalt kontrolliert.
-- **Nicht getestet**: Safari auf echtem iPhone/iPad, Firefox, echte Geräte; die APK auf einem echten Android-Gerät oder Emulator; Speichern in iCloud/Google Drive auf echten Geräten; Lerncode mit ChatGPT, Gemini oder DeepSeek; eine echte KI-Anfrage mit gültigem Schlüssel; Anki-Pakete aus echtem Anki (nur nachgebaute Testdateien).
+## Mitmachen
 
-**Zu den Sprachen**: Die Übersetzungen ins Englische und Französische sind maschinell erstellt und stichprobenartig geprüft, aber nicht von Muttersprachlern gegengelesen. Die Beispiel-Inhalte (Beispielsets und Beispielprüfungen) bleiben deutsch. Die Prompts für die KI sind deutsch. Mit englischem oder französischem Material ist das noch nicht getestet.
+Fehler melden und Ideen unter [Issues](../../issues). Übersetzungen siehe oben unter „Translations“.
 
-## Lizenzen
-
-Siehe [LIZENZEN.md](LIZENZEN.md). Der eigene Code von OpenLab hat noch keine Lizenz. Wer ihn freigeben will, legt eine Datei `LICENSE` an (z. B. MIT).
+Lizenz: [GPL-3.0](LICENSE).
