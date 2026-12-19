@@ -1066,3 +1066,25 @@ a.wahl { text-decoration: none; color: var(--text); } a.wahl b { color: var(--te
 .analyse-ziele .marke-klein { flex: none; min-width: 6.5em; text-align: center; }
 .analyse-ziele .afb2 { background: color-mix(in srgb, var(--haupt) 18%, transparent); }
 .analyse-ziele .afb3 { background: color-mix(in srgb, #e0479e 22%, transparent); }
+/* Claude bewertet freie Antworten */
+.ki-bew-box { margin: 12px 0; }
+.ki-bewertung { padding: 12px 14px; border-radius: var(--r-klein); background: var(--flaeche2, var(--flaeche)); border: 1px solid var(--linie); }
+.ki-bewertung > p { margin: 8px 0; }
+.ki-krit-liste { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 8px; }
+.ki-krit-liste .ki-krit { display: flex; gap: 10px; align-items: flex-start; }
+.ki-krit-liste .ki-krit > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ki-krit-liste q { font-style: italic; color: var(--leise); }
+.ki-krit-liste small { color: var(--text); opacity: .85; }
+.ki-marke { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.ki-erfuellt .ki-marke { background: var(--gut-hg); color: var(--gut); }
+.ki-teilweise .ki-marke { background: var(--mittel-hg); color: var(--mittel); }
+.ki-fehlt .ki-marke { background: var(--schlecht-hg); color: var(--schlecht); }
+.ki-muster { margin: 10px 0 4px; }
+/* KI-Fortschritt in Prozent */
+.ki-fortschritt { margin: 4px 0 16px; }
+.ki-prozent { display: block; font-size: 34px; font-weight: 800; line-height: 1; margin-bottom: 10px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.ki-balken { position: relative; height: 14px; border-radius: 99px; background: var(--flaeche2, rgba(127,127,127,.15)); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
+.ki-balken span { position: relative; display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7c5cff, #c86bfa 55%, #ff8fb1); transition: width .6s cubic-bezier(.2,.8,.2,1); overflow: hidden; }
+.ki-balken span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.45) 45%, transparent 70%); transform: translateX(-100%); animation: ki-glanz 1.6s ease-in-out infinite; }
+@keyframes ki-glanz { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .ki-balken span { transition: none; } .ki-balken span::after { animation: none; } }

@@ -228,11 +228,14 @@ LA.aufgabe = (el, a, {cb, still: st = false, hilfen = true} = {}) => {
         const v = await L.ki.bewerten(a, text);
         if (!v) { kb.disabled = false; kb.querySelector('span').textContent = 'Noch einmal versuchen'; return; }
         const NAME = {erfuellt: 'erfüllt', teilweise: 'teilweise', fehlt: 'fehlt'};
+        /* Ohne Erwartungshorizont hat Claude die Kriterien selbst festgelegt: Abhakliste damit ersetzen */
+        if (v.ohneKriterien) { const alt = [...r.querySelectorAll('.hk-z')]; alt[0].insertAdjacentHTML('beforebegin', v.kriterien.map((k, i) => `<label class="hk-z"><input type="checkbox" data-c="${i}"><span>${inline(k.text)}</span></label>`).join('')); alt.forEach(x => x.remove()); }
         const cs = [...r.querySelectorAll('[data-c]')];
         v.kriterien.forEach((k, i) => { const c = cs[i]; if (!c || c.disabled) return; c.checked = k.urteil === 'erfuellt'; const z = c.closest('.hk-z');
           z.classList.add('ki-' + k.urteil); z.insertAdjacentHTML('afterend', `<div class="ki-krit ki-${k.urteil}"><b>${NAME[k.urteil]}</b>${k.beleg ? ` <q>${esc(k.beleg)}</q>` : ''}${k.hinweis ? `<span>${inline(k.hinweis)}</span>` : ''}</div>`); });
         if (altHinweis) altHinweis.remove();
         kb.outerHTML = `<div class="ki-bew"><p class="leise klein">Claude hat vorab angehakt, was erfüllt ist. Prüf es und ändere, was nicht stimmt.</p>${v.staerke ? `<p><b>Gut:</b> ${inline(v.staerke)}</p>` : ''}${v.fachsprache ? `<p><b>Fachlich:</b> ${inline(v.fachsprache)}</p>` : ''}${v.schritt ? `<p><b>Nächster Schritt:</b> ${inline(v.schritt)}</p>` : ''}</div>`;
+        if (v.muster) { const d = m.querySelector('details'); const h = `<details class="ki-muster" open><summary>Musterlösung von Claude</summary>${md(v.muster)}</details>`; if (d) d.insertAdjacentHTML('afterend', h); else m.querySelector('[data-sk]').insertAdjacentHTML('beforebegin', h); }
       };
       kb.onclick = kiLos;
     };

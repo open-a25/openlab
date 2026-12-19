@@ -146,9 +146,8 @@
   };
   /* Vorlesen der Frage (Gerätestimme), wenn eingeschaltet oder in der Schulversion */
   const vorlesenEinbauen = box => { const f = box.querySelector('.frage-text'); if (!f || !LL.kannHoeren(LL.sprache) || box.querySelector('[data-vorlesen]')) return; const d = document.createElement('div'); d.className = 'mitte'; d.innerHTML = LL.vorlesKnopf(f.textContent); f.parentElement.after(d); };
-  /* KI-Rückmeldung zu einer getippten Antwort (nur wenn eine KI eingerichtet ist) */
-  const kiRueckmeldung = (a, text) => LL.ki && LL.ki.bereit() && text && text.length > 10 ? `<div class="ki-rueck" data-ki-rueck><button class="kn klein" data-ki-feedback>${LL.icon('blitz')} Rückmeldung von der KI</button></div>` : '';
-  const kiRueckBinden = (v, a, text) => { const b = v.querySelector('[data-ki-feedback]'); if (!b) return; b.onclick = async () => { b.disabled = true; b.textContent = 'Die KI liest …'; const r = await LL.ki.rueckmeldung(a, text); const z = v.querySelector('[data-ki-rueck]'); if (r) z.innerHTML = `<p class="feld-titel">Rückmeldung der KI</p><div class="fliess">${LL.reich(r)}</div><p class="leise klein">${LL.icon('auge')} KI kann sich irren. Keine Note – vergleich selbst mit der Musterlösung.</p>`; else { b.disabled = false; b.textContent = 'Rückmeldung von der KI'; } }; };
+  /* Claude bewertet freie Antworten (getippt oder mit der Hand) – nur in der Claude-Fassung */
+  const kiBewertung = (v, a, an, sp) => { const ort = v.querySelector('[data-ki-ort]'); if (ort) LL.ki.bewertenKnopf(ort, Object.assign({}, a, {kriterien: sp || []}), () => an, {haken: (i, u) => { const c = v.querySelector(`[data-sp="${i}"]`); if (c && !c.disabled) c.checked = u === 'erfuellt'; }}); };
 
   const R = {
     /* Karteikarte: umdrehen, selbst bewerten */
@@ -179,13 +178,14 @@
         const b = e.target.closest('[data-art]'); if (b && !box.querySelector('.vergleich')) { const t = $('#ant', box); if (t) text = t.value; art = b.dataset.art; LL.d.profil.antwortArt = art; LL.merke('profil'); zeichne(); return; }
         if (e.target.closest('[data-vergleich]')) {
           const t = $('#ant', box); if (t) { text = t.value.trim(); t.readOnly = true; }
+          const handBild = art === 'hand' && flaeche && !flaeche.leer() ? flaeche.bild(1200) : null; const an = {text, bild: handBild};
           $$('[data-art]', box).forEach(x => { x.disabled = true; }); e.target.closest('[data-vergleich]').remove();
           const sp = a.stichpunkte || []; const v = document.createElement('div'); v.className = 'vergleich karte';
-          if (!sp.length) { v.innerHTML = `${a.loesung ? `<h3>Musterlösung</h3><div class="fliess">${LL.reich(a.loesung)}</div>` : '<p class="leise">Zu dieser Frage gibt es keine Stichpunkte.</p>'}${art === 'tippen' ? kiRueckmeldung(a, text) : ''}`; box.appendChild(v); kiRueckBinden(v, a, text); selbst(box, 'Wie lief es?', e2 => { c.ergebnis(e2, text); c.weiter(); }); return; }
+          if (!sp.length) { v.innerHTML = `${a.loesung ? `<h3>Musterlösung</h3><div class="fliess">${LL.reich(a.loesung)}</div>` : '<p class="leise">Zu dieser Frage gibt es keine Stichpunkte.</p>'}${art !== 'papier' ? '<div data-ki-ort></div>' : ''}`; box.appendChild(v); kiBewertung(v, a, an, sp); selbst(box, 'Wie lief es?', e2 => { c.ergebnis(e2, text); c.weiter(); }); return; }
           v.innerHTML = `<h3>${LL.t('Was steht in deiner Antwort?', 'Abgedeckte Stichpunkte')}</h3><p class="leise klein">${art === 'tippen' ? 'Hake ab, was du geschrieben hast. Sei ehrlich zu dir.' : 'Hake ab, was du aufgeschrieben hast. Sei ehrlich zu dir.'}</p>
             <div class="haken-liste">${sp.map((s, k) => `<label class="haken-zeile"><input type="checkbox" data-sp="${k}"><span>${esc(s)}</span></label>`).join('')}</div>
-            ${a.loesung ? `<details class="musterloesung"><summary>Musterlösung ansehen</summary><div class="fliess">${LL.reich(a.loesung)}</div></details>` : ''}${art === 'tippen' ? kiRueckmeldung(a, text) : ''}<button class="kn haupt gross breit" data-auswerten>Auswerten</button>`;
-          box.appendChild(v); kiRueckBinden(v, a, text); v.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+            ${a.loesung ? `<details class="musterloesung"><summary>Musterlösung ansehen</summary><div class="fliess">${LL.reich(a.loesung)}</div></details>` : ''}${art !== 'papier' ? '<div data-ki-ort></div>' : ''}<button class="kn haupt gross breit" data-auswerten>Auswerten</button>`;
+          box.appendChild(v); kiBewertung(v, a, an, sp); v.scrollIntoView({block: 'nearest', behavior: 'smooth'});
           v.querySelector('[data-auswerten]').onclick = () => {
             const k = $$('[data-sp]', v).filter(i => i.checked).length; const n = sp.length; const e2 = k === n ? 'richtig' : k >= n / 2 ? 'fast' : 'falsch';
             $$('[data-sp]', v).forEach(i => { i.disabled = true; }); v.querySelector('[data-auswerten]').remove();
@@ -360,12 +360,16 @@
           <section class="karte">
             ${sp.liste.length ? `<h2>${LL.t('Was hattest du?', 'Abgleich')}</h2><p class="leise klein">${sp.aus === 'aufgaben' ? 'Zu diesem Thema gibt es noch keine Stichpunkte. Hier sind die Inhalte aus deinen Aufgaben. ' : ''}Hake ab, was auf deinem Blatt steht – auch wenn du es anders formuliert hast.</p>
               <div class="haken-liste">${sp.liste.map((s, k) => `<label class="haken-zeile"><input type="checkbox" data-sp="${k}"><span>${esc(s)}</span></label>`).join('')}</div>
+              ${bild || text ? '<div data-ki-ort></div>' : ''}
               ${bild ? '<label class="schalter-reihe"><input type="checkbox" data-behalten checked> <span>Blatt beim Thema aufheben</span></label>' : ''}
               <button class="kn haupt gross breit" data-speichern>Ergebnis speichern</button>`
             : `<h2>Noch nichts zum Vergleichen</h2><p class="leise">${LL.t('Für dieses Thema gibt es noch keine Stichpunkte. Schreib jetzt auf, was dazugehört, zum Beispiel aus deinem Heft. Beim nächsten Mal kannst du vergleichen.', 'Keine Stichpunkte vorhanden. Kernpunkte jetzt eintragen, z. B. aus dem Skript.')}</p>
               <label class="nur-sr" for="neue-sp">Stichpunkte</label><textarea id="neue-sp" rows="6" placeholder="Ein Stichpunkt pro Zeile"></textarea><button class="kn haupt" data-sp-neu>Stichpunkte speichern und vergleichen</button>`}
           </section>
+          ${!sp.liste.length && (bild || text) && LL.claude ? '<section class="karte" data-ki-ort></section>' : ''}
           ${th.quellen && th.quellen.length ? `<details class="optionen karte"><summary>Im Material nachlesen</summary>${th.quellen.map(q => { const m = LL.d.material.find(x => x.id === q.m); const s = m && m.seiten.find(y => y.nr === q.s); return s ? `<div class="seite-text"><h3>${ex.quelleText(q)}</h3><pre>${esc(s.text)}</pre></div>` : ''; }).join('')}</details>` : ''}`;
+        const ort = $('[data-ki-ort]', el);
+        if (ort) LL.ki.bewertenKnopf(ort, {frage: `Leeres Blatt: Schreib ohne Unterlagen alles auf, was du zum Thema „${th.titel}“ weißt.`, kriterien: sp.liste}, () => ({text, bild}), {titel: 'Claude prüft dein Blatt', haken: (i, u) => { const c = $(`[data-sp="${i}"]`, el); if (c) c.checked = u === 'erfuellt'; }});
       };
       el.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;

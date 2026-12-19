@@ -214,14 +214,23 @@
   LA.stimmeDialog = async (l = 'de', nachher) => {
     const LL = window.LL; const alle = (LL.stimmenFuer ? LL.stimmenFuer(l) : []).filter((x, n) => n < 2 || !LL.stimmePunkte || LL.stimmePunkte(x, []) > -50).slice(0, 12); /* Spaß- und Roboterstimmen weglassen */ const akt = LL.stimme ? LL.stimme(l) : null;
     const wahl = LL.d.profil && LL.d.profil.stimmen && LL.d.profil.stimmen[l];
-    const zeile = (x, n) => `<div class="st-zeile"><button class="kn ${x === akt && wahl ? 'haupt' : ''}" data-wert="${n}">${esc(stimmName(x, n))}${x.localService === false ? '<small>Online-Stimme: Der Text geht an den Anbieter.</small>' : ''}</button><button class="kn st-probe" data-probe="${n}" aria-label="Probe hören">${LL.icon('hoeren')}</button></div>`;
-    const p = LL.dialog({titel: 'Stimme wählen', html: `<p class="leise klein">Die Stimme kommt von deinem Gerät. OpenLab nimmt automatisch die natürlichste, die es findet.</p>
-      <div class="st-liste">${alle.length ? `<div class="st-zeile"><button class="kn ${!wahl ? 'haupt' : ''}" data-wert="auto">Automatisch${akt ? ` (${esc(stimmName(akt, alle.indexOf(akt)))})` : ''}</button></div>${alle.map(zeile).join('')}` : '<p>Auf diesem Gerät gibt es keine passende Vorlese-Stimme.</p>'}</div>
-      <p class="leise klein"><b>Klingt blechern?</b> ${esc(TIPPS[geraet()] || TIPPS.pc)}</p>`, knoepfe: [{text: 'Fertig', wert: null}]});
+    const KT = LL.claudeStimme ? LL.claudeStimme() : null, kiAn = !!KT && LL.claudeStimmeAn();
+    const zeile = (x, n) => `<div class="st-zeile"><button class="kn ${x === akt && wahl && !kiAn ? 'haupt' : ''}" data-wert="${n}">${esc(stimmName(x, n))}${x.localService === false ? '<small>Online-Stimme: Der Text geht an den Anbieter.</small>' : ''}</button><button class="kn st-probe" data-probe="${n}" aria-label="Probe hören">${LL.icon('hoeren')}</button></div>`;
+    const kiZ = KT ? `<div class="st-zeile"><button class="kn ${kiAn ? 'haupt' : ''}" data-wert="claude">Claude-Stimme<small>Klingt natürlich. Läuft über dein Claude-Konto.</small></button><button class="kn st-probe" data-probe="claude" aria-label="Probe hören">${LL.icon('hoeren')}</button></div>${alle.length ? '<p class="leise klein">Oder die Stimme deines Geräts:</p>' : ''}` : '';
+    const p = LL.dialog({titel: 'Stimme wählen', html: `<p class="leise klein">${KT ? 'In Claude liest eine natürliche Claude-Stimme deine Lernvideos vor. Du kannst auch die Stimme deines Geräts nehmen.' : 'Die Stimme kommt von deinem Gerät. OpenLab nimmt automatisch die natürlichste, die es findet.'}</p>
+      <div class="st-liste">${kiZ}${alle.length ? `<div class="st-zeile"><button class="kn ${!wahl && !kiAn ? 'haupt' : ''}" data-wert="auto">Automatisch${akt ? ` (${esc(stimmName(akt, alle.indexOf(akt)))})` : ''}</button></div>${alle.map(zeile).join('')}` : '<p>Auf diesem Gerät gibt es keine passende Vorlese-Stimme.</p>'}</div>
+      <p class="leise klein"><b>${KT ? 'Gerätestimme klingt blechern?' : 'Klingt blechern?'}</b> ${esc(TIPPS[geraet()] || TIPPS.pc)}</p>`, knoepfe: [{text: 'Fertig', wert: null}]});
     const hg = [...document.querySelectorAll('.dialog-hg')].pop();
-    if (hg) hg.addEventListener('click', e => { const b = e.target.closest('[data-probe]'); if (!b) return; e.stopPropagation(); const x = alle[+b.dataset.probe]; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(l === 'de' ? 'Hallo! So klinge ich. Los geht es mit deinem Lernvideo.' : l === 'fr' ? 'Bonjour ! Voilà ma voix.' : 'Hi! This is how I sound.'); u.voice = x; u.lang = x.lang; speechSynthesis.speak(u); } catch (x2) { /* egal */ } }, true);
+    if (hg) hg.addEventListener('click', e => { const b = e.target.closest('[data-probe]'); if (!b) return; e.stopPropagation();
+      const probe = l === 'de' ? 'Hallo! So klinge ich. Los geht es mit deinem Lernvideo.' : l === 'fr' ? 'Bonjour ! Voilà ma voix.' : 'Hi! This is how I sound.';
+      if (b.dataset.probe === 'claude') { try { speechSynthesis.cancel(); } catch (x2) { /* egal */ } KT.speak(probe, {language: l}).catch(() => LL.meldung('Die Claude-Stimme ist gerade nicht verfügbar.')); return; }
+      try { if (KT && KT.active()) KT.stop().catch(() => {}); } catch (x2) { /* egal */ }
+      const x = alle[+b.dataset.probe]; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(l === 'de' ? 'Hallo! So klinge ich. Los geht es mit deinem Lernvideo.' : l === 'fr' ? 'Bonjour ! Voilà ma voix.' : 'Hi! This is how I sound.'); u.voice = x; u.lang = x.lang; speechSynthesis.speak(u); } catch (x2) { /* egal */ } }, true);
     const w = await p;
-    if (w === 'auto') LL.stimmeWaehlen(l, null); else if (w != null && alle[+w]) LL.stimmeWaehlen(l, alle[+w]);
+    try { if (KT && KT.active()) KT.stop().catch(() => {}); } catch (x2) { /* egal */ }
+    if (w === 'claude') LL.claudeStimmeSetzen(true);
+    else if (w === 'auto') { LL.stimmeWaehlen(l, null); if (KT) LL.claudeStimmeSetzen(false); }
+    else if (w != null && alle[+w]) { LL.stimmeWaehlen(l, alle[+w]); if (KT) LL.claudeStimmeSetzen(false); }
     if (nachher) nachher();
   };
 
@@ -230,6 +239,12 @@
     const S = v.szenen; let i = 0, laeuft = false, tempo = 1, ut = true, zug = 0, uhr = null, wach = null, fertig = false, mundUhr = null, gesteUhr = null;
     const L = v.sprache || 'de';
     let stimme = stimmeVon(L);
+    /* Claude-Stimme (nur in der Claude-Version): eine Szene wird als eine Lesung übergeben, Satz für Satz als Zeilen */
+    let kiPause = false, kiZeile = null, kiGebunden = null;
+    const kiT = () => { const T = !kiPause && window.LL && LL.claudeStimmeAn && LL.claudeStimmeAn() ? LL.claudeStimme() : null;
+      if (T && kiGebunden !== T) { kiGebunden = T; const a1 = T.onState(({state}) => { if (state === 'speaking') mundStart(); else mundStopp(); }); const a2 = T.onLine(e => { if (kiZeile) kiZeile(e); }); ctx.spaeter(() => { a1(); a2(); }); }
+      return T; };
+    const kiOpt = () => ({rate: tempo, language: L});
     const pool = [...new Set(S.map(s => s.icon || symbolFuer(`${s.titel} ${s.text} ${s.punkte.join(' ')}`)).filter(Boolean).concat(['stern', 'idee', 'ziel']))];
     const m = ctx.schirm(`<div class="vid" tabindex="-1">
         <div class="v-buehne" aria-live="off"><div class="v-szene"></div>${birne()}<button class="v-skip" data-skip>Weiter ${icon('weiter')}</button><div class="v-ut" aria-hidden="true"></div></div>
@@ -244,18 +259,31 @@
           <button class="chip an" data-a="ut" aria-pressed="true" aria-label="Untertitel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h4M13 12h4M7 15.5h7"/></svg><span> Untertitel</span></button>
           <button class="rund" data-a="voll" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
-        <p class="leise klein v-hinweis"${stimme ? ' hidden' : ''}>Dein Gerät hat keine passende Vorlese-Stimme. Das Video läuft mit Untertiteln im Lesetempo. Unter „Stimme“ steht, wie du eine lädst.</p>
+        <p class="leise klein v-hinweis"${stimme || kiT() ? ' hidden' : ''}>Dein Gerät hat keine passende Vorlese-Stimme. Das Video läuft mit Untertiteln im Lesetempo. Unter „Stimme“ steht, wie du eine lädst.</p>
       </div>`, {titel: titel || v.titel, zurueck: () => { stopp(); (zurueck || (() => {}))(); }, breit: true});
     const root = m.querySelector('.vid'), buehne = m.querySelector('.v-buehne'), szene = m.querySelector('.v-szene'), utEl = m.querySelector('.v-ut'), mod = m.querySelector('.vm');
     const segs = [...m.querySelectorAll('.v-segs button')];
-    const stimmeHolen = () => { if (!stimme) stimme = stimmeVon(L); const h = m.querySelector('.v-hinweis'); if (h) h.hidden = !!stimme; return stimme; };
+    const stimmeHolen = () => { if (!stimme) stimme = stimmeVon(L); const h = m.querySelector('.v-hinweis'); if (h && !kiPause) h.hidden = !!stimme || !!kiT(); return stimme; };
     /* nur abbrechen, wenn wirklich etwas spricht: Safari verschluckt sonst den nächsten Satz */
-    const ruhe = () => { try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) { /* egal */ } };
+    const ruhe = () => { try { const T = window.LL && LL.claudeStimme ? LL.claudeStimme() : null; if (T && T.active()) T.stop().catch(() => {}); } catch (e) { /* egal */ }
+      try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) { /* egal */ } };
     const warteAuf = () => { clearTimeout(uhr); clearTimeout(wach); uhr = wach = null; };
     const mundStart = () => { mod.classList.add('spricht'); clearInterval(mundUhr); mundUhr = setInterval(() => mod.classList.toggle('auf', Math.random() > .38), 115); };
     const mundStopp = () => { clearInterval(mundUhr); mundUhr = null; mod.classList.remove('spricht', 'auf'); };
     const geste = (k, ms = 1100) => { mod.classList.remove('zeigt', 'winkt', 'froh', 'hmm'); void mod.getBoundingClientRect(); mod.classList.add(k); clearTimeout(gesteUhr); gesteUhr = setTimeout(() => mod.classList.remove(k), ms); };
-    function stopp() { zug++; warteAuf(); ruhe(); mundStopp(); }
+    function stopp() { zug++; kiZeile = null; warteAuf(); ruhe(); mundStopp(); }
+    /* Die Person hat das Vorlesen in Claude angehalten (Stopp, Esc, Fenster verlassen): Video pausieren statt weiterreden */
+    const kiGestoppt = e => {
+      const c = e && e.code, g = e && e.reason;
+      if (c === 'stopped' && (g === 'replaced' || g === 'stopped')) return true;
+      if (c === 'stopped' || c === 'no_gesture' || c === 'busy') { laeuft = false; zeigeKnopf(); stopp(); return true; }
+      return false;
+    };
+    /* Claude-Stimme geht gerade nicht: für dieses Video mit der Gerätestimme weiter */
+    const kiFehler = e => {
+      const c = e && e.code; if (c === 'not_granted' || c === 'unavailable') LL.claudeStimmeFehlt(); kiPause = true;
+      const h = m.querySelector('.v-hinweis'); if (h) { h.textContent = c === 'rate_limited' ? 'Die Claude-Stimme macht gerade eine Pause. Das Video spricht mit der Gerätestimme weiter.' : 'Die Claude-Stimme ist gerade nicht verfügbar. Das Video spricht mit der Gerätestimme weiter.'; h.hidden = false; }
+    };
     ctx.spaeter(() => { stopp(); clearTimeout(gesteUhr); });
     const neueStimmen = () => stimmeHolen();
     try { if (window.speechSynthesis && speechSynthesis.addEventListener) { speechSynthesis.addEventListener('voiceschanged', neueStimmen); ctx.spaeter(() => speechSynthesis.removeEventListener('voiceschanged', neueStimmen)); } } catch (e) { /* egal */ }
@@ -268,6 +296,12 @@
       t = sauber(t); const z = zug; const zeigUt = ut && !ohneUt; utEl.textContent = zeigUt ? t : ''; utEl.classList.toggle('an', zeigUt && !!t);
       const lesezeit = Math.max(1400, t.split(/\s+/).length / 2.6 * 1000 + 500) / tempo;
       const t0 = Date.now(); const danach = () => { if (z !== zug) return; const rest = lesezeit * .55 - (Date.now() - t0); if (rest > 80) { clearTimeout(uhr); uhr = setTimeout(danach, rest); return; } warteAuf(); mundStopp(); weiter(); };
+      const T = t ? kiT() : null;
+      if (T) {
+        wach = setTimeout(danach, lesezeit * 3 + 35000); /* Claude kann bis zu 30 s auf das Antippen des Ton-Knopfs warten */
+        T.speak(t, kiOpt()).then(() => { if (z === zug) danach(); }).catch(e => { if (z !== zug) return; warteAuf(); mundStopp(); if (kiGestoppt(e)) return; kiFehler(e); sag(t, weiter, ohneUt); });
+        return;
+      }
       if (t && stimmeHolen() && window.speechSynthesis) {
         try {
           const u = new SpeechSynthesisUtterance(t); u.voice = stimme; u.lang = stimme.lang; u.rate = Math.min(2, tempo); u.pitch = 1;
@@ -294,6 +328,15 @@
         if (k >= st.length) { elemente().forEach(e => e.classList.add('an')); segStand(1); szeneEnde(); return; }
         zeigeBis(k); const t = st[k++]; sag(t, () => { if (z === zug) uhr = setTimeout(naechster, 140 / tempo); });
       };
+      const T = st.length ? kiT() : null;
+      if (T) {
+        let kAkt = 0; zeigeBis(0); segStand(0);
+        kiZeile = ({id}) => { const mm = /^v(\d+)-(\d+)$/.exec(id || ''); if (!mm || +mm[1] !== z || z !== zug) return; kAkt = +mm[2]; zeigeBis(kAkt); segStand(kAkt / M); if (ut) { utEl.textContent = st[kAkt]; utEl.classList.add('an'); } };
+        T.speak(st.map((x, n) => ({text: x, id: `v${z}-${n}`})), kiOpt())
+          .then(() => { if (z !== zug) return; kiZeile = null; mundStopp(); k = st.length; naechster(); })
+          .catch(e => { if (z !== zug) return; kiZeile = null; mundStopp(); if (kiGestoppt(e)) return; kiFehler(e); k = kAkt; naechster(); });
+        return;
+      }
       naechster();
     };
     const weiterNach = (t, ok) => {

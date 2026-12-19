@@ -15,9 +15,9 @@
   /* ---------- Werbung für die Claude-Fassung (Web-App und APK) ---------- */
   const VORTEILE = [
     ['material', 'Material wird zu Lernstoff', 'Claude analysiert deine Fotos, PDFs und Folien wie eine Lehrkraft und macht daraus Lernziele, Erklärungen und Aufgaben.'],
-    ['film', 'Lernvideos', 'Zu jedem Thema ein kurzes Erklärvideo mit Sprecher und Mini-Quiz.'],
-    ['haken', 'Geprüfte Aufgaben', 'Jede Aufgabe wird noch einmal mit deinem Material abgeglichen.'],
-    ['gluehbirne', 'KI-Helfer und Bewertung', 'Fragen zum Stoff stellen und offene Antworten Punkt für Punkt bewerten lassen.']
+    ['film', 'Lernvideos', 'Zu jedem Thema ein Erklärvideo mit natürlicher Claude-Stimme, Beispielen und Mitmach-Szenen.'],
+    ['haken', 'Neue, geprüfte Aufgaben', 'Aufgaben zu jedem Lernziel, auch neue Fälle über dein Material hinaus. Jede wird noch einmal geprüft.'],
+    ['gluehbirne', 'KI-Helfer und Bewertung', 'Fragen zum Stoff stellen. Jede freie Antwort bewertet Claude Punkt für Punkt, mit Musterlösung.']
   ];
   W.vorteileHtml = () => `<ul class="ki-vorteile">${VORTEILE.map(([i, t, b]) => `<li>${LL.icon(i)}<span><b>${t}</b><small>${b}</small></span></li>`).join('')}</ul>`;
   W.zuClaude = (was = '') => LL.dialog({titel: was || 'Mehr mit der Claude-Fassung', html: `<p>OpenLab gibt es auch als Claude-Fassung. Sie läuft in deinem eigenen Claude-Konto und kann zusätzlich:</p>${W.vorteileHtml()}
@@ -93,23 +93,39 @@ MATERIAL-ENDE`;
 
   /* ---------- Durchgang 2: Aufgaben ---------- */
   const themenKurz = th => th.map((t, i) => `${i}: ${t.titel}\n  ${t.kern.join('\n  ')}${t.fehler.length ? '\n  Typische Fehler: ' + t.fehler.join(' | ') : ''}`).join('\n');
-  const promptAufgaben = (mt, th, n, an) => `Du bist eine erfahrene Lehrkraft und erstellst Übungsaufgaben zur Vorbereitung auf eine ${LL.ex.wort()}. Erstelle genau ${n} abwechslungsreiche, kognitiv aktivierende Aufgaben zu den Themen und Lernzielen unten.
+  /* teil: 'a' = geschlossene Typen, 'b' = offen und fehler (zwei Teile laufen gleichzeitig, das spart Zeit) */
+  const TEIL = {a: {typen: ['mc', 'reihenfolge', 'sortieren', 'karte'], text: 'Dieser Teil enthält NUR die Typen mc, reihenfolge, sortieren und karte. Die Typen offen und fehler erstellt jemand anderes.'},
+    b: {typen: ['offen', 'fehler'], text: 'Dieser Teil enthält NUR die Typen offen und fehler (etwa zwei Drittel offen). Die übrigen Typen erstellt jemand anderes.'}};
+  const promptAufgaben = (mt, th, n, an, neu = true, teil) => `Du bist eine erfahrene Lehrkraft und erstellst Übungsaufgaben zur Vorbereitung auf eine ${LL.ex.wort()}. Erstelle genau ${n} abwechslungsreiche, kognitiv aktivierende Aufgaben zu den Themen und Lernzielen unten – so gut, wie sie eine sehr gute Fachlehrkraft für eine echte ${LL.ex.wort()} stellen würde.${teil ? '\n' + TEIL[teil].text : ''}
 ${zielgruppe()}
-${REGELN}
+${REGELN}${neu ? `
+- Ausnahme für NEUE Aufgaben (siehe unten): Dort darfst du neue Beispiele, Fälle, Kontexte und Zahlen erfinden. Sie müssen fachlich korrekt und realistisch sein und dürfen dem Material nicht widersprechen.` : ''}
 
+QUALITÄT:
+- Jede Aufgabe verlangt eine echte Denkleistung. Keine Fragen, die man durch bloßes Wiederfinden eines Satzes im Material beantwortet, außer bei AFB 1.
+- Aufgabenstamm präzise und eindeutig, mit genau einem Operator. Alles Nötige steht in der Aufgabe (bei Fällen: kurze, lebendige Situation in 1 bis 3 Sätzen).
+- Keine Aufgabe doppelt, keine zwei Aufgaben fragen dasselbe auf dieselbe Weise.
+- Steigernd: einfache Einstiegsaufgaben zuerst, anspruchsvolle am Ende.
+${neu ? `
+NEUE AUFGABEN (Transfer):
+- Etwa ein Drittel der Aufgaben (mindestens ${teil ? 1 : 2}) sind NEU: Sie kommen so nicht im Material vor und übertragen das Gelernte auf Unbekanntes – ein neues Beispiel oder Gegenbeispiel, ein Alltags- oder Berufskontext, ein Fall, neue Zahlen oder Daten, ein Fehler in der Lösung einer anderen Person finden, eine Vorhersage („Was passiert, wenn …?“), ein Vergleich mit einem neuen Fall.
+- Das Fachwissen, das man zum Lösen braucht, steht im Material. Neu ist die Situation, nicht der Stoff.
+- Markiere sie mit "neu": true. "quelle" ist dann die Stelle des nötigen Wissens.
+- Die übrigen Aufgaben bleiben eng am Material.
+` : ''}
 Verteilung: JEDES Lernziel mit mindestens einer Aufgabe; alle Themen abdecken; Anforderungsbereiche gemischt: etwa 40 % Wiedergeben (afb 1), 40 % Anwenden (afb 2), 20 % Beurteilen/Begründen (afb 3).
 Operatoren passend zum AFB: afb 1 nenne, beschreibe, gib wieder · afb 2 erkläre, wende an, vergleiche, ordne zu, berechne · afb 3 beurteile, begründe, bewerte, nimm Stellung, entwickle.
 Greife die typischen Fehlvorstellungen gezielt auf (als Ablenker, als falsche Aussage zum Prüfen oder als Begründungsaufgabe).
-Typen (gemischt, jeder mindestens einmal wenn sinnvoll):
+Typen (gemischt, jeder mindestens einmal wenn sinnvoll${teil ? ', nur die erlaubten' : ''}):
 - "mc": {"frage","optionen":[{"t","richtig":true|false,"warum"}]} – 4 Optionen, 1 oder 2 richtig; falsche Optionen aus echten Fehlvorstellungen, ähnlich lang und gleich plausibel, nie „Alle genannten“; bei jeder FALSCHEN Option "warum": ein Satz, warum sie nicht stimmt
 - "reihenfolge": {"frage","schritte":[...]} – 3 bis 6 Schritte in RICHTIGER Reihenfolge
 - "sortieren": {"frage","gruppen":[{"name","begriffe":[...]}]} – 2 bis 3 Gruppen, je 2 bis 4 Begriffe
 - "fehler": {"aussage","stimmt":true|false,"korrektur"} – Aussage prüfen; bei falsch die richtige Aussage
 - "offen": {"frage","stichpunkte":[...],"loesung"} – mit Operator; "stichpunkte" = Erwartungshorizont mit 2 bis 5 einzeln prüfbaren Kriterien; "loesung" = kurze Musterlösung in ganzen Sätzen (2 bis 6 Sätze)
 - "karte": {"vorne","hinten"} – Begriff oder Frage vorne, knappe Antwort hinten
-Jede Aufgabe zusätzlich: "thema" (Nummer aus der Liste), "ziel" (Nummer des Lernziels), "afb" (1, 2 oder 3), "erklaerung" (1 bis 3 Sätze, warum die Lösung stimmt), "tipps" (1 bis 2 gestufte Tipps: erst ein Denkanstoß, dann deutlicher, nie die Lösung), "quelle" (Marke).
+Jede Aufgabe zusätzlich: "thema" (Nummer aus der Liste), "ziel" (Nummer des Lernziels), "afb" (1, 2 oder 3),${neu ? ' "neu" (true bei neuen Transferaufgaben, sonst false),' : ''} "erklaerung" (1 bis 3 Sätze, warum die Lösung stimmt), "tipps" (1 bis 2 gestufte Tipps: erst ein Denkanstoß, dann deutlicher, nie die Lösung), "quelle" (Marke).
 
-Format: {"aufgaben":[{"typ":"mc","thema":0,"ziel":0,"afb":1,"frage":"","optionen":[{"t":"","richtig":false,"warum":""}],"erklaerung":"","tipps":[""],"quelle":"M1 S2"}]}
+Format: {"aufgaben":[{"typ":"mc","thema":0,"ziel":0,"afb":1,"neu":false,"frage":"","optionen":[{"t":"","richtig":false,"warum":""}],"erklaerung":"","tipps":[""],"quelle":"M1 S2"}]}
 
 THEMEN
 ${themenKurz(th)}
@@ -126,9 +142,9 @@ MATERIAL-ENDE`;
 
   /* ---------- Durchgang 3: Prüfen ---------- */
   const aufgabeText = (a, i) => `#${i} ${JSON.stringify(a)}`;
-  const promptPruefen = (mt, auf) => `Du bist eine sorgfältige Fachlektorin und Fachdidaktikerin. Prüfe jede Aufgabe unten streng mit diesem Raster:
+  const promptPruefen = (mt, auf, ab = 0) => `Du bist eine sorgfältige Fachlektorin und Fachdidaktikerin. Prüfe jede Aufgabe unten streng mit diesem Raster:
 1. Fachlich richtig: Stimmt die angegebene Lösung, stimmen Erklärung, Tipps und "warum"-Sätze?
-2. Belegt: Steht es im Material (Fundstelle passt)?
+2. Belegt: Steht es im Material (Fundstelle passt)? Bei Aufgaben mit "neu": true: Steht das nötige Fachwissen im Material, und ist die neue Situation fachlich korrekt, realistisch und eindeutig lösbar? Neue Kontexte allein sind kein Grund zum Streichen.
 3. Eindeutig: bei Multiple Choice genau die markierten Optionen richtig; bei Reihenfolge nur diese Reihenfolge; bei Sortieren jeder Begriff eindeutig in seiner Gruppe; bei offenen Aufgaben prüfbare Kriterien.
 4. Operator passt zum Anforderungsbereich (afb).
 5. Sprache passt zur Zielgruppe (${LL.schule() ? 'Schule' : 'Studium'}); Ablenker plausibel, nicht offensichtlich falsch; Tipps verraten die Lösung nicht.
@@ -138,7 +154,7 @@ ${REGELN}
 Format: {"pruefung":[{"nr":0,"urteil":"ok","grund":""}]}
 
 AUFGABEN
-${auf.map(aufgabeText).join('\n')}
+${auf.map((a, i) => aufgabeText(a, i + ab)).join('\n')}
 
 MATERIAL-ANFANG
 ${mt.text}
@@ -168,6 +184,7 @@ MATERIAL-ENDE`;
     const q = quelle(x.quelle, marken); if (q) a.quelle = q;
     const tipps = liste(x.tipps, 2, 300); if (tipps.length) a.tipps = tipps;
     if (Number.isInteger(x.ziel) && x.ziel >= 0) a.zielNr = x.ziel;
+    if (x.neu === true) a.neu = true;
     if (x.typ === 'mc') Object.assign(a, {frage: lang(x.frage, 600), optionen: (Array.isArray(x.optionen) ? x.optionen : []).map(o => o && kurz(o.t, 300) ? Object.assign({t: kurz(o.t, 300), richtig: o.richtig === true}, o.richtig !== true && kurz(o.warum, 300) ? {warum: kurz(o.warum, 300)} : {}) : null).filter(Boolean).slice(0, 6)});
     else if (x.typ === 'reihenfolge') Object.assign(a, {frage: lang(x.frage, 600), schritte: liste(x.schritte, 8, 300)});
     else if (x.typ === 'sortieren') Object.assign(a, {frage: lang(x.frage, 600), gruppen: (Array.isArray(x.gruppen) ? x.gruppen : []).map(g => g && kurz(g.name, 80) ? {name: kurz(g.name, 80), begriffe: liste(g.begriffe, 6, 120)} : null).filter(Boolean).slice(0, 4)});
@@ -190,17 +207,24 @@ MATERIAL-ENDE`;
       <h3 class="klein-titel">Was soll entstehen?</h3>
       <label class="haken-zeile"><input type="checkbox" data-ww="themen" checked><span>Themen mit Erklärungen, Begriffen und Checkliste</span></label>
       <label class="haken-zeile"><input type="checkbox" data-ww="aufgaben" checked><span>Aufgaben, von Claude gegen das Material geprüft</span></label>
+      <label class="haken-zeile"><input type="checkbox" data-ww="neu" checked><span>Auch neue Aufgaben, die über das Material hinausgehen (neue Beispiele, Fälle, Alltag)</span></label>
       <label class="feld"><span>Anzahl Aufgaben</span><select data-wn><option>12</option><option selected>20</option><option>30</option></select></label>
       <p class="leise klein">Drei Durchgänge mit dem stärksten Modell. Das dauert ein paar Minuten und zählt zu deinem Claude-Kontingent.</p>`,
-    knoepfe: [{text: 'Abbrechen', wert: null}, {text: 'Los geht’s', art: 'haupt', wert: d => ({ids: $$('[data-wm]', d).filter(c => c.checked).map(c => c.dataset.wm), themen: d.querySelector('[data-ww="themen"]').checked, aufgaben: d.querySelector('[data-ww="aufgaben"]').checked, n: +d.querySelector('[data-wn]').value})}]});
+    knoepfe: [{text: 'Abbrechen', wert: null}, {text: 'Los geht’s', art: 'haupt', wert: d => ({ids: $$('[data-wm]', d).filter(c => c.checked).map(c => c.dataset.wm), themen: d.querySelector('[data-ww="themen"]').checked, aufgaben: d.querySelector('[data-ww="aufgaben"]').checked, neu: d.querySelector('[data-ww="neu"]').checked, n: +d.querySelector('[data-wn]').value})}]});
     if (!wahl) return; if (!wahl.ids.length) { LL.meldung('Wähle mindestens eine Datei aus.'); return; } if (!wahl.themen && !wahl.aufgaben) return;
     const mt = material(wahl.ids); if (!mt.text) { LL.meldung('In diesen Dateien steht kein lesbarer Text.'); return; }
     if (mt.gekuerzt) LL.meldung('Das Material ist sehr lang. Claude bekommt nur den ersten Teil – wähl für den Rest später die übrigen Dateien.', 'warn');
     let themenRoh = null, analyse = null;
     const erg = await LL.ki.jsonSchritte('Claude formt dein Material', [
-      {titel: 'Material analysieren', prompt: promptAuswerten(mt, p), fertig: v => { themenRoh = (v && Array.isArray(v.themen) ? v.themen : []).map(x => themaAus(x, mt.marken)).filter(Boolean); analyse = analyseAus(v && v.analyse, themenRoh.length); return mehrzahl(themenRoh.length, 'Thema', 'Themen') + (analyse && analyse.lernziele.length ? ' · ' + mehrzahl(analyse.lernziele.length, 'Lernziel', 'Lernziele') : ''); }},
-      {titel: 'Aufgaben erstellen', prompt: () => wahl.aufgaben && themenRoh.length ? promptAufgaben(mt, themenRoh, wahl.n, analyse) : null, fertig: v => mehrzahl(Array.isArray(v && v.aufgaben) ? v.aufgaben.length : 0, 'Aufgabe', 'Aufgaben')},
-      {titel: 'Aufgaben prüfen', prompt: e => e[1] && Array.isArray(e[1].aufgaben) && e[1].aufgaben.length ? promptPruefen(mt, e[1].aufgaben) : null, fertig: v => { const l = Array.isArray(v && v.pruefung) ? v.pruefung : []; return `${l.filter(x => x.urteil === 'ok').length} ok, ${l.filter(x => x.urteil === 'berichtigt').length} berichtigt, ${l.filter(x => x.urteil === 'streichen').length} gestrichen`; }}
+      {titel: 'Material analysieren', gewicht: 4, erwartet: 9000 + Math.min(6000, mt.text.length / 6), prompt: promptAuswerten(mt, p), fertig: v => { themenRoh = (v && Array.isArray(v.themen) ? v.themen : []).map(x => themaAus(x, mt.marken)).filter(Boolean); analyse = analyseAus(v && v.analyse, themenRoh.length); return mehrzahl(themenRoh.length, 'Thema', 'Themen') + (analyse && analyse.lernziele.length ? ' · ' + mehrzahl(analyse.lernziele.length, 'Lernziel', 'Lernziele') : ''); }},
+      {titel: 'Aufgaben erstellen', gewicht: 3, erwartet: () => wahl.n * 520 / 2,
+        prompt: () => { if (!wahl.aufgaben || !themenRoh.length) return null; const na = Math.ceil(wahl.n * .55); return [promptAufgaben(mt, themenRoh, na, analyse, wahl.neu, 'a'), promptAufgaben(mt, themenRoh, wahl.n - na, analyse, wahl.neu, 'b')]; },
+        verbinde: t => ({aufgaben: t.flatMap((x, j) => (Array.isArray(x && x.aufgaben) ? x.aufgaben : []).filter(a => a && TEIL[j ? 'b' : 'a'].typen.includes(a.typ)))}),
+        fertig: v => mehrzahl(Array.isArray(v && v.aufgaben) ? v.aufgaben.length : 0, 'Aufgabe', 'Aufgaben')},
+      {titel: 'Aufgaben prüfen', gewicht: 2, erwartet: e => (e[1] && e[1].aufgaben ? e[1].aufgaben.length : 10) * 160 / 2,
+        prompt: e => { const l = e[1] && Array.isArray(e[1].aufgaben) ? e[1].aufgaben : []; if (!l.length) return null; const h = Math.ceil(l.length / 2); return l.length < 6 ? promptPruefen(mt, l) : [promptPruefen(mt, l.slice(0, h)), promptPruefen(mt, l.slice(h), h)]; },
+        verbinde: t => ({pruefung: t.flatMap(x => Array.isArray(x && x.pruefung) ? x.pruefung : [])}),
+        fertig: v => { const l = Array.isArray(v && v.pruefung) ? v.pruefung : []; return `${l.filter(x => x.urteil === 'ok').length} ok, ${l.filter(x => x.urteil === 'berichtigt').length} berichtigt, ${l.filter(x => x.urteil === 'streichen').length} gestrichen`; }}
     ]);
     if (!erg) return;
     if (!themenRoh || !themenRoh.length) { LL.dialog({titel: 'Keine Themen gefunden', text: 'Claude konnte in diesem Material keine Themen erkennen. Prüf, ob der Text lesbar ist (Material öffnen), und versuch es noch einmal.'}); return; }
@@ -226,7 +250,7 @@ MATERIAL-ENDE`;
       ${analyse.lesbarkeit ? `<p class="klein schlecht">Schwer lesbar: <span translate="no">${esc(analyse.lesbarkeit)}</span></p>` : ''}
       ${analyse.luecken.length ? `<p class="klein"><b>Fehlt im Material:</b></p><ul class="vorschau-liste klein">${analyse.luecken.map(x => `<li translate="no">${esc(x)}</li>`).join('')}</ul>` : ''}` : '';
     const ok = await LL.dialog({titel: 'Das hat Claude gemacht', html: `${anHtml}<h3 class="klein-titel">${mehrzahl(neuThemen.length, 'Thema', 'Themen')}</h3><ul class="vorschau-liste">${neuThemen.map(n => `<li><b translate="no">${esc(n.x.titel)}</b> <small class="leise">${n.alt ? 'ergänzt' : 'neu'} · ${mehrzahl(n.x.kern.length, 'Kernaussage', 'Kernaussagen')}${n.x.schritte.length ? ' · Erklärsequenz' : ''}</small></li>`).join('')}</ul>
-      ${roh.length ? `<h3 class="klein-titel">${mehrzahl(aufgaben.length, 'Aufgabe', 'Aufgaben')}</h3><p class="leise klein">${proTyp.map(([n, k]) => `${k} × ${esc(n)}`).join(' · ')}</p>
+      ${roh.length ? `<h3 class="klein-titel">${mehrzahl(aufgaben.length, 'Aufgabe', 'Aufgaben')}</h3><p class="leise klein">${proTyp.map(([n, k]) => `${k} × ${esc(n)}`).join(' · ')}${aufgaben.some(a => a.neu) ? ` · davon ${aufgaben.filter(a => a.neu).length} neue Transferaufgaben` : ''}</p>
       <div class="ki-pruef"><span class="gut">${zaehl.ok} geprüft und richtig</span><span class="mittel">${zaehl.berichtigt} berichtigt</span><span class="schlecht">${zaehl.gestrichen + zaehl.unbrauchbar} gestrichen</span>${zaehl.ungeprueft ? `<span>${zaehl.ungeprueft} ungeprüft</span>` : ''}</div>` : ''}
       <p class="leise klein">Claude kann Fehler machen. Vergleich im Zweifel mit deinem Material – die Fundstelle steht bei jeder Aufgabe.</p>
       <p class="leise klein">Tipp: Über Mehr → Daten sichern nimmst du alles mit in die OpenLab-App.</p>`,
@@ -261,7 +285,7 @@ MATERIAL-ENDE`;
     if (!ids || !ids.length) return;
     const mt = material(ids); if (!mt.text) { LL.meldung('In diesen Dateien steht kein lesbarer Text.'); return; }
     const codes = Object.keys(LL.SPRACHEN).filter(k => k !== 'xx').join(', ');
-    const erg = await LL.ki.jsonSchritte('Claude sucht Vokabeln', [{titel: 'Vokabeln heraussuchen', prompt: `Du bist Fremdsprachenlehrkraft. Suche aus dem Material die wichtigen Vokabeln und Wendungen heraus (höchstens 60), so wie sie in einem Vokabelheft stehen würden.
+    const erg = await LL.ki.jsonSchritte('Claude sucht Vokabeln', [{titel: 'Vokabeln heraussuchen', erwartet: 5000, prompt: `Du bist Fremdsprachenlehrkraft. Suche aus dem Material die wichtigen Vokabeln und Wendungen heraus (höchstens 60), so wie sie in einem Vokabelheft stehen würden.
 ${zielgruppe()}
 ${REGELN}
 - "a": das Wort in der Fremdsprache, mit Artikel bei Nomen (z. B. „la maison“, „the house“), Verben im Infinitiv
@@ -334,23 +358,35 @@ MATERIAL-ENDE`, fertig: v => mehrzahl(Array.isArray(v && v.vokabeln) ? v.vokabel
   };
   /* Mit Claude: Drehbuch aus Material und Thema */
   const ICONS = 'sonne, wasser, blatt, zelle, dna, atom, kolben, mikroskop, magnet, blitz, feuer, wolke, berg, welt, ort, buch, stift, rechner, diagramm, waage, uhr, kalender, herz, gehirn, auge, person, gruppe, haus, fabrik, geld, auto, flagge, krone, saeule, schule, musik, sprache, pfeil, ziel, idee, frage, haken, stern, puzzle, schluessel, schloss, rakete, zahnrad, keim, tier, baum, lupe, warnung';
-  const promptVideo = (p, t, mt) => `Du schreibst das Drehbuch für ein kurzes, lockeres Lernvideo (1 bis 2 Minuten) zum Thema „${t.titel}“ für die ${LL.ex.wort()} „${p.titel}“. Stil: wie gute YouTube-Erklärvideos für Lernende – schnell, klar, freundlich, mit Alltagsbezug und einem Augenzwinkern, nie albern.
+  const promptVideo = (p, t, mt) => `Du schreibst das Drehbuch für ein kurzes, lockeres Lernvideo (2 bis 3 Minuten) zum Thema „${t.titel}“ für die ${LL.ex.wort()} „${p.titel}“. Stil: wie gute YouTube-Erklärvideos für Lernende – schnell, klar, freundlich, mit Alltagsbezug und einem Augenzwinkern, nie albern.
 ${zielgruppe()}
 ${REGELN}
 
-Eine freundliche Glühbirne spricht den Text. Die Lernenden schauen nicht nur zu: In Mitmach-Szenen tippen sie selbst, das Video wartet so lange.
+Eine freundliche Glühbirne spricht den Text mit einer natürlichen Stimme. Die Lernenden schauen nicht nur zu: In Mitmach-Szenen tippen sie selbst, das Video wartet so lange.
+
+ROTER FADEN (wichtig):
+- Der "hook" stellt eine echte Frage oder ein Rätsel aus dem Alltag. Die Szene vor "ende" löst genau diese Frage auf („Und jetzt weißt du, warum …“).
+- Erkläre das WARUM, nicht nur das WAS: Ursache, Mechanismus, Zusammenhang.
+- Genau eine treffende Analogie aus dem Alltag der Zielgruppe, die das Prinzip greifbar macht (und kurz, wo sie hinkt).
+- Ein vollständig durchgespieltes Beispiel Schritt für Schritt (bei Rechnungen mit allen Zwischenschritten).
+- Eine Transferszene: das Gelernte auf ein NEUES Beispiel anwenden, das nicht im Material steht (fachlich korrekt, realistisch).
+
+SPRECHERTEXT FÜRS HÖREN:
+- Schreib, wie eine gute Lehrkraft spricht: natürliche, abwechslungsreiche Sätze, Überleitungen („Und jetzt kommt der Trick.“, „Moment mal.“), rhetorische Fragen.
+- Vor einer Auflösung eine kurze Denkpause anstoßen („Überleg kurz: …“), dann erst die Antwort.
+- Keine Aufzählungen vorlesen, keine Satzzeichen-Spielereien, keine Klammern, keine Abkürzungen, keine Emojis, Zahlen und Formeln so, wie man sie spricht.
 
 DIDAKTIK (wichtig):
 - Ein klares Lernziel; sachlogische Reihenfolge vom Einfachen zum Komplexen; je Szene genau EIN Gedanke (Segmentierung).
-- Fachbegriffe erst einführen und erklären, dann benutzen. Mindestens ein konkretes oder durchgerechnetes Beispiel aus dem Material.
+- Fachbegriffe erst einführen und erklären, dann benutzen.
 - Genau eine Szene greift die häufigste Fehlvorstellung auf: Titel wie „Vorsicht, Denkfalle“, Sprecher „Viele denken …, aber …“.
 - Bildschirmtext ERGÄNZT den Sprecher (Stichworte, Formel, Gegenüberstellung, Schritte) und liest ihn nicht vor.
 - Quiz und Lückensatz prüfen Verstehen, nicht Auswendiglernen; falsche Antworten aus typischen Fehlvorstellungen.
 
-Aufbau mit 8 bis 11 Szenen:
+Aufbau mit 10 bis 13 Szenen:
 1. "hook": eine Alltagsfrage oder Situation, die neugierig macht
 2. "titel": worum es geht, in einem Satz
-3. danach erklären, je Szene genau EIN Gedanke. Typen: "erklaerung", "liste" (2 bis 4 "punkte", gern „Begriff: Erklärung“), "vergleich" ("links" und "rechts" je {"titel","punkte"}), "schritte" (3 bis 5 "punkte" in Reihenfolge), "formel" ("formel" als Klartext, z. B. „v = s / t“), "beispiel" (Alltagsbeispiel in "text")
+3. danach erklären, je Szene genau EIN Gedanke. Typen: "erklaerung", "liste" (2 bis 4 "punkte", gern „Begriff: Erklärung“), "vergleich" ("links" und "rechts" je {"titel","punkte"}), "schritte" (3 bis 5 "punkte" in Reihenfolge), "formel" ("formel" als Klartext, z. B. „v = s / t“), "beispiel" (Alltagsbeispiel, durchgespieltes Beispiel oder Transfer in "text")
 4. zwischen den Erklärungen mindestens ZWEI Mitmach-Szenen verschiedener Art:
    - "aufdecken": "karten": 2 bis 4 × {"vorne": Begriff oder Frage, "hinten": kurze Erklärung oder Antwort}
    - "ordnen": "punkte": 3 bis 5 Schritte in der RICHTIGEN Reihenfolge (die App mischt sie)
@@ -358,7 +394,7 @@ Aufbau mit 8 bis 11 Szenen:
 5. "merke": der eine Satz, der hängen bleiben soll
 6. "quiz": {"frage","optionen":[3 Antworten],"richtig": Index 0 bis 2,"erklaerung"} – eindeutig, aus dem Material
 7. "ende": 3 Kernpunkte in "punkte"
-Jede Szene: "typ", "titel" (kurz, höchstens 7 Wörter), "text" (Bildschirmtext, höchstens 20 Wörter), "sprecher" (gesprochener Text, du-Ansprache, höchstens 35 Wörter; kurze Sätze wie im Gespräch, keine Klammern, keine Abkürzungen, keine Emojis, Zahlen ausschreiben wo es klingt; in Mitmach-Szenen sagt er, was zu tun ist), "icon" (das passendste Symbol aus: ${ICONS}).
+Jede Szene: "typ", "titel" (kurz, höchstens 7 Wörter), "text" (Bildschirmtext, höchstens 20 Wörter), "sprecher" (gesprochener Text, du-Ansprache, 15 bis 45 Wörter; wie im Gespräch, siehe SPRECHERTEXT FÜRS HÖREN; in Mitmach-Szenen sagt er, was zu tun ist), "icon" (das passendste Symbol aus: ${ICONS}).
 
 Format: {"titel":"","szenen":[{"typ":"hook","titel":"","text":"","sprecher":"","icon":"frage"}]}
 
@@ -374,8 +410,8 @@ MATERIAL-ENDE`;
   const promptVideoPruefen = (v, mt) => `Du bist Fachlektorin und Mediendidaktikerin. Prüfe das Drehbuch eines Lernvideos unten und gib es berichtigt zurück.
 Raster:
 1. Fachlich richtig und durch das Material belegt? Falsches berichtigen, Unbelegtes streichen oder ersetzen.
-2. Je Szene genau ein Gedanke, logische Reihenfolge, Fachbegriffe vor der Benutzung erklärt.
-3. "sprecher" höchstens 35 Wörter, "text" höchstens 20 Wörter, Bildschirmtext ergänzt den Sprecher statt ihn zu wiederholen.
+2. Je Szene genau ein Gedanke, logische Reihenfolge, Fachbegriffe vor der Benutzung erklärt. Roter Faden: Die Frage aus dem "hook" wird vor "ende" aufgelöst; es gibt eine Analogie, ein durchgespieltes Beispiel und eine Transferszene (neues Beispiel, fachlich korrekt – kein Grund zum Streichen, nur weil es nicht im Material steht).
+3. Der Sprechertext klingt gesprochen und natürlich (kein vorgelesener Stichpunkt, keine Abkürzungen, Zahlen und Formeln sprechbar). "sprecher" höchstens 45 Wörter, "text" höchstens 20 Wörter, Bildschirmtext ergänzt den Sprecher statt ihn zu wiederholen.
 4. Quiz und Lücke eindeutig: genau eine richtige Antwort, "richtig" zeigt auf sie, Ablenker plausibel.
 5. "ordnen": "punkte" in der RICHTIGEN Reihenfolge.
 6. Ton passt zur Zielgruppe, keine Abkürzungen, keine Emojis.
@@ -394,8 +430,8 @@ MATERIAL-ENDE`;
       if (!LL.claude) { W.zuClaude('Lernvideos mit Claude'); return null; }
       const ids = [...new Set((t.quellen || []).map(q => q.m))]; const mt = material(ids.length ? ids : p.material);
       if (mt.text.length > 40000) { /* nur die Seiten des Themas, wenn bekannt */ const seiten = new Set((t.quellen || []).map(q => q.m + ':' + q.s)); if (seiten.size) mt.text = mt.text.split(/\n(?=\[M\d+ S\d+\])/).filter(b => { const m = b.match(/\[(M\d+ S\d+)\]/); const q = m && mt.marken[m[1]]; return q && seiten.has(q.m + ':' + q.s); }).join('\n').slice(0, 40000) || mt.text.slice(0, 40000); else mt.text = mt.text.slice(0, 40000); }
-      const erg = await LL.ki.jsonSchritte('Claude schreibt dein Lernvideo', [{titel: 'Drehbuch schreiben', prompt: promptVideo(p, t, mt), fertig: x => mehrzahl(Array.isArray(x && x.szenen) ? x.szenen.length : 0, 'Szene', 'Szenen')},
-        {titel: 'Drehbuch prüfen', prompt: e => e[0] && Array.isArray(e[0].szenen) && e[0].szenen.length ? promptVideoPruefen(e[0], mt) : null, fertig: x => { const n = Number(x && x.aenderungen); return Array.isArray(x && x.szenen) ? (n > 0 ? mehrzahl(n, 'Szene berichtigt', 'Szenen berichtigt') : 'alles stimmt') : 'nicht geprüft'; }}]);
+      const erg = await LL.ki.jsonSchritte('Claude schreibt dein Lernvideo', [{titel: 'Drehbuch schreiben', erwartet: 7000, prompt: promptVideo(p, t, mt), fertig: x => mehrzahl(Array.isArray(x && x.szenen) ? x.szenen.length : 0, 'Szene', 'Szenen')},
+        {titel: 'Drehbuch prüfen', erwartet: 7500, prompt: e => e[0] && Array.isArray(e[0].szenen) && e[0].szenen.length ? promptVideoPruefen(e[0], mt) : null, fertig: x => { const n = Number(x && x.aenderungen); return Array.isArray(x && x.szenen) ? (n > 0 ? mehrzahl(n, 'Szene berichtigt', 'Szenen berichtigt') : 'alles stimmt') : 'nicht geprüft'; }}]);
       if (!erg || !erg[0]) return null;
       /* Geprüfte Fassung nehmen, wenn sie brauchbar ist; sonst die erste */
       v = (erg[1] && LA.videoPruefen(Object.assign({titel: erg[0].titel}, erg[1], {ki: true}))) || LA.videoPruefen(Object.assign({}, erg[0], {ki: true}));

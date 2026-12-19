@@ -32,13 +32,14 @@
   LL.beispielSet = modus => { const [titel, sprache, sprache2, bereich, karten] = (BSP[LL.sprache] || BSP.de)[modus === 'studium' ? 'studium' : 'schule'];
     return {id: neueId(), titel, sprache, sprache2, bereich, beispiel: true, erstellt: Date.now(), karten: karten.map(([a, b, satz]) => ({id: neueId(), a, b, satz}))}; };
 
-  /* Kurze Einführung: fünf Karten, ohne Fachwörter */
+  /* Kurze Einführung: sechs Karten, ohne Fachwörter */
   LL.einfuehrung = () => LL.schritte('Willkommen bei OpenLab', [
     ['ziel', LL.t('Karteikarten, Quiz und Lernspiele für alles, was du lernen musst. Kostenlos und ohne Konto.', 'Karteikarten, Quiz und Übungen für dein Studium. Kostenlos und ohne Konto.'), 'Was ist OpenLab?'],
     ['karte', 'Für Sprachen: Vokabeln und Sätze für Englisch, Französisch und jede andere Sprache.', 'VocabLab: Sprachen'],
     ['pruefung', LL.t('Für alle anderen Fächer: Du sammelst Themen und Aufgaben und übst bis zur Arbeit.', 'Für alle anderen Fächer: Du sammelst Themen und Aufgaben und übst bis zur Prüfung.'), 'ExamLab: Fächer'],
     ['lampe', 'Auf der Startseite steht, was heute dran ist. Zehn Aufgaben am Tag lassen deine Lampe leuchten.', 'Jeden Tag ein bisschen'],
-    ['geraet', LL.claude ? 'Deine Lerndaten bleiben in diesem Browser. KI ist freiwillig und läuft über dein Claude-Konto.' : 'Alles bleibt auf deinem Gerät. Mit KI geht es schneller – freiwillig, unter Mehr → KI.', 'Deine Sachen gehören dir']
+    ['claude', LL.claude ? 'Hier hilft dir Claude: Es analysiert dein Material wie eine Lehrkraft, macht neue Aufgaben und Erklärvideos mit natürlicher Stimme und bewertet jede freie Antwort mit Musterlösung.' : 'Mit Claude oder Gemini kann OpenLab noch mehr: gründliche Materialanalyse, neue Aufgaben, Erklärvideos und Bewertung deiner Antworten mit Musterlösung. Wie es geht: Mehr → Anleitungen.', 'Noch mehr mit KI'],
+    ['geraet', LL.claude ? 'Deine Lerndaten bleiben in diesem Browser. Die KI läuft über dein Claude-Konto. Gib ihr keine Namen und keine privaten Daten.' : 'Alles bleibt auf deinem Gerät. Die KI ist freiwillig – OpenLab geht auch ganz ohne.', 'Deine Sachen gehören dir']
   ]);
 
   LL.seite('willkommen', {

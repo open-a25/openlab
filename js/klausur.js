@@ -356,7 +356,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
       const erreicht = () => k.aufgaben.reduce((s, a) => s + (+v.punkte[a.id] || 0), 0);
       const zeichne = () => {
         el.innerHTML = `<section class="karte"><h2 translate="no">${esc(k.titel)}</h2><p class="gross-zahl"><b data-summe>${erreicht()}</b> von ${summe(k)} Punkten</p>
-          <p class="leise klein">${LL.t('Vergleich deine Antworten ehrlich mit der Lösung. Es gibt keine Note – nur Punkte für dich.', 'Selbstauswertung nach Punkteschema. Keine Note.')}</p>${v.ausgewertet ? `<p class="klein gut">${LL.icon('haken')} Ausgewertet. Fehler stehen im Fehlerheft.</p>` : ''}</section>
+          <p class="leise klein">${LL.t('Vergleich deine Antworten ehrlich mit der Lösung. Es gibt keine Note – nur Punkte für dich.', 'Selbstauswertung nach Punkteschema. Keine Note.')}</p>${LL.claude && k.aufgaben.some(a => !a.optionen && kiAntwort(a)) ? `<button class="kn ki-bk" data-ki-alle>${LL.icon('blitz')} Claude bewertet alle Antworten</button>` : ''}${v.ausgewertet ? `<p class="klein gut">${LL.icon('haken')} Ausgewertet. Fehler stehen im Fehlerheft.</p>` : ''}</section>
           ${k.aufgaben.map((a, i) => { const an = v.antworten[a.id] || {}; return `<section class="karte kl-aufgabe">
             <div class="karte-kopf"><h3>${esc(a.nr || i + 1)}. Aufgabe · ${a.punkte} P</h3><b data-pkt="${a.id}">${+v.punkte[a.id] || 0} P</b></div>
             <div class="fliess leise">${LL.reich(a.text)}</div>
@@ -369,8 +369,25 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
               ${a.quelle ? `<p class="leise klein">Fundstelle: ${LL.ex.quelleText(a.quelle)}</p>` : ''}</div></div>
             ${a.schema && a.schema.length && !a.optionen ? `<p class="feld-titel">Punkteschema – hak ab, was du hast</p><div class="haken-liste">${a.schema.map((s, j) => `<label class="haken-zeile"><input type="checkbox" data-schema="${a.id}" data-j="${j}" ${((v.schema || {})[a.id] || []).includes(j) ? 'checked' : ''}><span>${s.p} P: ${esc(s.text)}</span></label>`).join('')}</div>`
               : `<label class="feld klein-feld"><span>Deine Punkte</span><input type="number" min="0" max="${a.punkte}" step="0.5" data-punkte="${a.id}" value="${+v.punkte[a.id] || 0}"></label>`}
+            ${!a.optionen && LL.claude ? `<div data-ki-ort="${a.id}">${v.ki && v.ki[a.id] ? LL.ki.bewertungHtml(v.ki[a.id]) : ''}</div>` : ''}
           </section>`; }).join('')}
           <div class="unten-fest"><a class="kn" href="#/klausur/${p.id}">Später</a><button class="kn haupt gross" data-fertig>${v.ausgewertet ? 'Erneut übernehmen' : 'Fertig – Fehler ins Fehlerheft'}</button></div>`;
+        kiBinden();
+      };
+      /* Claude bewertet freie Antworten nach dem Punkteschema (Vorschlag – die Person entscheidet) */
+      const kiAntwort = a => { const an = v.antworten[a.id] || {}; return an.text || an.bild || an.foto ? {text: an.text || '', bild: an.bild || an.foto || null} : null; };
+      let kiKn = {};
+      const kiBinden = () => {
+        kiKn = {};
+        k.aufgaben.forEach(a => {
+          const ort = $(`[data-ki-ort="${a.id}"]`, el); if (!ort || (v.ki && v.ki[a.id]) || !kiAntwort(a)) return;
+          const schema = a.schema && a.schema.length ? a.schema : null;
+          kiKn[a.id] = LL.ki.bewertenKnopf(ort, {frage: a.text, kriterien: schema ? schema.map(x => `${x.text} (${x.p} P)`) : [], loesung: a.loesung}, () => kiAntwort(a), {titel: 'Claude bewertet diese Antwort',
+            haken: (i, u) => { const c = el.querySelector(`[data-schema="${a.id}"][data-j="${i}"]`); if (c && c.checked !== (u === 'erfuellt')) { c.checked = u === 'erfuellt'; c.dispatchEvent(new Event('change', {bubbles: true})); } },
+            fertig: r => { v.ki = Object.assign({}, v.ki, {[a.id]: r});
+              if (!schema) { const q = r.kriterien.reduce((s, x) => s + (x.urteil === 'erfuellt' ? 1 : x.urteil === 'teilweise' ? .5 : 0), 0) / r.kriterien.length; v.punkte[a.id] = Math.round(q * +a.punkte * 2) / 2; const inp = el.querySelector(`[data-punkte="${a.id}"]`); if (inp) inp.value = v.punkte[a.id]; }
+              aktualisiere(); }});
+        });
       };
       const aktualisiere = () => { const s = $('[data-summe]', el); if (s) s.textContent = erreicht(); k.aufgaben.forEach(a => { const x = $(`[data-pkt="${a.id}"]`, el); if (x) x.textContent = `${+v.punkte[a.id] || 0} P`; }); LL.merke('pruefungen'); };
       el.addEventListener('change', e => {
@@ -380,6 +397,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
       });
       el.addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-ki-alle')) { b.disabled = true; for (const id of Object.keys(kiKn)) { if (kiKn[id]) { const r2 = await kiKn[id].los(); if (!r2 && !(v.ki && v.ki[id])) break; } } b.remove(); return; }
         if (b.dataset.foto) { const [f] = await LL.waehleDatei('image/*', false, true); if (!f) return; const an = v.antworten[b.dataset.foto] = v.antworten[b.dataset.foto] || {}; an.foto = await LL.bildVerkleinern(f); LL.merke('pruefungen'); zeichne(); }
         if (b.hasAttribute('data-fertig')) {
           let n = 0;

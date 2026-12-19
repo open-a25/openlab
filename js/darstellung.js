@@ -25,7 +25,7 @@
     rest = rest.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, a, b) => { teile.push(formel(a || b, true)); return `\u0000${teile.length - 1}\u0000`; });
     rest = rest.replace(/\$([^$\n]+?)\$|\\\((.+?)\\\)/g, (_, a, b) => { teile.push(formel(a || b, false)); return `\u0000${teile.length - 1}\u0000`; });
     rest = rest.replace(/`([^`\n]+)`/g, (_, c) => { teile.push(`<code>${esc(c)}</code>`); return `\u0000${teile.length - 1}\u0000`; });
-    return esc(rest).replace(/\n/g, '<br>').replace(/\u0000(\d+)\u0000/g, (_, i) => teile[+i]);
+    return esc(rest).replace(/\*\*(?=\S)([^*\n]+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>').replace(/\u0000(\d+)\u0000/g, (_, i) => teile[+i]);
   };
   /* Wenn KaTeX nachgeladen ist, die Formeln an Ort und Stelle ersetzen */
   LL.on('formeln', () => document.querySelectorAll('.formel-roh[data-f]').forEach(x => { const t = document.createElement('span'); t.innerHTML = formel(x.dataset.f, !!x.dataset.b); x.replaceWith(...t.childNodes); }));

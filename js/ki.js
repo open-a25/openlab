@@ -84,21 +84,43 @@
     if (!await claudeZustimmung()) return null;
     if (laeuft) { LL.meldung('Es läuft schon eine Anfrage.'); return null; }
     const ctrl = new AbortController(); laeuft = ctrl;
-    const html = `<ol class="ki-gang">${schritte.map((x, i) => `<li data-gang="${i}"><i></i><span>${esc(x.titel)}</span><small></small></li>`).join('')}</ol>
-      <div class="lade-balken"><span></span></div><p class="leise klein">Über dein Claude-Konto, mit dem stärksten Modell. Das dauert je Schritt etwa eine halbe bis zwei Minuten.</p>`;
+    const html = `<div class="ki-fortschritt" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b class="ki-prozent">0 %</b><div class="ki-balken"><span></span></div></div>
+      <ol class="ki-gang">${schritte.map((x, i) => `<li data-gang="${i}"><i></i><span>${esc(x.titel)}</span><small></small></li>`).join('')}</ol>
+      <p class="leise klein">Über dein Claude-Konto, mit dem stärksten Modell. Große Schritte schreibt Claude in zwei Teilen gleichzeitig.</p>`;
     const warte = LL.dialog({titel, html, knoepfe: [{text: 'Abbrechen', wert: 'abbruch'}]}); warte.then(w => { if (w === 'abbruch') ctrl.abort(); });
     const dlg = () => [...document.querySelectorAll('.ki-gang')].pop();
     const markiere = (i, st, info) => { const li = dlg() && dlg().querySelector(`[data-gang="${i}"]`); if (!li) return; li.className = st; if (info != null) li.querySelector('small').textContent = info; };
+    /* Fortschritt in Prozent: je Schritt ein Gewicht; innerhalb des Schritts zählt, wie viel Claude schon geschrieben hat
+       (gemessen an der erwarteten Länge). Solange Claude noch nachdenkt, wächst der Balken nur langsam. Nie rückwärts. */
+    const gew = schritte.map(x => x.gewicht || 1); const summe = gew.reduce((a, b) => a + b, 0) || 1;
+    let gezeigt = 0;
+    const zeigeProzent = (i, f) => {
+      const roh = (gew.slice(0, i).reduce((a, b) => a + b, 0) + gew[i] * Math.min(1, f)) / summe * 100;
+      const pz = Math.max(gezeigt, Math.min(i >= schritte.length ? 100 : 99, Math.floor(roh))); if (pz === gezeigt && i < schritte.length) return; gezeigt = pz;
+      const d = dlg() && dlg().closest('.dialog, .dialog-hg'); const box = d && d.querySelector('.ki-fortschritt'); if (!box) return;
+      box.querySelector('.ki-prozent').textContent = pz + ' %'; box.querySelector('.ki-balken span').style.width = pz + '%'; box.setAttribute('aria-valuenow', pz);
+    };
     const erg = [];
     try {
       for (let i = 0; i < schritte.length; i++) {
         const x = schritte[i]; markiere(i, 'laeuft', 'Claude denkt nach …');
-        const prompt = typeof x.prompt === 'function' ? x.prompt(erg) : x.prompt;
-        if (prompt == null) { erg.push(null); markiere(i, 'fertig', 'übersprungen'); continue; }
-        let n = 0;
-        const v = await s.json(prompt + LL.sprachRegel(), {signal: ctrl.signal, modelTier: x.stufe || 'complex', cache: false, onText: ({text}) => { const k = Math.round(text.length / 100) * 100; if (k !== n) { n = k; markiere(i, 'laeuft', `schreibt … ${n.toLocaleString(LL.loc())} Zeichen`); } }});
-        erg.push(v); markiere(i, 'fertig', x.fertig ? x.fertig(v) : 'fertig');
+        const roh = typeof x.prompt === 'function' ? x.prompt(erg) : x.prompt;
+        if (roh == null) { erg.push(null); markiere(i, 'fertig', 'übersprungen'); zeigeProzent(i + 1, 0); continue; }
+        const prompts = Array.isArray(roh) ? roh.filter(Boolean) : [roh];
+        const erwartet = Math.max(800, typeof x.erwartet === 'function' ? x.erwartet(erg) : x.erwartet || 6000);
+        const laengen = prompts.map(() => 0); const t0 = Date.now(); let n = 0;
+        /* Nachdenken: höchstens 15 % des Schritts, langsam ansteigend */
+        const denk = setInterval(() => { if (laengen.every(l => !l)) zeigeProzent(i, Math.min(.15, (Date.now() - t0) / 120000)); }, 700);
+        const neu = () => { const l = laengen.reduce((a, b) => a + b, 0); zeigeProzent(i, .15 + .85 * Math.min(1, l / erwartet)); const k = Math.round(l / 100) * 100; if (k !== n) { n = k; markiere(i, 'laeuft', prompts.length > 1 ? `schreibt in ${prompts.length} Teilen … ${n.toLocaleString(LL.loc())} Zeichen` : `schreibt … ${n.toLocaleString(LL.loc())} Zeichen`); } };
+        let v;
+        try {
+          const teile = await Promise.all(prompts.map((pr, j) => s.json(pr + LL.sprachRegel(), {signal: ctrl.signal, modelTier: x.stufe || 'complex', cache: false, onText: ({text}) => { laengen[j] = text.length; neu(); }})));
+          v = prompts.length > 1 ? (x.verbinde ? x.verbinde(teile) : teile) : teile[0];
+        } finally { clearInterval(denk); }
+        erg.push(v); markiere(i, 'fertig', x.fertig ? x.fertig(v) : 'fertig'); zeigeProzent(i + 1, 0);
       }
+      zeigeProzent(schritte.length, 0);
+      await new Promise(r => setTimeout(r, 350));
       return erg;
     } catch (e) {
       if (ctrl.signal.aborted || (e && e.code === 'cancelled')) { LL.meldung('Abgebrochen.'); return null; }
@@ -144,14 +166,49 @@ STICHPUNKTE: ${(a.stichpunkte || []).join(' | ') || '(keine)'}
 MUSTERLÖSUNG: ${a.loesung || '(keine)'}
 ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
 
+  /* Anzeige einer Claude-Bewertung (für alle Seiten außerhalb der Lernwelt) */
+  LL.ki.bewertungHtml = r => {
+    const Z = {erfuellt: ['haken', 'Erfüllt'], teilweise: ['halb', 'Teilweise'], fehlt: ['kreuz', 'Fehlt noch']};
+    return `<div class="ki-bewertung"><p class="feld-titel">${LL.icon('blitz')} Claude hat deine Antwort bewertet</p>
+      <ul class="ki-krit-liste">${r.kriterien.map(k => `<li class="ki-krit ki-${k.urteil}"><span class="ki-marke" aria-label="${Z[k.urteil][1]}">${k.urteil === 'erfuellt' ? '✓' : k.urteil === 'teilweise' ? '½' : '✗'}</span><div><b>${esc(k.text)}</b>${k.beleg ? `<q>${esc(k.beleg)}</q>` : ''}${k.hinweis && k.urteil !== 'erfuellt' ? `<small>${esc(k.hinweis)}</small>` : ''}</div></li>`).join('')}</ul>
+      ${r.staerke ? `<p><b>Gut:</b> ${esc(r.staerke)}</p>` : ''}${r.fachsprache ? `<p><b>Fachlich:</b> ${esc(r.fachsprache)}</p>` : ''}${r.schritt ? `<p><b>Nächster Schritt:</b> ${esc(r.schritt)}</p>` : ''}
+      ${r.muster ? `<details class="musterloesung ki-muster"><summary>Musterlösung von Claude</summary><div class="fliess">${LL.reich(r.muster)}</div></details>` : ''}
+      <p class="leise klein">${LL.icon('auge')} Claude kann sich irren. Keine Note – prüf die Punkte selbst.</p></div>`;
+  };
+  /* Knopf „Claude bewertet deine Antwort“ unter jeder freien Antwort (nur Claude-Fassung).
+     antwort() gibt {text, bild}; opts.haken(i, urteil) hakt Stichpunkte oder Punkteschema ab; opts.fertig(r) danach. */
+  LL.ki.bewertenKnopf = (ort, a, antwort, opts = {}) => {
+    if (!LL.claude || !ort) return null;
+    const titel = opts.titel || 'Claude bewertet deine Antwort';
+    const w = document.createElement('div'); w.className = 'ki-bew-box'; w.innerHTML = `<button class="kn ki-bk" type="button">${LL.icon('blitz')} ${titel}</button>`; ort.appendChild(w);
+    const los = async () => {
+      const an = antwort() || {}; const t = String(an.text || '').trim();
+      if (t.length < 3 && !an.bild) { LL.meldung('Schreib zuerst eine Antwort.'); return null; }
+      const b = w.querySelector('button'); if (!b || b.disabled) return null; b.disabled = true; b.innerHTML = `${LL.icon('blitz')} Claude liest deine Antwort …`;
+      const r = await LL.ki.bewerten(a, t, {bild: an.bild});
+      if (!r) { b.disabled = false; b.innerHTML = `${LL.icon('blitz')} ${titel}`; return null; }
+      if (opts.haken) r.kriterien.forEach((k, i) => { try { opts.haken(i, k.urteil); } catch (x) { /* egal */ } });
+      w.innerHTML = LL.ki.bewertungHtml(r); if (opts.fertig) opts.fertig(r); return r;
+    };
+    w.querySelector('button').onclick = los;
+    return {los};
+  };
+
   /* Kriterienbezogene Bewertung einer offenen Antwort (nur Claude-Fassung, ohne Wartefenster).
-     Gibt {kriterien:[{urteil:'erfuellt'|'teilweise'|'fehlt', beleg, hinweis}], staerke, schritt, fachsprache} oder null. */
-  LL.ki.bewerten = async (a, antwort) => {
+     Gibt {kriterien:[{text, urteil:'erfuellt'|'teilweise'|'fehlt', beleg, hinweis}], staerke, schritt, fachsprache, muster} oder null.
+     Ohne Erwartungshorizont legt Claude die Kriterien selbst fest. opts.bild: handschriftliche Antwort oder Foto (Data-URL). */
+  LL.ki.bewerten = async (a, antwort, opts = {}) => {
     if (!LL.claude) { LL.ki.wegZuClaude(); return null; }
     const s = await claudeKiHolen();
     if (!s || typeof s.json !== 'function') { LL.dialog({titel: 'Claude antwortet gerade nicht', text: 'Lade die Seite neu und prüf, ob du bei Claude angemeldet bist.'}); return null; }
+    let bilder = null;
+    if (opts.bild) {
+      let lim = {}; try { lim = (await s.limits()) || {}; } catch (x) { /* unbekannt */ }
+      if (!lim.images) { LL.meldung('Handschrift und Fotos kann Claude hier gerade nicht lesen. Tipp deine Antwort ab.', 'warn'); return null; }
+      try { bilder = [await (await fetch(opts.bild)).blob()]; } catch (x) { return null; }
+    }
     if (!await claudeZustimmung()) return null;
-    const krit = (a.kriterien || []).filter(Boolean); const liste = krit.length ? krit : ['Die Antwort enthält die wichtigsten Punkte der Musterlösung.'];
+    const krit = (a.kriterien && a.kriterien.length ? a.kriterien : a.stichpunkte || []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 12);
     const prompt = `Du bist eine erfahrene, faire Lehrkraft und bewertest die Antwort einer lernenden Person kriterienbezogen. ${LL.schule() ? `Sie geht zur Schule${LL.d.profil.klasse ? ', Klasse ' + LL.d.profil.klasse : ''}. Schreib einfach, freundlich, du-Ansprache.` : 'Sie studiert. Schreib präzise und freundlich, du-Ansprache.'}
 REGELN:
 - Prüfe JEDES Kriterium des Erwartungshorizonts einzeln: "erfuellt" (inhaltlich richtig und vollständig genannt, Wortlaut egal), "teilweise" (angedeutet, unvollständig oder ungenau) oder "fehlt" (nicht genannt oder fachlich falsch).
@@ -161,22 +218,27 @@ REGELN:
 - Fachlich falsche Aussagen in der Antwort benennst du in "fachsprache" (sonst Hinweise zur Fachsprache, oder leer).
 - "staerke": ein Satz, was gelungen ist (ehrlich, konkret). "schritt": ein konkreter nächster Schritt zum Üben.
 - Keine Note, keine Punktzahl. Wenn die Antwort leer oder themenfremd ist: alle Kriterien "fehlt".
-- Antworte nur mit JSON.
+- "muster": eine vollständige, fachlich richtige Musterlösung, wie sie eine sehr gute Antwort auf diese Aufgabe enthält – verständlich, gut gegliedert, bei Rechnungen mit Rechenweg, auf dem Niveau der Person (höchstens etwa 150 Wörter, Markdown erlaubt). Ist eine Musterlösung gegeben, stütze dich darauf.
+${krit.length ? '' : '- Es gibt keinen Erwartungshorizont: Lege selbst 2 bis 5 Kriterien fest, die eine vollständige, fachlich richtige Antwort erfüllen muss, und gib bei jedem Kriterium "text" (kurz, als Aussage) mit an.\n'}${bilder ? '- Die Antwort steht auf dem Bild (Handschrift oder Foto). Lies sie sorgfältig. Was du nicht lesen kannst, bewertest du nicht als falsch, sondern sagst es im Hinweis.\n' : ''}- Antworte nur mit JSON.
 
-Format: {"kriterien":[{"nr":0,"urteil":"erfuellt","beleg":"","hinweis":""}],"staerke":"","schritt":"","fachsprache":""}
+Format: {"kriterien":[{"nr":0,${krit.length ? '' : '"text":"",'}"urteil":"erfuellt","beleg":"","hinweis":""}],"staerke":"","schritt":"","fachsprache":"","muster":""}
 
 AUFGABE: ${a.frage || ''}
 ERWARTUNGSHORIZONT:
-${liste.map((k, i) => `${i}: ${k}`).join('\n')}
+${krit.length ? krit.map((k, i) => `${i}: ${k}`).join('\n') : '(keiner – lege die Kriterien selbst fest)'}
 MUSTERLÖSUNG: ${a.loesung || '(keine)'}
 ANTWORT DER PERSON:
-${String(antwort).slice(0, 6000)}`;
+${bilder ? '(siehe Bild)' + (antwort ? '\n' + String(antwort).slice(0, 3000) : '') : String(antwort).slice(0, 6000)}`;
     try {
-      const v = await s.json(prompt + LL.sprachRegel(), {modelTier: 'default', cache: false});
+      const v = await s.json(prompt + LL.sprachRegel(), Object.assign({modelTier: 'default', cache: false}, bilder ? {images: bilder} : {}));
       const kurz = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-      const k = liste.map((_, i) => { const x = (Array.isArray(v && v.kriterien) ? v.kriterien : []).find(y => y && Number(y.nr) === i) || (v && v.kriterien && v.kriterien[i]); const u = x && ['erfuellt', 'teilweise', 'fehlt'].includes(x.urteil) ? x.urteil : null; return u ? {urteil: u, beleg: kurz(x.beleg, 160), hinweis: kurz(x.hinweis, 300)} : null; });
-      if (k.some(x => !x)) throw Object.assign(new Error('unvollständig'), {code: 'invalid_json'});
-      return {kriterien: k, staerke: kurz(v.staerke, 300), schritt: kurz(v.schritt, 300), fachsprache: kurz(v.fachsprache, 300), ohneKriterien: !krit.length};
+      const roh = Array.isArray(v && v.kriterien) ? v.kriterien : [];
+      const urt = x => x && ['erfuellt', 'teilweise', 'fehlt'].includes(x.urteil) ? x.urteil : null;
+      const k = krit.length
+        ? krit.map((t, i) => { const x = roh.find(y => y && Number(y.nr) === i) || roh[i]; const u = urt(x); return u ? {text: t, urteil: u, beleg: kurz(x.beleg, 160), hinweis: kurz(x.hinweis, 300)} : null; })
+        : roh.filter(x => urt(x) && kurz(x.text, 200)).slice(0, 6).map(x => ({text: kurz(x.text, 200), urteil: x.urteil, beleg: kurz(x.beleg, 160), hinweis: kurz(x.hinweis, 300)}));
+      if (!k.length || k.some(x => !x)) throw Object.assign(new Error('unvollständig'), {code: 'invalid_json'});
+      return {kriterien: k, staerke: kurz(v.staerke, 300), schritt: kurz(v.schritt, 300), fachsprache: kurz(v.fachsprache, 300), muster: String(v.muster || '').trim().slice(0, 2500), ohneKriterien: !krit.length};
     } catch (e) {
       const c = e && e.code;
       LL.meldung(c === 'rate_limited' ? 'Dein Claude-Kontingent ist gerade ausgeschöpft.' : c === 'not_granted' ? 'Claude darf gerade nicht antworten. Erlaube es, wenn Claude fragt.' : 'Claude konnte die Antwort nicht bewerten. Versuch es noch einmal.', 'warn');
