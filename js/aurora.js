@@ -35,12 +35,15 @@
     if (p.wenigBewegung) html.dataset.bewegung = 'wenig'; else delete html.dataset.bewegung;
     if (aurora) himmelBauen();
     halter();
-    const m = document.querySelector('meta[name="theme-color"]');
-    if (m && aurora) m.content = getComputedStyle(document.body).getPropertyValue('--au-statusleiste').trim() || '#090b1a';
+    const f = getComputedStyle(document.body).getPropertyValue('--au-statusleiste').trim() || '#090b1a';
+    if (aurora) document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = f);
   };
   /* Lernwelt-Seiten liegen im Shadow DOM: der Halter bekommt data-au, darauf reagiert css/lernwelt.css */
   const halter = () => document.querySelectorAll('.lw-halter').forEach(h => { h.toggleAttribute('data-au', LL.istAurora()); h.toggleAttribute('data-wenig', !!(LL.d.profil && LL.d.profil.wenigBewegung)); });
   new MutationObserver(() => { if (document.querySelector('.lw-halter:not([data-au])') && LL.istAurora()) halter(); }).observe(document.getElementById('app') || document.body, {childList: true, subtree: true});
+  /* Kopf erst beim Scrollen hinterlegen */
+  const scrollt = () => document.documentElement.classList.toggle('au-gescrollt', window.scrollY > 6);
+  addEventListener('scroll', scrollt, {passive: true}); addEventListener('hashchange', () => setTimeout(scrollt, 50));
   const alt = LL.darstellung;
   LL.darstellung = () => { alt(); design(); };
 

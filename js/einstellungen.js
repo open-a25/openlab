@@ -4,7 +4,9 @@
 {
   const LL = window.LL, {esc, mehrzahl, groesse, $} = LL.u;
 
-  LL.darstellung = () => { const d = (LL.d.profil && LL.d.profil.darstellung) || 'auto'; document.documentElement.dataset.thema = d; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--kopf-farbe').trim() || '#2457e6'; };
+  LL.darstellung = () => { const d = (LL.d.profil && LL.d.profil.darstellung) || 'auto'; document.documentElement.dataset.thema = d; const f = getComputedStyle(document.body).getPropertyValue('--kopf-farbe').trim() || '#2457e6'; document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = f); };
+  /* Wechselt das Gerät zwischen hell und dunkel, Statusleiste und Farben gleich mitziehen */
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => LL.darstellung());
 
   let installEreignis = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEreignis = e; });

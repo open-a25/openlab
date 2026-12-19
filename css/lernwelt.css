@@ -159,7 +159,7 @@
 .la .vs:hover{transform:translateY(-3px);box-shadow:0 16px 30px -12px var(--t2,var(--t))}
 .la .vs:active{transform:scale(.97);box-shadow:0 6px 14px -8px var(--t2,var(--t))}
 .la .vs small{color:rgba(255,255,255,.88)}
-.la .vsp .vs{animation:lw-rein .42s var(--wei) both;animation-delay:calc(var(--d,0s) / 8)}
+.la .vsp .vs{animation:lw-rein .3s var(--wei) both;animation-delay:min(calc(var(--d,0s) * .06),.3s)}
 @keyframes lw-rein{from{opacity:0;transform:translateY(10px) scale(.98)}}
 /* Kopf eines Sets oder einer Arbeit */
 .la .held{position:relative;overflow:hidden;background:linear-gradient(135deg,#5b4bff 0%,#7a56fb 55%,#8b5cf6 100%);border-radius:26px;box-shadow:0 18px 40px -18px #5b4bff}
@@ -358,7 +358,7 @@
 :host([data-au]) .la .ptk{background:linear-gradient(125deg,#ffd45e,#ff9a5b);box-shadow:0 16px 34px -16px rgba(255,140,60,.9)}
 :host([data-au]) .la .ring{--rb:var(--au-fest)}
 :host([data-au]) .la .held .ring{--rb:#7a4ff0}
-:host([data-au]) .la .rein-l > *,:host([data-au]) .la .vsp > *{animation:au-rein-l .55s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--d,0s)}
+:host([data-au]) .la .rein-l > *,:host([data-au]) .la .vsp > *{animation:au-rein-l .32s cubic-bezier(.34,1.4,.64,1) both;animation-delay:min(calc(var(--d,0s) * .06),.3s)}
 @keyframes au-rein-l{from{opacity:0;transform:translateY(14px) scale(.92)}}
 @media(prefers-reduced-motion:reduce){:host([data-au]) .la .vsp > *{animation:none}}
 :host([data-au][data-wenig]) .la *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -464,3 +464,4 @@
 .la .leer-hinweis{text-align:center;margin:8px 0 0;font-weight:650}
 @keyframes la-wackel{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 @media(prefers-reduced-motion:reduce){.la .k.wackel{animation:none}}
+:host([data-au]) .la .kopf{border-bottom:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 96%,transparent),color-mix(in srgb,var(--bg) 88%,transparent) 70%,color-mix(in srgb,var(--bg) 0%,transparent));padding-bottom:16px;margin-bottom:-8px}

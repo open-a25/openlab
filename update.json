@@ -1,26 +1,26 @@
 {
 "dateien": {
-"css/app.css": "ad5f440bee5fce7df1e0e45058abe5db1e24c7108c8b5e239546ad548b944e7c",
-"css/aurora.css": "603e07c4e27a86d2bc951465d7b4f7c6e9fe583363b6354fa1b03d0cdd1c6f7e",
-"css/lernwelt.css": "a2905ef61d57b8c6ec204b60636284cc1845ba44a294f056b74dfb93dd109f9c",
+"css/app.css": "9e71383ee9fcc5fb9dedb0bf3d0ccbd46868699313d15c42651660221860408f",
+"css/aurora.css": "71dab8a601034db7bb75f67a962a5ec300cb33cbefb48ca0f0b8dbfbda1ec2ec",
+"css/lernwelt.css": "91aae2059ca4d6444ab7e185cc9118a7d64b8ded6952ade70c3116d8c22e2c77",
 "icons/icon-180.png": "0c959d519c3bca45613d5906a60a288cd7a270afb1587fe5c0f606cfec5fa043",
 "icons/icon-192.png": "e9d957f4f2ac247c2370875cc47cd68a3f9774f5936c736d1637bcdb2ff8b8e1",
 "icons/icon-512.png": "5063f23a9cf1c4038e1861ef078b60f57fa7ab34b62e4ac874705a6ac95e82c8",
 "icons/icon.svg": "bfeb2e00d0a1cece1f0f5dfc54434c8f862afc4a3a0d6e15d2e29e2eb0f76285",
-"index.html": "c5eacda0eba59fa7e8bd4c6f432fc1f268dddff3ce77cbf681306798fc85f70c",
+"index.html": "f5d0681c41a8182d2eb490e11311e4f79332e1d83153fd38ed8484547e199832",
 "js/anki.js": "b58b0db1c63387ced528af613cfa7e37c15eae2d2123f45a1c9d3dd0fdbfefc3",
 "js/anleitungen.js": "8e9aa0602b4edfe0c38f45d7225c8214c8cb5ee8b8fc69209f6c7a3a6e1dd0d9",
 "js/app.js": "d9e11f6f98085238b224b9ae8957b178c235f37280578dd67acd6abbc8727cfb",
-"js/aurora.js": "7f9da8526ee90c5f341baeace39bfdcfa815e3bae2cee7e66314d2c97e6e4e6c",
+"js/aurora.js": "084e6a5b395e1bca8263d9d1d9ca480b60ca11d6111c5919a5c4a40e8a313129",
 "js/darstellung.js": "1a062117464e6ce44375d96b0e1b93c8147c9be6643a18421aa1ba612c3c98ee",
-"js/einstellungen.js": "d3d3e45e3b6e47003de4839189d7fe1d3717aa279b1fc83d3737f4722d78e52c",
+"js/einstellungen.js": "3b87963b6202100cb221d81608713c8aa5f82ccb1c428e6a58064f21961eded5",
 "js/exam-aufgaben.js": "672d394dd39e1bfbf832306c1e02e99b474f4d869f8c0d42bf5351c5e79cc39f",
 "js/exam-ueben.js": "b9f55a3d4bcc766fdcfcc280006b6b3ccfa416e6cb82aea6a03f86c092d9fa5d",
 "js/exam.js": "93c5a3d2c3b2c1161f652835ade315521fa2789b014dcf1c82ba11878732afa2",
 "js/extras.js": "5976e16d3ed7c8ab02c2f9d80b05a79c158cb7e40325e803d32e2d3f9b5cd7c2",
 "js/hilfe.js": "0769d1ed6c63d7367a1fe4d4dadec1ae86b668644a1202b2a22aeb3183aacc48",
 "js/installieren.js": "06f4e38fc332f5650015e74f2594ae6b3f54d950053f3bbaa1b4d2e3b84ca6cc",
-"js/kern.js": "72e3b83fd7ee0f32d27d01cf83b10dd42b9318c8061afa649a508c3420875a0f",
+"js/kern.js": "bb28bb28589f7b85aa52002ccce3e936ed08677e476745af1f27d591e7fa92f0",
 "js/ki-werkstatt.js": "d15ca3b12d194d2c02fdfce894fc664ed02f0175e4b1bb0b34bb86643f7b4b4e",
 "js/ki.js": "eb81f261ad61bc8c9b3e3348904d36341b190e028908db94b46977b231efab0f",
 "js/kichat.js": "66c28c177d20beb4f97ed2d9d2e8ba7d32ed40a624bee0c83332e341e74ce81f",
@@ -275,5 +275,5 @@
 "vendor/tesseract/worker.min.js": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"
 },
 "nativ": 2,
-"version": "2.9.2"
+"version": "2.9.3"
 }

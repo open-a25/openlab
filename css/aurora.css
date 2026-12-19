@@ -63,8 +63,11 @@
 :root[data-design="aurora"] ::selection { background: color-mix(in srgb, var(--au-pink) 35%, transparent); }
 
 /* ---------- Kopf: großer Titel mit Lichtschrift und Lichtstrich ---------- */
-:root[data-design="aurora"] .kopf { background: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  border-bottom: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); padding-bottom: 16px; }
+:root[data-design="aurora"] .kopf { background: none; border-bottom: 0; padding-bottom: 14px; }
+/* In Ruhe ist der Kopf unsichtbar. Erst beim Scrollen läuft der Inhalt unter Uhr und Titel weich aus (wie bei iPhone-Apps). */
+:root[data-design="aurora"] .kopf::before { content: ""; position: absolute; inset: 0 0 -26px 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--hg) 97%, transparent) 0%, color-mix(in srgb, var(--hg) 90%, transparent) 55%, color-mix(in srgb, var(--hg) 55%, transparent) 78%, color-mix(in srgb, var(--hg) 0%, transparent) 100%); }
+:root.au-gescrollt[data-design="aurora"] .kopf::before { opacity: 1; }
 :root[data-design="aurora"] .kopf h1 { font-size: 1.45em; background: linear-gradient(100deg, var(--text) 30%, var(--haupt) 70%, var(--au-pink)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 6px; position: relative; }
 :root[data-design="aurora"] .kopf-titel h1 { align-self: flex-start; max-width: 100%; }
 :root[data-design="aurora"] .kopf-titel h1::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; max-width: 160px; height: 7px; pointer-events: none;
@@ -77,18 +80,19 @@
 
 /* ---------- Menü: Glas-Insel mit Komet ---------- */
 @media (max-width: 899px) {
-  :root[data-design="aurora"] .rahmen { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
-  :root[data-design="aurora"] .leiste { left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 7px; border-radius: 30px; border: 1px solid var(--linie);
-    background: color-mix(in srgb, var(--au-fest) 72%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); box-shadow: var(--schatten-hoch); }
-  :root[data-design="aurora"] .leiste::before { top: 7px; bottom: 7px; left: 7px; width: calc((100% - 14px) / 5); border: 0; border-radius: 24px; background: var(--au-knopf);
+  :root[data-design="aurora"] .rahmen { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  /* Menü sitzt bündig am unteren Rand, über die ganze Breite, und reicht bis unter den Home-Balken */
+  :root[data-design="aurora"] .leiste { left: 0; right: 0; bottom: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; border: 0; border-top: 1px solid var(--linie);
+    background: color-mix(in srgb, var(--au-fest) 86%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); box-shadow: 0 -10px 30px -12px rgba(40, 20, 90, .35); }
+  :root[data-design="aurora"] .leiste::before { top: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); left: 10px; width: calc((100% - 20px) / 5); border: 0; border-radius: 22px; background: var(--au-knopf);
     box-shadow: 0 8px 22px -6px rgba(150, 70, 230, .7); transition: transform .55s var(--au-feder), opacity .2s; }
   /* Kometenschweif */
-  :root[data-design="aurora"] .leiste::after { content: ""; position: absolute; top: 50%; left: 7px; width: calc((100% - 14px) / 5); height: 6px; margin-top: -3px; border-radius: 6px; pointer-events: none;
+  :root[data-design="aurora"] .leiste::after { content: ""; position: absolute; top: calc(50% - env(safe-area-inset-bottom) / 2); left: 10px; width: calc((100% - 20px) / 5); height: 6px; margin-top: -3px; border-radius: 6px; pointer-events: none;
     background: linear-gradient(90deg, transparent, rgba(255, 95, 162, .55)); transform: translateX(calc(var(--an, 0) * 100% - 55%)) scaleX(.6); opacity: .0; transition: transform .55s var(--au-sanft), opacity .5s; }
   :root[data-design="aurora"] .leiste.fliegt::after { opacity: 1; }
   :root[data-design="aurora"] .leiste a { border-radius: 24px; color: var(--leise); }
   :root[data-design="aurora"] .leiste a.an { color: #fff; }
-  :root[data-design="aurora"] .unten-fest { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  :root[data-design="aurora"] .unten-fest { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 900px) {
   :root[data-design="aurora"] .leiste { width: 232px; margin: 14px; height: calc(100vh - 28px); border-radius: 28px; border: 1px solid var(--linie);
