@@ -63,7 +63,7 @@
 :root[data-design="aurora"] ::selection { background: color-mix(in srgb, var(--au-pink) 35%, transparent); }
 
 /* ---------- Kopf: großer Titel mit Lichtschrift und Lichtstrich ---------- */
-:root[data-design="aurora"] .kopf { background: linear-gradient(to bottom, color-mix(in srgb, var(--hg) 42%, transparent), color-mix(in srgb, var(--hg) 0%, transparent)); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+:root[data-design="aurora"] .kopf { background: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   border-bottom: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); padding-bottom: 16px; }
 :root[data-design="aurora"] .kopf h1 { font-size: 1.45em; background: linear-gradient(100deg, var(--text) 30%, var(--haupt) 70%, var(--au-pink)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 6px; position: relative; }
 :root[data-design="aurora"] .kopf-titel h1 { align-self: flex-start; max-width: 100%; }

@@ -3442,6 +3442,8 @@ window.LL.WOERTER.fr = {
 "{} von 3 Herzen": "{} cœurs sur 3",
 "Besiegt! Du hast noch 1 Herz.": "Vaincu ! Il te reste 1 cœur.",
 "Besiegt! Du hast noch {} Herzen.": "Vaincu ! Il te reste {} cœurs.",
+"Wähle oder schreib zuerst eine Antwort.": "Choisis ou écris d’abord une réponse.",
+"Zu welchem Thema?": "Pour quel thème ?",
 "Datei wählen": "Choisir un fichier",
 "gefunden": "{{trouvée|trouvées}}",
 "In eine": "Dans un",

@@ -122,7 +122,16 @@
 
   LL.seite('aufgabe-neu/', {
     vollbild: true, titel: a => 'Neu: ' + ((LL.ex.TYPEN[a[2]] || {}).name || 'Aufgabe'), zurueck: a => `thema/${a[0]}/${a[1]}`, hilfe: a => a[2] === 'karte' ? 'handkarte' : 'aufgabe',
-    zeige: (el, [pid, tid, typ]) => { const p = LL.ex.von(pid); if (!p || !LL.ex.TYPEN[typ]) { LL.gehe('pruefungen', true); return; } return editor(el, p, {id: neueId(), thema: tid, typ, ...JSON.parse(JSON.stringify(leer(typ)))}, true); }
+    zeige: (el, [pid, tid, typ]) => { const p = LL.ex.von(pid); if (!p) { LL.gehe('pruefungen', true); return; }
+      /* Aus dem Menü der Prüfung kommt nur die Prüfung: erst Thema, dann Art der Aufgabe wählen */
+      if (!LL.ex.TYPEN[typ] || !p.themen.some(t => t.id === tid)) { (async () => {
+        if (!p.themen.length) { LL.gehe('pruefung-inhalt/' + p.id, true); return; }
+        const zurueck = () => LL.gehe('pruefung/' + p.id, true);
+        const th = p.themen.length === 1 ? p.themen[0].id : await LL.dialog({titel: 'Zu welchem Thema?', html: `<div class="wege eng">${p.themen.map(t => `<button class="weg" data-wert="${t.id}">${LL.icon('liste')}<b>${LL.esc ? LL.esc(t.titel) : String(t.titel).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')}</b></button>`).join('')}</div>`, knoepfe: [{text: 'Abbrechen', wert: null}]});
+        if (!th) { zurueck(); return; }
+        const w = await LL.dialog({titel: 'Neue Aufgabe', html: `<div class="wege eng">${Object.entries(LL.ex.TYPEN).map(([k, v]) => `<button class="weg" data-wert="${k}">${LL.icon(v.icon)}<b>${v.name}</b><span>${v.info()}</span></button>`).join('')}</div>`, knoepfe: [{text: 'Abbrechen', wert: null}]});
+        if (w && LL.ex.TYPEN[w]) LL.gehe(`aufgabe-neu/${p.id}/${th}/${w}`, true); else zurueck();
+      })(); return; } return editor(el, p, {id: neueId(), thema: tid, typ, ...JSON.parse(JSON.stringify(leer(typ)))}, true); }
   });
   LL.seite('aufgabe/', {
     vollbild: true, titel: 'Aufgabe bearbeiten', zurueck: a => { const p = LL.ex.von(a[0]); const x = p && p.aufgaben.find(y => y.id === a[1]); return x ? `thema/${a[0]}/${x.thema}` : 'pruefungen'; }, hilfe: 'aufgabe',

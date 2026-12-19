@@ -3436,6 +3436,8 @@ window.LL.WOERTER.en = {
 "{} von 3 Herzen": "{} of 3 hearts",
 "Besiegt! Du hast noch 1 Herz.": "Defeated! You have 1 heart left.",
 "Besiegt! Du hast noch {} Herzen.": "Defeated! You have {} hearts left.",
+"Wähle oder schreib zuerst eine Antwort.": "Choose or type an answer first.",
+"Zu welchem Thema?": "Which topic?",
 "Datei wählen": "Choose file",
 "gefunden": "found",
 "In eine": "Into a",

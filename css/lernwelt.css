@@ -460,3 +460,7 @@
 @media(prefers-reduced-motion:reduce){.la .arena *,.la .arena{animation:none!important}}
 .la .erg-k:has(.arena)>.birne{display:none}
 
+.la .k.wackel{animation:la-wackel .35s ease-in-out}
+.la .leer-hinweis{text-align:center;margin:8px 0 0;font-weight:650}
+@keyframes la-wackel{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){.la .k.wackel{animation:none}}
