@@ -89,12 +89,12 @@
     const ziele = p.themen.flatMap(t => [{id: t.id, kapitel: t.id, text: t.titel || 'Ohne Titel'}, ...(t.checkliste || []).map(x => String((x && typeof x === 'object' ? x.text || x.t : x) || '').trim()).filter(Boolean).map((x, i) => ({id: t.id + ':' + i, kapitel: t.id, text: x}))]);
     const bild = s => s && /^data:image\/(jpeg|png|webp);base64,/.test(s.bild || '') ? s.bild : '';
     const aufgaben = LL.ex.eintraege(p).map(({a}) => {
-      const g = {id: a.id, ziel: a.thema, punkte: 2, ...(a.afb ? {afb: a.afb} : {})};
-      if (a.typ === 'mc') return {...g, typ: 'mc', frage: a.frage, optionen: (a.optionen || []).filter(o => o.t).map(o => ({t: o.t, ok: !!o.richtig})), erkl: a.erklaerung || ''};
+      const g = {id: a.id, ziel: a.thema, punkte: 2, ...(a.afb ? {afb: a.afb} : {}), ...((a.tipps || []).length ? {hilfen: a.tipps.slice(0, 2)} : {})};
+      if (a.typ === 'mc') return {...g, typ: 'mc', frage: a.frage, optionen: (a.optionen || []).filter(o => o.t).map(o => ({t: o.t, ok: !!o.richtig, ...(o.warum && !o.richtig ? {erkl: o.warum} : {})})), erkl: a.erklaerung || ''};
       if (a.typ === 'reihenfolge') return {...g, typ: 'sortieren', frage: a.frage || 'Bring die Schritte in die richtige Reihenfolge.', folge: a.schritte.filter(x => String(x).trim())};
       if (a.typ === 'sortieren') return {...g, typ: 'zuordnen', frage: a.frage || 'Ordne die Begriffe den Gruppen zu.', paare: a.gruppen.flatMap(gr => gr.begriffe.map(b => [b, gr.name]))};
       if (a.typ === 'fehler') return {...g, typ: 'mc', punkte: 1, frage: 'Stimmt diese Aussage?\n\n' + a.aussage, optionen: [{t: 'Stimmt', ok: !!a.stimmt}, {t: 'Stimmt nicht', ok: !a.stimmt}], erkl: a.stimmt ? '' : 'Richtig ist: ' + a.korrektur};
-      if (a.typ === 'offen') return {...g, typ: 'frei', punkte: 4, frage: a.frage, loesung: zeilenMd(a.stichpunkte) || 'Vergleiche mit deinen Unterlagen.', kriterien: (a.stichpunkte || []).filter(Boolean)};
+      if (a.typ === 'offen') return {...g, typ: 'frei', punkte: 4, frage: a.frage, loesung: a.loesung ? a.loesung + (a.stichpunkte && a.stichpunkte.length ? '\n\n**Erwartet:**\n' + zeilenMd(a.stichpunkte) : '') : zeilenMd(a.stichpunkte) || 'Vergleiche mit deinen Unterlagen.', kriterien: (a.stichpunkte || []).filter(Boolean)};
       if (a.typ === 'karte') return {...g, typ: 'frei', frage: (a.vorne && a.vorne.text) || 'Was gehört auf die Rückseite?', bild: bild(a.vorne), loesung: (a.hinten && a.hinten.text) || '(Zeichnung auf der Rückseite)', kriterien: []};
       return null;
     }).filter(Boolean).map(x => { const a = p.aufgaben.find(y => y.id === x.id); if (!a) return x; const q = a.quelle ? LL.ex.quelleText(a.quelle, true) : ''; const e = [x.erkl || (a.typ !== 'mc' && a.typ !== 'fehler' ? a.erklaerung : '') || '', q ? 'Fundstelle: ' + q : ''].filter(Boolean).join('\n\n'); return e ? {...x, erkl: e} : x; });

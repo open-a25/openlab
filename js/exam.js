@@ -169,6 +169,18 @@
   });
 
   /* ---------- Eine Prüfung mit Lückenkarte ---------- */
+  /* Materialanalyse aus der KI-Werkstatt: Lernziele mit Anforderungsbereich, Vorwissen, Fehlvorstellungen, Lücken im Material */
+  const AFB_NAME = {1: 'Wiedergeben', 2: 'Anwenden', 3: 'Beurteilen'};
+  const analyseKarte = p => {
+    const a = p.analyse; if (!a || !(a.lernziele || []).length) return '';
+    const th = id => (p.themen.find(t => t.id === id) || {}).titel || '';
+    const liste = (titel, l) => l && l.length ? `<h3 class="klein-titel">${titel}</h3><ul class="analyse-liste">${l.map(x => `<li translate="no">${esc(x)}</li>`).join('')}</ul>` : '';
+    return `<details class="karte analyse-karte"><summary><h2>${LL.icon('lupe')} Materialanalyse</h2><small class="leise">${[a.fach, a.niveau].filter(Boolean).map(x => `<span translate="no">${esc(x)}</span>`).join(' · ')}${a.fach || a.niveau ? ' · ' : ''}${mehrzahl(a.lernziele.length, 'Lernziel', 'Lernziele')}</small><span class="an-zu"><span class="z-an">Anzeigen</span><span class="z-zu">Ausblenden</span></span></summary>
+      <p class="leise klein">Von Claude aus deinem Material erstellt. Kann Fehler enthalten.</p>
+      <h3 class="klein-titel">Lernziele</h3><ul class="analyse-ziele">${a.lernziele.map(z => `<li><span class="marke-klein afb${z.afb}">${AFB_NAME[z.afb] || ''}</span><span><span translate="no">${esc(z.text)}</span>${th(z.thema) ? `<small class="leise"> · <span translate="no">${esc(th(z.thema))}</span></small>` : ''}</span></li>`).join('')}</ul>
+      ${liste('Das solltest du schon können', a.vorwissen)}${liste('Achtung, häufige Denkfehler', a.fehlvorstellungen)}${liste('Fehlt im Material – frag nach oder schau im Buch nach', a.luecken)}
+      ${a.lesbarkeit ? `<p class="klein schlecht">Schwer lesbar: <span translate="no">${esc(a.lesbarkeit)}</span></p>` : ''}</details>`;
+  };
   LL.seite('pruefung-inhalt/', {
     titel: 'Themen und Aufgaben', bereich: 'pruefungen', zurueck: a => 'pruefung/' + a[0], hilfe: 'pruefung',
     zeige: (el, [id]) => {
@@ -187,6 +199,7 @@
             <div class="kn-reihe">${typen.has('karte') ? `<a class="kn" href="#/pueben/${p.id}/karte">${LL.icon('karte')} Karteikarten</a>` : ''}${r.n ? `<a class="kn" href="#/pueben/${p.id}/probe">${LL.icon('uhr')} ${LL.t('Probearbeit', 'Probeprüfung')}</a>` : ''}<a class="kn" href="#/blatt/${p.id}">${LL.icon('blatt')} Leeres Blatt</a></div>
             ${(LL.PRUEFUNG_EXTRAS || []).map(f => f(p)).filter(Boolean).length ? `<div class="kn-reihe">${LL.PRUEFUNG_EXTRAS.map(f => f(p)).join('')}</div>` : ''}
           </section>
+          ${analyseKarte(p)}
           ${t != null && t > 0 && nichtSicher ? `<aside class="tipp vorschlag">${LL.icon('kalender')}<p><b>Vorschlag:</b> ${LL.t(`Bis zur Arbeit sind es ${mehrzahl(t, 'Tag', 'Tage')}. ${mehrzahl(nichtSicher, 'Thema sitzt', 'Themen sitzen')} noch nicht ganz.`, `${mehrzahl(t, 'Tag', 'Tage')} bis zur Prüfung, ${mehrzahl(nichtSicher, 'Thema', 'Themen')} noch nicht sicher.`)} ${t >= nichtSicher ? `Wenn du ${t >= 2 * nichtSicher ? 'jeden zweiten Tag' : 'an den meisten Tagen'} ein Thema übst, kommst du einmal durch alle.` : `Etwa ${Math.ceil(nichtSicher / t)} Themen pro Tag reichen für einen Durchgang.`} Wann du lernst, entscheidest du selbst.</p></aside>` : ''}
           ${offenTh.length ? `<section class="karte"><h2>${LL.t('Wie gut kannst du das schon?', 'Wissensstand einschätzen')}</h2><p class="leise klein">${LL.t('Schätz dich ehrlich ein. Das ist nur für dich.', 'Selbsteinschätzung je Thema. Sie steht getrennt von den Übungsdaten.')}</p>
             ${offenTh.map(th => `<div class="einsch-zeile"><b translate="no">${esc(th.titel)}</b><div class="chips">${EINSCH.map(([w, n]) => `<button class="chip" data-einsch="${th.id}" data-w="${w}" aria-pressed="false">${n()}</button>`).join('')}</div></div>`).join('')}</section>` : ''}

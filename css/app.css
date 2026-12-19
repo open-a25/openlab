@@ -1052,3 +1052,17 @@ a.wahl { text-decoration: none; color: var(--text); } a.wahl b { color: var(--te
 @media (display-mode: standalone) and (prefers-color-scheme: light) {
   :root[data-thema="auto"]::before { content: ""; position: fixed; z-index: 40; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 56px); pointer-events: none; background: linear-gradient(to bottom, rgba(70, 40, 170, .55), rgba(70, 40, 170, .25) 45%, rgba(70, 40, 170, 0)); }
 }
+
+/* Materialanalyse (KI-Werkstatt) */
+.analyse-karte > summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.analyse-karte > summary::-webkit-details-marker { display: none; }
+.analyse-karte > summary h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.analyse-karte .an-zu { font-size: .85em; color: var(--haupt); font-weight: 650; margin-top: 4px; }
+.analyse-karte .an-zu .z-zu, .analyse-karte[open] .an-zu .z-an { display: none; }
+.analyse-karte[open] .an-zu .z-zu { display: inline; }
+.analyse-ziele, .analyse-liste { margin: 6px 0 12px; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.analyse-liste { padding-left: 1.2em; list-style: disc; gap: 4px; }
+.analyse-ziele li { display: flex; gap: 10px; align-items: flex-start; }
+.analyse-ziele .marke-klein { flex: none; min-width: 6.5em; text-align: center; }
+.analyse-ziele .afb2 { background: color-mix(in srgb, var(--haupt) 18%, transparent); }
+.analyse-ziele .afb3 { background: color-mix(in srgb, #e0479e 22%, transparent); }

@@ -189,7 +189,7 @@ LA.diagramm = diagramm; LA.AFB = AFB;
 const bildHtml = a => /^data:image\/(jpeg|png|webp);base64,/.test(a.bild || '') ? `<img class="abb" src="${esc(a.bild)}" alt="${esc(a.bildAlt || 'Abbildung zur Aufgabe')}">` : '';
 /* Zeichnet eine Aufgabe. cb({punkte, max, ok}) nach der Auswertung. still: ohne Rückmeldung, liefert auswerten() */
 LA.aufgabe = (el, a, {cb, still: st = false, hilfen = true} = {}) => {
-  const max = Number(a.punkte) || (a.typ === 'frei' ? 4 : 2); let antwort = null, fertig = false;
+  const max = Number(a.punkte) || (a.typ === 'frei' ? 4 : 2); let antwort = null, fertig = false, kiLos = null;
   const kopf = `<div class="auf-k">${a.afb ? `<span class="marke">${esc(AFB[a.afb] || '')}</span>` : ''}${st ? `<span class="marke">${max} Punkte</span>` : ''}</div><div class="stell">${md(a.frage)}</div>${bildHtml(a)}${diagramm(a.diagramm)}`;
   el.innerHTML = `${kopf}<div class="auf"></div>${hilfen && !st && arr(a.hilfen).filter(Boolean).length ? `<div class="hilfen"></div><button class="k hk tp">${LA.birne()}<span>Tipp</span></button>` : ''}<div class="auf-r" aria-live="polite"></div>`;
   const b = el.querySelector('.auf'), r = el.querySelector('.auf-r');
@@ -217,12 +217,32 @@ LA.aufgabe = (el, a, {cb, still: st = false, hilfen = true} = {}) => {
     if (st) { let l = misch(soll); const mal = () => { b.innerHTML = `<ol class="so">${l.map((x, i) => `<li><span>${inline(x)}</span><button class="rund" data-a="${i}" aria-label="Nach oben" ${i ? '' : 'disabled'}>↑</button><button class="rund" data-b="${i}" aria-label="Nach unten" ${i < l.length - 1 ? '' : 'disabled'}>↓</button></li>`).join('')}</ol>`; }; mal(); b.onclick = e => { const x = e.target.closest('button'); if (!x || fertig) return; const i = +(x.dataset.a ?? x.dataset.b), j = x.dataset.a !== undefined ? i - 1 : i + 1; [l[i], l[j]] = [l[j], l[i]]; mal(); }; aus = () => { const p = l.filter((x, i) => x === soll[i]).length; [...b.querySelectorAll('li')].forEach((x, i) => x.classList.add(l[i] === soll[i] ? 'gut' : 'schlecht')); b.querySelectorAll('button').forEach(x => x.remove()); melde(max * p / Math.max(1, soll.length), `<ol>${soll.map(x => `<li>${inline(x)}</li>`).join('')}</ol>`); }; }
     else LA.reihe(b, {teile: soll, klasse: 'hoch', cb: (ok, x) => melde(max * (ok ? 1 : x.filter((y, i) => y === soll[i]).length / soll.length), ok ? '' : `<ol>${soll.map(y => `<li>${inline(y)}</li>`).join('')}</ol>`)});
   } else { // offene Aufgabe: angeleitete Selbstkontrolle, keine automatische Bewertung
+    /* Claude-Fassung: Claude prüft die Kriterien, hakt Erfülltes vor und gibt einen nächsten Schritt. Die Person entscheidet selbst. */
+    const kiKnopf = text => {
+      const L = window.LL; if (!L || !L.claude || !L.ki || !L.ki.bewerten || String(text || '').trim().length < 8) return;
+      const m = r.querySelector('.muster'); if (!m) return;
+      m.querySelector('h4').insertAdjacentHTML('afterend', `<button class="k ki-bk">${LA.birne()}<span>Claude bewertet deine Antwort</span></button>`);
+      const kb = m.querySelector('.ki-bk'); const altHinweis = m.querySelector('.ki-bk ~ p.leise');
+      kiLos = async () => {
+        if (!kb.isConnected || kb.disabled) return; kb.disabled = true; kb.querySelector('span').textContent = 'Claude liest deine Antwort …';
+        const v = await L.ki.bewerten(a, text);
+        if (!v) { kb.disabled = false; kb.querySelector('span').textContent = 'Noch einmal versuchen'; return; }
+        const NAME = {erfuellt: 'erfüllt', teilweise: 'teilweise', fehlt: 'fehlt'};
+        const cs = [...r.querySelectorAll('[data-c]')];
+        v.kriterien.forEach((k, i) => { const c = cs[i]; if (!c || c.disabled) return; c.checked = k.urteil === 'erfuellt'; const z = c.closest('.hk-z');
+          z.classList.add('ki-' + k.urteil); z.insertAdjacentHTML('afterend', `<div class="ki-krit ki-${k.urteil}"><b>${NAME[k.urteil]}</b>${k.beleg ? ` <q>${esc(k.beleg)}</q>` : ''}${k.hinweis ? `<span>${inline(k.hinweis)}</span>` : ''}</div>`); });
+        if (altHinweis) altHinweis.remove();
+        kb.outerHTML = `<div class="ki-bew"><p class="leise klein">Claude hat vorab angehakt, was erfüllt ist. Prüf es und ändere, was nicht stimmt.</p>${v.staerke ? `<p><b>Gut:</b> ${inline(v.staerke)}</p>` : ''}${v.fachsprache ? `<p><b>Fachlich:</b> ${inline(v.fachsprache)}</p>` : ''}${v.schritt ? `<p><b>Nächster Schritt:</b> ${inline(v.schritt)}</p>` : ''}</div>`;
+      };
+      kb.onclick = kiLos;
+    };
     b.innerHTML = '<textarea rows="6" aria-label="Deine Antwort" placeholder="Schreibe deine Antwort hier oder in dein Heft."></textarea>'; const t = b.querySelector('textarea');
     aus = () => { antwort = t.value; t.readOnly = true; const k = arr(a.kriterien).filter(Boolean); r.innerHTML = `<div class="muster"><h4>Vergleiche selbst</h4><p class="leise">Offene Antworten kann die App nicht bewerten. Hake ehrlich ab, was in deiner Antwort vorkommt.</p>${k.length ? k.map((x, i) => `<label class="hk-z"><input type="checkbox" data-c="${i}"><span>${inline(x)}</span></label>`).join('') : '<label class="hk-z"><input type="checkbox" data-c="0"><span>Meine Antwort enthält die wichtigsten Punkte der Musterlösung.</span></label>'}<details ${st ? '' : 'open'}><summary>Musterlösung</summary>${md(a.loesung)}</details><button class="k pri" data-sk>Auswertung übernehmen</button></div>`;
+      kiKnopf(antwort);
       r.querySelector('[data-sk]').onclick = e => { const c = [...r.querySelectorAll('[data-c]')]; const p = max * c.filter(x => x.checked).length / c.length; c.forEach(x => x.disabled = true); e.target.remove(); if (fertig) return; fertig = true; if (hk) hk.remove(); if (cb) cb({punkte: Math.round(p * 2) / 2, max, ok: p >= max * .99 ? 'ja' : p >= max * .4 ? 'fast' : 'nein', selbst: true}); zeigWeiter(); }; };
     knopf('Mit der Musterlösung vergleichen');
   }
-  return {auswerten: () => aus(), max, frei: !['mc', 'luecke', 'zuordnen', 'sortieren'].includes(a.typ)};
+  return {auswerten: () => aus(), max, frei: !['mc', 'luecke', 'zuordnen', 'sortieren'].includes(a.typ), kiBewerten: () => typeof kiLos === 'function' ? kiLos() : null};
 };
 /* Ring für den Fortschritt */
 LA.ring = (p, t = '') => `<div class="ring" style="--p:${Math.round(p * 100)}" role="img" aria-label="${Math.round(p * 100)} Prozent"><b>${Math.round(p * 100)}<small>%</small></b>${t ? `<span>${esc(t)}</span>` : ''}</div>`;

@@ -137,22 +137,62 @@
 
   /* Rückmeldung zu einer freien Antwort: keine Note */
   LL.ki.rueckmeldung = (a, antwort) => LL.ki.senden(`Du gibst einer lernenden Person eine kurze, freundliche Rückmeldung zu ihrer Antwort. ${LL.schule() ? 'Sie geht zur Schule. Schreib einfach.' : 'Sie studiert.'}
-Regeln: Keine Note, keine Punktzahl. Nenne zuerst, was gut ist, dann was fehlt oder falsch ist, und einen Tipp. Höchstens 6 Sätze. Stütze dich nur auf die Musterlösung und die Stichpunkte unten. Wenn die Antwort etwas behauptet, das dort nicht steht, sag, dass du es damit nicht prüfen kannst.
+Regeln: Keine Note, keine Punktzahl. Geh die Stichpunkte einzeln durch und sag knapp, welche erfüllt, teilweise erfüllt oder noch offen sind (andere richtige Formulierungen zählen). Nenne zuerst, was gut ist, dann was fehlt oder fachlich falsch ist, und einen konkreten nächsten Schritt als Denkanstoß, ohne die Lösung zu verraten. Höchstens 7 Sätze. Stütze dich nur auf die Musterlösung und die Stichpunkte unten. Wenn die Antwort etwas behauptet, das dort nicht steht, sag, dass du es damit nicht prüfen kannst.
 
 FRAGE: ${a.frage}
 STICHPUNKTE: ${(a.stichpunkte || []).join(' | ') || '(keine)'}
 MUSTERLÖSUNG: ${a.loesung || '(keine)'}
 ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
 
+  /* Kriterienbezogene Bewertung einer offenen Antwort (nur Claude-Fassung, ohne Wartefenster).
+     Gibt {kriterien:[{urteil:'erfuellt'|'teilweise'|'fehlt', beleg, hinweis}], staerke, schritt, fachsprache} oder null. */
+  LL.ki.bewerten = async (a, antwort) => {
+    if (!LL.claude) { LL.ki.wegZuClaude(); return null; }
+    const s = await claudeKiHolen();
+    if (!s || typeof s.json !== 'function') { LL.dialog({titel: 'Claude antwortet gerade nicht', text: 'Lade die Seite neu und prüf, ob du bei Claude angemeldet bist.'}); return null; }
+    if (!await claudeZustimmung()) return null;
+    const krit = (a.kriterien || []).filter(Boolean); const liste = krit.length ? krit : ['Die Antwort enthält die wichtigsten Punkte der Musterlösung.'];
+    const prompt = `Du bist eine erfahrene, faire Lehrkraft und bewertest die Antwort einer lernenden Person kriterienbezogen. ${LL.schule() ? `Sie geht zur Schule${LL.d.profil.klasse ? ', Klasse ' + LL.d.profil.klasse : ''}. Schreib einfach, freundlich, du-Ansprache.` : 'Sie studiert. Schreib präzise und freundlich, du-Ansprache.'}
+REGELN:
+- Prüfe JEDES Kriterium des Erwartungshorizonts einzeln: "erfuellt" (inhaltlich richtig und vollständig genannt, Wortlaut egal), "teilweise" (angedeutet, unvollständig oder ungenau) oder "fehlt" (nicht genannt oder fachlich falsch).
+- "beleg": die Stelle aus der Antwort (wörtlich, höchstens 12 Wörter) oder leer, wenn nichts dazu steht.
+- "hinweis": höchstens ein Satz, was genau fehlt oder ungenau ist. Verrate nicht die ganze Lösung, sondern gib einen Denkanstoß.
+- Sei nicht strenger als der Erwartungshorizont. Andere richtige Formulierungen zählen. Rechtschreibung zählt nicht, außer bei Fachbegriffen.
+- Fachlich falsche Aussagen in der Antwort benennst du in "fachsprache" (sonst Hinweise zur Fachsprache, oder leer).
+- "staerke": ein Satz, was gelungen ist (ehrlich, konkret). "schritt": ein konkreter nächster Schritt zum Üben.
+- Keine Note, keine Punktzahl. Wenn die Antwort leer oder themenfremd ist: alle Kriterien "fehlt".
+- Antworte nur mit JSON.
+
+Format: {"kriterien":[{"nr":0,"urteil":"erfuellt","beleg":"","hinweis":""}],"staerke":"","schritt":"","fachsprache":""}
+
+AUFGABE: ${a.frage || ''}
+ERWARTUNGSHORIZONT:
+${liste.map((k, i) => `${i}: ${k}`).join('\n')}
+MUSTERLÖSUNG: ${a.loesung || '(keine)'}
+ANTWORT DER PERSON:
+${String(antwort).slice(0, 6000)}`;
+    try {
+      const v = await s.json(prompt + LL.sprachRegel(), {modelTier: 'default', cache: false});
+      const kurz = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+      const k = liste.map((_, i) => { const x = (Array.isArray(v && v.kriterien) ? v.kriterien : []).find(y => y && Number(y.nr) === i) || (v && v.kriterien && v.kriterien[i]); const u = x && ['erfuellt', 'teilweise', 'fehlt'].includes(x.urteil) ? x.urteil : null; return u ? {urteil: u, beleg: kurz(x.beleg, 160), hinweis: kurz(x.hinweis, 300)} : null; });
+      if (k.some(x => !x)) throw Object.assign(new Error('unvollständig'), {code: 'invalid_json'});
+      return {kriterien: k, staerke: kurz(v.staerke, 300), schritt: kurz(v.schritt, 300), fachsprache: kurz(v.fachsprache, 300), ohneKriterien: !krit.length};
+    } catch (e) {
+      const c = e && e.code;
+      LL.meldung(c === 'rate_limited' ? 'Dein Claude-Kontingent ist gerade ausgeschöpft.' : c === 'not_granted' ? 'Claude darf gerade nicht antworten. Erlaube es, wenn Claude fragt.' : 'Claude konnte die Antwort nicht bewerten. Versuch es noch einmal.', 'warn');
+      return null;
+    }
+  };
+
   /* ---------- KI-Seite ---------- */
   const kannListe = () => `<section class="karte"><h2>Was die KI für dich macht</h2>
             <ul class="ki-kann">
-              <li>${LL.icon('material')}<span><b>KI-Werkstatt</b>: Aus Fotos, PDFs und Folien werden Themen mit Erklärungen und geprüfte Aufgaben.</span></li>
+              <li>${LL.icon('material')}<span><b>KI-Werkstatt</b>: Claude analysiert dein Material wie eine Lehrkraft (Lernziele, Denkfehler, Lücken) und macht daraus Themen mit Erklärungen und geprüfte Aufgaben.</span></li>
               <li>${LL.icon('film')}<span><b>Lernvideos</b>: kurze Erklärvideos zu jedem Thema, mit Sprecher und Mini-Quiz.</span></li>
               <li>${LL.icon('karte')}<span><b>Vokabeln aus Material</b>: wichtige Wörter mit Bedeutung und Beispielsatz als Set.</span></li>
               <li>${LL.icon('pruefung')}<span><b>${LL.t('Übungsarbeiten', 'Übungsklausuren')}</b> schreiben und ein zweites Mal prüfen lassen.</span></li>
               <li>${LL.icon('lupe')}<span><b>Fragen an dein Material</b>: Die Antwort kommt nur aus deinen Dateien.</span></li>
-              <li>${LL.icon('stift')}<span><b>Rückmeldung</b> zu deinen eigenen Antworten, ohne Note.</span></li>
+              <li>${LL.icon('stift')}<span><b>Bewertung</b> deiner offenen Antworten Punkt für Punkt nach dem Erwartungshorizont, mit nächstem Schritt, ohne Note.</span></li>
             </ul></section>`;
   const chatSchalter = () => `<section class="karte"><h2>${LL.icon('gluehbirne')} KI-Helfer im Chat</h2><p class="leise">In VocabLab, ExamLab und Material gibt es unten rechts den Knopf <b>KI-Helfer</b>: Material rein, fragen, Karten übernehmen.${LL.claude ? '' : ' Außerhalb von Claude geht er über Kopieren und Einfügen.'}</p>
             <label class="schalter"><input type="checkbox" data-kichat ${LL.d.profil.kiChat !== false ? 'checked' : ''}><span>Knopf „KI-Helfer“ zeigen</span></label></section>`;

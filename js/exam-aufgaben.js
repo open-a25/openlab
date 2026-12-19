@@ -71,7 +71,7 @@
       if (a.typ === 'karte') ['vorne', 'hinten'].forEach(s => { a[s].text = $(`[data-seite="${s}"] [data-text]`, el).value.trim(); });
       if (v('[data-frage]') !== undefined) a.frage = v('[data-frage]').trim();
       if (a.typ === 'offen') a.stichpunkte = zeilen(v('[data-stich]'));
-      if (a.typ === 'mc') a.optionen = a.optionen.map((o, i) => ({t: v(`[data-o="${i}"]`).trim(), richtig: $(`[data-o-ok="${i}"]`, el).checked}));
+      if (a.typ === 'mc') a.optionen = a.optionen.map((o, i) => { const t = v(`[data-o="${i}"]`).trim(), richtig = $(`[data-o-ok="${i}"]`, el).checked; /* Claudes Erklärung „warum falsch“ bleibt nur, solange die Antwort gleich und falsch bleibt */ return Object.assign({t, richtig}, o.warum && o.t === t && !richtig ? {warum: o.warum} : {}); });
       if (a.typ === 'reihenfolge') a.schritte = zeilen(v('[data-schritte]'));
       if (a.typ === 'sortieren') a.gruppen = a.gruppen.map((g, i) => ({name: v(`[data-g-name="${i}"]`).trim(), begriffe: zeilen(v(`[data-g-begriffe="${i}"]`))}));
       if (a.typ === 'fehler') { a.aussage = v('[data-aussage]').trim(); if (!a.stimmt) a.korrektur = v('[data-korrektur]').trim(); }

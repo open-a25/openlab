@@ -465,3 +465,15 @@
 @keyframes la-wackel{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 @media(prefers-reduced-motion:reduce){.la .k.wackel{animation:none}}
 :host([data-au]) .la .kopf{border-bottom:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 96%,transparent),color-mix(in srgb,var(--bg) 88%,transparent) 70%,color-mix(in srgb,var(--bg) 0%,transparent));padding-bottom:16px;margin-bottom:-8px}
+.la .ki-bk{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.la .ki-bk .birne,.la .ki-bk svg{width:22px;height:22px;flex:none}
+.la .ki-krit{margin:-2px 0 10px 34px;font-size:15px;line-height:1.4;display:flex;flex-wrap:wrap;gap:2px 8px}
+.la .ki-krit b{font-weight:800}
+.la .ki-krit.ki-erfuellt b{color:var(--gut)}
+.la .ki-krit.ki-teilweise b{color:var(--halb)}
+.la .ki-krit.ki-fehlt b{color:var(--schl)}
+.la .ki-krit q{font-style:italic;opacity:.8}
+.la .ki-krit span{flex-basis:100%}
+.la .ki-bew{border-radius:14px;padding:10px 14px;margin:8px 0 12px;background:color-mix(in srgb,var(--ft,#7c5cff) 10%,transparent)}
+.la .ki-bew p{margin:4px 0}
+:host([data-au]) .la .pk{background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);margin:0 -16px;padding:10px 16px}
