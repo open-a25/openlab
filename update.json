@@ -1,8 +1,8 @@
 {
 "dateien": {
 "css/app.css": "94f62e8c4026b66e775902ebea204de09e54efbeea28f2b25b58d00b5dc5f14e",
-"css/aurora.css": "0623ea4c6689b5683514df8aa99997fa206d6149ec2cf8390f1a5d70e4cbc83f",
-"css/lernwelt.css": "3b7fced8fef457d709633077b497a0be2eada574f172d0b1e1766479c7220c18",
+"css/aurora.css": "51f6a42092723b502bb3c2929ec0e1f698c15d6ee6b279af68ad8ddb61bad93d",
+"css/lernwelt.css": "ca3a590dd74a9187f3c4ade5c0bfce3dcd0197d6e593d0146308aba547f8c424",
 "icons/icon-180.png": "0c959d519c3bca45613d5906a60a288cd7a270afb1587fe5c0f606cfec5fa043",
 "icons/icon-192.png": "e9d957f4f2ac247c2370875cc47cd68a3f9774f5936c736d1637bcdb2ff8b8e1",
 "icons/icon-512.png": "5063f23a9cf1c4038e1861ef078b60f57fa7ab34b62e4ac874705a6ac95e82c8",
@@ -11,7 +11,7 @@
 "js/anki.js": "b58b0db1c63387ced528af613cfa7e37c15eae2d2123f45a1c9d3dd0fdbfefc3",
 "js/anleitungen.js": "8e9aa0602b4edfe0c38f45d7225c8214c8cb5ee8b8fc69209f6c7a3a6e1dd0d9",
 "js/app.js": "d9e11f6f98085238b224b9ae8957b178c235f37280578dd67acd6abbc8727cfb",
-"js/aurora.js": "a8c6e3aa67a723bc45ad1672f24184d1ae8d5a567bf172907e42de973bb406d0",
+"js/aurora.js": "7f9da8526ee90c5f341baeace39bfdcfa815e3bae2cee7e66314d2c97e6e4e6c",
 "js/darstellung.js": "1a062117464e6ce44375d96b0e1b93c8147c9be6643a18421aa1ba612c3c98ee",
 "js/einstellungen.js": "d3d3e45e3b6e47003de4839189d7fe1d3717aa279b1fc83d3737f4722d78e52c",
 "js/exam-aufgaben.js": "d20a65ae498bb45dc275eab8316f36f0499b9fb34c739f51245963b734779f0b",
@@ -20,7 +20,7 @@
 "js/extras.js": "5976e16d3ed7c8ab02c2f9d80b05a79c158cb7e40325e803d32e2d3f9b5cd7c2",
 "js/hilfe.js": "0769d1ed6c63d7367a1fe4d4dadec1ae86b668644a1202b2a22aeb3183aacc48",
 "js/installieren.js": "06f4e38fc332f5650015e74f2594ae6b3f54d950053f3bbaa1b4d2e3b84ca6cc",
-"js/kern.js": "b4fd14e69006d56360afef9240b3845d936670afb2700d94b4d00777e93ee6a8",
+"js/kern.js": "a3c0d48bce86534338a6565990e606d85dbac58a386c7f3768b6eb7e224788b1",
 "js/ki-werkstatt.js": "d15ca3b12d194d2c02fdfce894fc664ed02f0175e4b1bb0b34bb86643f7b4b4e",
 "js/ki.js": "eb81f261ad61bc8c9b3e3348904d36341b190e028908db94b46977b231efab0f",
 "js/kichat.js": "66c28c177d20beb4f97ed2d9d2e8ba7d32ed40a624bee0c83332e341e74ce81f",
@@ -31,15 +31,15 @@
 "js/lesen.js": "0e16728026c77d5c390fa68e7a6583824fd7376a13f6cdcc52eced30df6ded51",
 "js/lw-bild.js": "2579bd4db9f7cda16b64d85d0a0f3bf10ff5f9114b1f0a51a4a043430f9832b8",
 "js/lw-exam.js": "62aa08e79f8db741e9d3bfbea6b862c49f5fd8f6a771ba5339f3ab9c279f7586",
-"js/lw-kern.js": "e29801a640d0d3c27976dcee9f9f8dc5157fd48281a4016a199d23c117217bbd",
+"js/lw-kern.js": "6e45a9ececb75b45cc16ba9837fd7292b8ce89b75e054724121d066a06924f71",
 "js/lw-video.js": "0c8a5f9fb89be140b2fc501bdc32d70c6b71d0f0149cd4aff0a08d424fd91d03",
-"js/lw-vocab.js": "30499a0921b320702e792771dc06189697369cecaeca8ce90752152bd1b9ec40",
+"js/lw-vocab.js": "f1fdd6462766f4383b36d0b1b766dda439e19e252f0f5b7cae1055230e995705",
 "js/material.js": "b0539e97bc9a7d504391c549a857d5f26322d714ca8d5273a54e7266ce1d3bcd",
 "js/sicherung.js": "3b38430b17030cc1131b1133adb357308261c754e23e09f7c106a6fcc675f2a4",
 "js/speicher.js": "52857fce0e3ce755a2886c123f6c8d01210e107e875e553e331b7634eebad4ba",
 "js/spiele.js": "2d5edf9c8a536f8efcecdd20e827e2a21c87828fe3ecf538cecdfee5e7077334",
-"js/sprache-en.js": "32a67bfae88d890daa2617ce7d9b676b4389b43ca74bf8afef2576cc26e288cf",
-"js/sprache-fr.js": "ef335e9a1c4c326bc10147648ef8464ccb1c05ec3fd9252b6c63efb0c477157d",
+"js/sprache-en.js": "d16f6d21acd5e1a40420a9f86f7f4f72d91f4dc6d9f781804730ddaa7c97ef8d",
+"js/sprache-fr.js": "3521576bc961867d5a99f08c8a4dcc25e7d5910aad89520b337826e05fe7149f",
 "js/sprache.js": "d38f468f9f328cead2d095925fe044115e4b4cbc1e4ade50f038f284ae8b2bbd",
 "js/start.js": "030876ef2c785f8d1a6f68d8d8467396ab736e5c54ae7821a27c64cccb7274e9",
 "js/startseite.js": "d7e1be7a40703a6c997b26c6c51268215bf913666302af5c85f66e91448cfb6e",
@@ -275,5 +275,5 @@
 "vendor/tesseract/worker.min.js": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"
 },
 "nativ": 2,
-"version": "2.8.0"
+"version": "2.9.0"
 }

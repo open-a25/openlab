@@ -96,7 +96,7 @@ LA.mount = (host, paket, o = {}) => {
 
 /* ---------- Fragerunde: zeigt Fragen nacheinander, gibt Rückmeldung, wiederholt Fehler ---------- */
 /* frage: {zeichne(el, fertig)}; fertig({ok: 'ja'|'fast'|'nein', html, info}) */
-LA.runde = (ctx, {titel, fragen, zurueck, sek = 0, wiederholen = true, schnell = false, ende, leiste, naechste}) => {
+LA.runde = (ctx, {titel, fragen, zurueck, sek = 0, wiederholen = true, schnell = false, ende, leiste, naechste, stopp}) => {
   const offen = fragen.slice(); const erg = []; let serie = 0; let n = 0, ges = offen.length, aus = false; const t0 = Date.now();
   const main = ctx.schirm(`<div class="lauf"><i></i></div><div class="lauf-t"><span id="r-n"></span><span id="r-u"></span></div>${leiste ? '<div id="r-l"></div>' : ''}<div id="r-f"></div><div id="r-r" aria-live="polite"></div>`, {titel, zurueck});
   ctx.lernzeit();
@@ -104,6 +104,7 @@ LA.runde = (ctx, {titel, fragen, zurueck, sek = 0, wiederholen = true, schnell =
   if (sek) { const iv = setInterval(() => { const r = sek - (Date.now() - t0) / 1000; const u = ctx.q('#r-u'); if (u) u.textContent = mmss(r); if (r <= 0) { clearInterval(iv); schluss(); } }, 250); ctx.spaeter(() => clearInterval(iv)); }
   const zeige = () => {
     if (aus || !main.isConnected) return; // Spiel wurde inzwischen verlassen
+    if (stopp && stopp(erg)) { schluss(); return; } // z. B. Boss Battle: keine Herzen mehr
     if (!offen.length && naechste) { const m = naechste(erg); if (m && m.length) { offen.push(...m); ges += m.length; } }
     if (!offen.length) { schluss(); return; }
     const f = offen.shift(); n++;
@@ -115,7 +116,7 @@ LA.runde = (ctx, {titel, fragen, zurueck, sek = 0, wiederholen = true, schnell =
     f.zeichne(el, r => {
       if (fertig || aus) return; fertig = true; erg.push(Object.assign({frage: f}, r)); serie = r.ok === 'ja' ? serie + 1 : 0;
       if (wiederholen && r.ok === 'nein' && !f.nochmal) { f.nochmal = true; offen.splice(Math.min(3, offen.length), 0, f); ges++; }
-      if (leiste) ctx.q('#r-l').innerHTML = leiste(erg);
+      if (leiste) ctx.q('#r-l').innerHTML = leiste(erg, r);
       if (schnell && r.ok === 'ja') { el.classList.add('gut'); setTimeout(zeige, 260); return; }
       rm.innerHTML = `<div class="rueck ${r.ok}"><i class="rz">${icon(r.ok === 'nein' ? 'nochmal' : 'haken')}</i><div><b>${r.titel ? esc(r.titel) : r.ok === 'ja' ? zufall(['Richtig.', 'Stimmt.', 'Genau.']) : r.ok === 'fast' ? 'Fast richtig.' : 'Noch nicht.'}</b>${serie >= 3 ? `<span class="serie">${serie} in Folge</span>` : ''}${r.html || ''}</div><button class="k pri" id="r-w">Weiter</button></div>`;
       const w = ctx.q('#r-w'); w.onclick = zeige; w.focus({preventScroll: true}); rm.scrollIntoView({block: 'nearest', behavior: 'smooth'});

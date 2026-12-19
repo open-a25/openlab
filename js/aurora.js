@@ -36,7 +36,7 @@
     if (aurora) himmelBauen();
     halter();
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m && aurora) m.content = getComputedStyle(document.body).getPropertyValue('--hg').trim() || '#090b1a';
+    if (m && aurora) m.content = getComputedStyle(document.body).getPropertyValue('--au-statusleiste').trim() || '#090b1a';
   };
   /* Lernwelt-Seiten liegen im Shadow DOM: der Halter bekommt data-au, darauf reagiert css/lernwelt.css */
   const halter = () => document.querySelectorAll('.lw-halter').forEach(h => { h.toggleAttribute('data-au', LL.istAurora()); h.toggleAttribute('data-wenig', !!(LL.d.profil && LL.d.profil.wenigBewegung)); });
