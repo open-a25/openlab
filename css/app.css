@@ -314,6 +314,7 @@ body.schule .kachel.b { background: color-mix(in srgb, var(--akzent) 16%, var(--
 @keyframes einblenden { from { opacity: 0; } }
 .dialog { width: min(100%, 480px); max-height: 90vh; overflow: auto; background: var(--flaeche); border-radius: 22px; padding: 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); animation: rein .2s; }
 .dialog-kn { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.ki-apps { display: grid; gap: 8px; margin: 12px 0 6px; } .ki-apps .kn { justify-content: center; text-decoration: none; }
 .erklaer-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .erklaer-text { text-align: center; font-size: 1.08em; min-height: 3em; }
 .erklaer-fuss { display: flex; align-items: center; gap: 10px; }

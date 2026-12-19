@@ -174,7 +174,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.ed != null) { if (await LL.lc.bearbeiten(el._aus.klausur[+b.dataset.ed]._e)) { LL.merke('auftraege'); zeichne(); } }
       if (b.dataset.edroh) { const x = eintraege().find(y => y.id === b.dataset.edroh); if (await LL.lc.bearbeiten(x)) { LL.merke('auftraege'); zeichne(); } }
-      if (b.hasAttribute('data-pruefprompt')) { const kl = {titel: (a.kopf && a.kopf.titel) || 'Übungsklausur', aufgaben: el._aus.klausur.filter(x => !x.aus)}; LL.kopieren(LL.kl.pruefPrompt(p, kl), 'Prüf-Prompt'); }
+      if (b.hasAttribute('data-pruefprompt')) { const kl = {titel: (a.kopf && a.kopf.titel) || 'Übungsklausur', aufgaben: el._aus.klausur.filter(x => !x.aus)}; LL.kiWeiter(LL.kl.pruefPrompt(p, kl), 'Prüf-Prompt'); }
       if (b.hasAttribute('data-pruefantwort') || b.hasAttribute('data-pruefki')) {
         let text;
         if (b.hasAttribute('data-pruefki')) { const kl = {titel: (a.kopf && a.kopf.titel) || 'Übungsklausur', aufgaben: el._aus.klausur.filter(x => !x.aus)}; text = await LL.ki.senden(LL.kl.pruefPrompt(p, kl), {zweck: 'Prüfdurchgang der Übungsklausur', ausgabe: 8000}); }

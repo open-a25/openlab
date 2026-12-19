@@ -19,6 +19,27 @@
       return false;
     }
   };
+  /* ---------- Prompt kopieren und die eigene KI öffnen: Claude, ChatGPT oder Gemini (oder jede andere) ---------- */
+  LL.KI_APPS = [
+    {id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com/', datei: 'Datei mit + anhängen.', kopie: 'Unter der Antwort auf das Kopieren-Symbol tippen.'},
+    {id: 'gemini', name: 'Gemini', url: 'https://gemini.google.com/app', datei: 'Datei mit + anhängen.', kopie: 'Unter der Antwort auf das Kopieren-Symbol tippen (oder ⋮ → Kopieren).'},
+    {id: 'claude', name: 'Claude', url: 'https://claude.ai/new', datei: 'Datei mit + anhängen.', kopie: 'Unter der Antwort auf „Kopieren“ tippen.'}
+  ];
+  LL.kiWeiter = async (text, was = 'Prompt') => {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
+    const gew = LL.d.profil && LL.d.profil.kiApp;
+    const apps = [...LL.KI_APPS].sort((a, b) => (b.id === gew) - (a.id === gew));
+    const tipp = LL.KI_APPS.find(a => a.id === gew);
+    const w = await LL.dialog({titel: ok ? `${was} kopiert` : `${was} kopieren`, html: `${ok ? '' : `<p class="leise">Automatisch kopieren ging hier nicht. Markiere alles und kopiere es:</p><textarea class="link-feld" readonly rows="6" data-kopie>${esc(text)}</textarea>`}
+      <p>Öffne deine KI und füg dort alles ein. Danach die ganze Antwort kopieren und hier einfügen.</p>
+      <div class="ki-apps">${apps.map(a => `<a class="kn ${a.id === gew ? 'haupt' : ''}" href="${a.url}" target="_blank" rel="noopener" data-wert="${a.id}"><span translate="no">${a.name}</span> ${LL.icon('link')}</a>`).join('')}</div>
+      ${tipp ? `<p class="leise klein"><b translate="no">${tipp.name}:</b> <span>${esc(tipp.datei)}</span> <span>${esc(tipp.kopie)}</span></p>` : '<p class="leise klein">Hast du Dateien? Häng sie in der KI mit + an. Jede andere KI-App geht auch.</p>'}`,
+      knoepfe: [{text: 'Andere KI-App', wert: 'andere'}]});
+    if (w && w !== 'andere' && LL.d.profil && w !== gew) { LL.d.profil.kiApp = w; LL.merke('profil'); }
+    if (w === 'andere' && LL.d.profil && gew) { LL.d.profil.kiApp = ''; LL.merke('profil'); }
+    return ok;
+  };
   const laenge = n => n > 60000 ? `<p class="warn-box klein">${LL.icon('auge')} Sehr lang (${Math.round(n / 1000)} 000 Zeichen). Kostenlose KI-Versionen nehmen oft nicht so viel auf. Wähle kleinere Pakete.</p>` : `<p class="leise klein">Länge: etwa ${n < 1000 ? n : Math.round(n / 1000) + ' 000'} Zeichen.</p>`;
 
   /* ---------- Einfügen-Dialog: Text oder Datei ---------- */
@@ -75,7 +96,7 @@
       const liste = auftraege().slice().reverse();
       el.innerHTML = `
         <section class="karte lc-intro">
-          <h2>Mit deiner eigenen KI-App</h2>
+          <h2>Mit deiner eigenen KI-App</h2><p class="leise klein">ChatGPT, Gemini, Claude oder eine andere – du entscheidest.</p>
           <ol class="lc-schritte">
             <li>${LL.icon('einfuegen')}<span><b>Prompt kopieren.</b> ${LL.t('Die App schreibt ihn für dich.', 'Passend zu Ziel, Fach und Material.')}</span></li>
             <li>${LL.icon('datei')}<span><b>In deine KI geben,</b> ${LL.t('mit deinen Dateien.', 'zusammen mit den Dateien.')}</span></li>
@@ -191,8 +212,8 @@
       el.addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
         const teil = id => a.teile.find(t => t.id === id);
-        if (b.dataset.prompt) { const t = teil(b.dataset.prompt); const pr = LL.lc.promptFuer(a, t); await LL.kopieren(pr, 'Prompt'); if (pr.length > 60000) LL.meldung('Der Prompt ist sehr lang. Kostenlose KIs schneiden ihn eventuell ab.', 'warn'); }
-        if (b.dataset.weiterprompt) { const t = teil(b.dataset.weiterprompt); LL.kopieren(LL.lc.fortsetzen(t.letzter, t.verworfen), 'Weiter-Prompt'); }
+        if (b.dataset.prompt) { const t = teil(b.dataset.prompt); const pr = LL.lc.promptFuer(a, t); if (pr.length > 60000) LL.meldung('Der Prompt ist sehr lang. Kostenlose KIs schneiden ihn eventuell ab.', 'warn'); await LL.kiWeiter(pr, 'Prompt'); }
+        if (b.dataset.weiterprompt) { const t = teil(b.dataset.weiterprompt); LL.kiWeiter(LL.lc.fortsetzen(t.letzter, t.verworfen), 'Weiter-Prompt'); }
         if (b.dataset.einfuegen) { const t = teil(b.dataset.einfuegen); const text = await einfuegenDialog(); if (!text) return; const r = uebernehmen(a, t, text); zeichne(); const m = ergebnisText(r); LL.dialog({titel: m.titel, text: m.text}); }
         if (b.dataset.fertig) { teil(b.dataset.fertig).status = 'fertig'; teil(b.dataset.fertig).weiter = false; LL.merke('auftraege'); zeichne(); }
         if (b.dataset.ki) { const t = teil(b.dataset.ki); const text = await LL.ki.lerncode(a, t); if (!text) return; const r = uebernehmen(a, t, text); zeichne(); const m = ergebnisText(r); LL.dialog({titel: m.titel, text: m.text}); }

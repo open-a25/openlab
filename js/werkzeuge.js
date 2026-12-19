@@ -32,7 +32,7 @@
       ['ziel', LL.t('Wähle, was entstehen soll: Lernstoff für eine Arbeit oder Vokabeln.', 'Ziel wählen: Lernstoff, Vokabeln, Übungsklausur oder Altklausur.')],
       ['stapel', LL.t('Viele Dateien? Dann gehst du sie eine nach der anderen durch.', 'Bei vielen Dateien: ein Durchgang je Datei. Die App führt alles zusammen.')]]}),
     auftrag: () => ({titel: 'Auftrag', schritte: [
-      ['kopieren', 'Prompt kopieren und mit der genannten Datei in die KI geben.'],
+      ['kopieren', 'Prompt kopieren, ChatGPT, Gemini oder Claude öffnen und die genannte Datei anhängen.'],
       ['lerncode', LL.t('Die Antwort hier einfügen. Bricht sie ab, rettet die App alles Fertige und gibt dir einen Weiter-Prompt.', 'Antwort einfügen. Bei Abbruch: Vollständiges bleibt, Weiter-Prompt kopieren.')],
       ['stapel', 'Wenn alle Teile fertig sind: zusammenführen, Doppeltes fällt weg.']]}),
     lcVorschau: () => ({titel: 'Vorschau', schritte: [

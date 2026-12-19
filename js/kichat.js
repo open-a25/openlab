@@ -179,7 +179,7 @@ ${frage}`;
     const senden = async text => {
       text = text.trim(); if (!text || g.denkt) return;
       const pr = prompt(g, text);
-      if (!mitKi) { await LL.kopieren(pr, 'Frage'); g.offeneFrage = text; if (pr.length > 60000) LL.meldung('Die Frage ist mit dem Material sehr lang. Kostenlose KI-Apps schneiden sie vielleicht ab.', 'warn'); return; }
+      if (!mitKi) { await LL.kiWeiter(pr, 'Frage'); g.offeneFrage = text; if (pr.length > 60000) LL.meldung('Die Frage ist mit dem Material sehr lang. Kostenlose KI-Apps schneiden sie vielleicht ab.', 'warn'); return; }
       g.nachrichten.push({wer: 'ich', text}); g.denkt = true; feld.value = ''; groesse(); zeichnen();
       const antwort = await LL.ki.senden(pr, {zweck: 'KI-Helfer', ausgabe: 3000, leise: true});
       g.denkt = false;
