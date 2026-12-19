@@ -1,13 +1,13 @@
 {
 "dateien": {
-"css/app.css": "94f62e8c4026b66e775902ebea204de09e54efbeea28f2b25b58d00b5dc5f14e",
+"css/app.css": "ad5f440bee5fce7df1e0e45058abe5db1e24c7108c8b5e239546ad548b944e7c",
 "css/aurora.css": "603e07c4e27a86d2bc951465d7b4f7c6e9fe583363b6354fa1b03d0cdd1c6f7e",
-"css/lernwelt.css": "29839c26ae4df2a5c93ecc1d5c9fb89fbd089d1fc8624f3005ab7635a8fdc00c",
+"css/lernwelt.css": "a2905ef61d57b8c6ec204b60636284cc1845ba44a294f056b74dfb93dd109f9c",
 "icons/icon-180.png": "0c959d519c3bca45613d5906a60a288cd7a270afb1587fe5c0f606cfec5fa043",
 "icons/icon-192.png": "e9d957f4f2ac247c2370875cc47cd68a3f9774f5936c736d1637bcdb2ff8b8e1",
 "icons/icon-512.png": "5063f23a9cf1c4038e1861ef078b60f57fa7ab34b62e4ac874705a6ac95e82c8",
 "icons/icon.svg": "bfeb2e00d0a1cece1f0f5dfc54434c8f862afc4a3a0d6e15d2e29e2eb0f76285",
-"index.html": "24d6b4ada6d10329207189f7953b7495e1c45e3651cba0c40caaa5bd12c036d0",
+"index.html": "c5eacda0eba59fa7e8bd4c6f432fc1f268dddff3ce77cbf681306798fc85f70c",
 "js/anki.js": "b58b0db1c63387ced528af613cfa7e37c15eae2d2123f45a1c9d3dd0fdbfefc3",
 "js/anleitungen.js": "8e9aa0602b4edfe0c38f45d7225c8214c8cb5ee8b8fc69209f6c7a3a6e1dd0d9",
 "js/app.js": "d9e11f6f98085238b224b9ae8957b178c235f37280578dd67acd6abbc8727cfb",
@@ -20,7 +20,7 @@
 "js/extras.js": "5976e16d3ed7c8ab02c2f9d80b05a79c158cb7e40325e803d32e2d3f9b5cd7c2",
 "js/hilfe.js": "0769d1ed6c63d7367a1fe4d4dadec1ae86b668644a1202b2a22aeb3183aacc48",
 "js/installieren.js": "06f4e38fc332f5650015e74f2594ae6b3f54d950053f3bbaa1b4d2e3b84ca6cc",
-"js/kern.js": "c337d2662ebf5da7d9c233992411d76ca336ab54ebabbb39a4e4b731ffb8d1af",
+"js/kern.js": "72e3b83fd7ee0f32d27d01cf83b10dd42b9318c8061afa649a508c3420875a0f",
 "js/ki-werkstatt.js": "d15ca3b12d194d2c02fdfce894fc664ed02f0175e4b1bb0b34bb86643f7b4b4e",
 "js/ki.js": "eb81f261ad61bc8c9b3e3348904d36341b190e028908db94b46977b231efab0f",
 "js/kichat.js": "66c28c177d20beb4f97ed2d9d2e8ba7d32ed40a624bee0c83332e341e74ce81f",
@@ -275,5 +275,5 @@
 "vendor/tesseract/worker.min.js": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"
 },
 "nativ": 2,
-"version": "2.9.1"
+"version": "2.9.2"
 }
