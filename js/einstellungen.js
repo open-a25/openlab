@@ -115,8 +115,8 @@
         <section class="karte">
           <h2>OpenLab ${LL.VERSION}</h2>
           <p>Kostenlose Lern-App für Schule und Studium: VocabLab für Sprachen, ExamLab für alle anderen Fächer. Ohne Konto, ohne Werbung, ohne Tracking.</p>
-          <div data-update-box>${LL.update && LL.update.bereit() ? `<p class="ki-ok">${LL.icon('stern')} Eine neue Fassung ist da.</p><button class="kn haupt" data-update-jetzt>${LL.icon('laden')} Jetzt aktualisieren</button>` : `<button class="kn" data-update-suchen>${LL.icon('wiederholen')} Nach Update suchen</button>`}</div>
-          <p class="leise klein">Deine Daten bleiben beim Aktualisieren erhalten.</p>
+          ${LL.claude ? '<p class="leise klein">In Claude öffnest du immer die neueste Fassung.</p>' : `<p class="leise klein">Updates kommen von selbst: OpenLab lädt sie im Hintergrund und übernimmt sie, wenn du gerade nicht übst. Deine Daten bleiben erhalten.</p>
+          <div data-update-box>${LL.update && LL.update.bereit() ? `<p class="ki-ok">${LL.icon('stern')} Eine neue Fassung ist bereit.</p><button class="kn haupt" data-update-jetzt>${LL.icon('laden')} Jetzt aktualisieren</button>` : `<button class="kn" data-update-suchen>${LL.icon('wiederholen')} Jetzt nachsehen</button>`}</div>`}
         </section>
         <section class="karte">
           <h2>Offen und frei</h2>
@@ -142,8 +142,8 @@
       if (b.hasAttribute('data-update-suchen')) {
         const box = el.querySelector('[data-update-box]'); b.disabled = true; b.innerHTML = `${LL.icon('wiederholen')} Suche …`;
         const r = LL.update ? await LL.update.suchen() : 'kein';
-        box.innerHTML = r === 'neu' ? `<p class="ki-ok">${LL.icon('stern')} Eine neue Fassung ist da.</p><button class="kn haupt" data-update-jetzt>${LL.icon('laden')} Jetzt aktualisieren</button>`
-          : `<p>${LL.icon('haken')} ${r === 'aktuell' ? 'Du hast die neueste Fassung.' : r === 'offline' ? 'Gerade keine Verbindung. Versuch es später noch einmal.' : 'Updates kommen automatisch, sobald die App online geöffnet wird.'}</p><button class="kn" data-update-suchen>${LL.icon('wiederholen')} Nochmal suchen</button>`;
+        box.innerHTML = r === 'neu' ? `<p class="ki-ok">${LL.icon('stern')} Eine neue Fassung ist bereit.</p><button class="kn haupt" data-update-jetzt>${LL.icon('laden')} Jetzt aktualisieren</button>`
+          : `<p>${LL.icon('haken')} ${r === 'aktuell' ? 'Du hast die neueste Fassung.' : r === 'offline' ? 'Gerade keine Verbindung. Versuch es später noch einmal.' : 'Updates kommen von selbst, sobald die App online geöffnet wird.'}</p><button class="kn" data-update-suchen>${LL.icon('wiederholen')} Nochmal nachsehen</button>`;
       }
       if (b.hasAttribute('data-update-jetzt')) { b.disabled = true; LL.update.installieren(); }
       if (b.hasAttribute('data-alles-weg')) {

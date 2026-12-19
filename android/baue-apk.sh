@@ -5,7 +5,8 @@ W=~/android-werkzeuge; P=$(cd "$(dirname "$0")" && pwd); B=$W/bau; BT=$W/sdk/bui
 export JAVA_HOME=$W/jdk-21.0.13.1+2/Contents/Home; export PATH=$JAVA_HOME/bin:$PATH
 rm -rf $B; mkdir -p $B/assets/www $B/klassen $B/gen $B/dex
 cd $P/..
-cp -R index.html manifest.webmanifest css js icons vendor $B/assets/www/
+python3 werkzeuge/update-liste.py .
+cp -R index.html manifest.webmanifest update.json css js icons vendor $B/assets/www/
 rm -f $B/assets/www/sw.js
 $BT/aapt2 compile --dir $P/res -o $B/res.zip
 $BT/aapt2 link -I $JAR --manifest $P/AndroidManifest.xml -A $B/assets -o $B/roh.apk --java $B/gen --auto-add-overlay -0 wasm -0 traineddata $B/res.zip
