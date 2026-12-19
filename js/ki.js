@@ -182,6 +182,7 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
           <div class="ki-wege">
             <a class="ki-weg" href="#/vokabeln">${LL.icon('hand')}<b>Ohne KI</b><span>Karten und Fragen legst du selbst an. Alle Lernspiele gehen genauso.</span><em>kostenlos</em></a>
             ${LL.CLAUDE_LINK ? `<a class="ki-weg an" href="${LL.CLAUDE_LINK}" target="_blank" rel="noopener">${LL.icon('link')}<b>In Claude öffnen</b><span>OpenLab läuft dann in deinem eigenen Claude-Konto. Die KI-Knöpfe fragen Claude direkt, ohne Kopieren.</span><em>zählt zu deinem Claude-Plan</em></a>` : ''}
+            ${LL.GEMINI_LINK ? `<a class="ki-weg" href="${LL.GEMINI_LINK}" target="_blank" rel="noopener">${LL.icon('link')}<b>In Gemini öffnen</b><span>Die OpenLab-Werkstatt in deinem Google-Konto: aus Text oder Fotos werden Karten, Quiz und Erklärungen. Mit „Lerncode kopieren“ kommt alles hierher.</span><em>läuft über dein Google-Konto</em></a>` : ''}
             <a class="ki-weg" href="#/lerncode">${LL.icon('einfuegen')}<b>Lerncode</b><span>Prompt kopieren, in deine KI-App einfügen, Antwort zurück in OpenLab.</span><em>kostenlos mit deiner KI-App</em></a>
           </div>
           ${kannListe()}

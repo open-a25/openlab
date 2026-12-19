@@ -255,6 +255,8 @@ window.LL = (() => {
      Gesperrt sind dort Downloads ohne Erlaubnis, Bestätigungsfenster, Service Worker und Anfragen an fremde Server. */
   Object.defineProperty(LL, 'claude', {get: () => !!(window.claude && typeof window.claude.use === 'function')});
   LL.CLAUDE_LINK = 'https://claude.ai/artifact/FzmEwgTJ9WVje3YxFf3mZP';
+  /* OpenLab-Werkstatt als Gemini-Canvas-App: Karten, Quiz und Erklärungen mit Gemini im eigenen Google-Konto, Rückweg über den Lerncode */
+  LL.GEMINI_LINK = 'https://share.gemini.google/81DO5bQNVxfu';
   LL.claudeNutzen = n => LL.claude ? Promise.resolve().then(() => window.claude.use(n)).catch(() => null) : Promise.resolve(null);
   LL.frage = t => LL.claude ? true : confirm(t);
   const claudeSpeichern = async (name, inhalt, typ) => {
@@ -277,7 +279,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.6.0';
+  LL.VERSION = '2.6.1';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };

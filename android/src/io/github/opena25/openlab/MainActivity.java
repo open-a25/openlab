@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.6.0");
+        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.6.1");
         web.addJavascriptInterface(new Bruecke(), "OpenLabAndroid");
         tts = new TextToSpeech(this, st -> {
             if (st != TextToSpeech.SUCCESS) return;
@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
-        public String version() { return "2.6.0"; }
+        public String version() { return "2.6.1"; }
         @JavascriptInterface
         public String stimmen() { return ttsBereit ? ttsSprachen : ""; }
         @JavascriptInterface

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<!-- OpenLab-Werkstatt für Gemini Canvas. Quelle der geteilten App (Link in js/kern.js, LL.GEMINI_LINK).
+     Die Funktion frageGemini() ist hier absichtlich leer: In Gemini Canvas füllt Gemini sie mit seiner eigenen Schnittstelle.
+     Neu anlegen: Diese Datei in Gemini mit dem Werkzeug „Canvas“ einfügen und bitten, nur frageGemini() zu ergänzen. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenLab-Werkstatt</title>
+<style>
+:root { --hg: #f2f5fb; --fl: #fff; --fl2: #f7f9fd; --text: #172033; --leise: #566176; --linie: #d9e0ec; --haupt: #5b4bff; --haupt2: #4636e8; --gelb: #ffd12e; --gut: #157a41; --gut-hg: #e2f5e9; --schlecht: #c0352a; --schlecht-hg: #fde7e4; --r: 18px; }
+@media (prefers-color-scheme: dark) { :root { --hg: #0e131d; --fl: #172030; --fl2: #1c2638; --text: #e8edf6; --leise: #a5afc2; --linie: #2b3750; --haupt: #8f84ff; --haupt2: #a59cff; --gut: #5ccf8b; --gut-hg: #143223; --schlecht: #ff8a7d; --schlecht-hg: #3a1c1a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--hg); color: var(--text); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 18px 16px 60px; }
+header { display: flex; align-items: center; gap: 12px; margin: 6px 0 18px; }
+header svg { width: 48px; height: 48px; border-radius: 14px; flex: none; }
+h1 { font-size: 1.45rem; margin: 0; line-height: 1.2; }
+h2 { font-size: 1.1rem; margin: 0 0 10px; }
+.leise { color: var(--leise); } .klein { font-size: .88rem; }
+.karte { background: var(--fl); border: 1px solid var(--linie); border-radius: var(--r); padding: 16px; margin: 0 0 14px; box-shadow: 0 1px 2px rgba(20,30,60,.06), 0 4px 16px rgba(20,30,60,.06); }
+textarea, select, input[type=text] { width: 100%; font: inherit; color: inherit; background: var(--fl2); border: 1px solid var(--linie); border-radius: 12px; padding: 10px 12px; }
+textarea { min-height: 130px; resize: vertical; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.chip { font: inherit; font-size: .95rem; padding: 7px 13px; border-radius: 999px; border: 1.5px solid var(--linie); background: var(--fl); color: var(--text); cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--haupt); background: color-mix(in srgb, var(--haupt) 14%, var(--fl)); font-weight: 600; }
+.kn { font: inherit; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 12px; border: 1.5px solid var(--linie); background: var(--fl); color: var(--text); cursor: pointer; text-decoration: none; }
+.kn.haupt { background: var(--haupt); border-color: transparent; color: #fff; }
+.kn.haupt:hover { background: var(--haupt2); }
+.kn.gross { width: 100%; padding: 14px; font-size: 1.05rem; }
+.kn:disabled { opacity: .55; cursor: default; }
+.reihe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 0; }
+.fotos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.foto { position: relative; } .foto img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; border: 1px solid var(--linie); }
+.foto button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--text); color: var(--fl); cursor: pointer; line-height: 1; }
+.feld { display: block; margin: 8px 0; } .feld > span { display: block; font-weight: 600; font-size: .92rem; margin-bottom: 4px; }
+.zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+.tab { font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 12px; border: 0; background: transparent; color: var(--leise); cursor: pointer; white-space: nowrap; }
+.tab[aria-selected="true"] { background: color-mix(in srgb, var(--haupt) 14%, var(--fl)); color: var(--text); }
+.flip { min-height: 190px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 22px; border-radius: var(--r); border: 2px solid var(--linie); background: var(--fl2); cursor: pointer; font-size: 1.2rem; user-select: none; }
+.flip.hinten { border-color: var(--haupt); }
+.flip small { font-size: .8rem; color: var(--leise); margin-top: 12px; }
+.balken { height: 8px; background: var(--linie); border-radius: 99px; overflow: hidden; margin: 6px 0 12px; } .balken span { display: block; height: 100%; background: var(--haupt); }
+.antwort { display: block; width: 100%; text-align: left; font: inherit; padding: 12px 14px; margin: 8px 0; border-radius: 12px; border: 1.5px solid var(--linie); background: var(--fl); color: var(--text); cursor: pointer; }
+.antwort.richtig { border-color: var(--gut); background: var(--gut-hg); } .antwort.falsch { border-color: var(--schlecht); background: var(--schlecht-hg); }
+.box { padding: 12px 14px; border-radius: 12px; background: var(--fl2); border: 1px solid var(--linie); margin: 10px 0; }
+.box.gelb { background: color-mix(in srgb, var(--gelb) 22%, var(--fl)); border-color: color-mix(in srgb, var(--gelb) 60%, var(--linie)); }
+.thema { border-left: 4px solid var(--haupt); padding: 4px 0 4px 12px; margin: 12px 0; } .thema ul { margin: 6px 0; padding-left: 20px; }
+.vok { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--linie); } .vok i { grid-column: 1 / -1; color: var(--leise); font-size: .9rem; }
+.chat p { margin: 8px 0; } .chat .ich { text-align: right; } .chat .ich span { display: inline-block; background: color-mix(in srgb, var(--haupt) 14%, var(--fl)); padding: 8px 12px; border-radius: 14px; }
+.lade { display: inline-block; width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: dreh 1s linear infinite; }
+@keyframes dreh { to { transform: rotate(360deg); } }
+.versteckt { display: none !important; }
+pre.code { white-space: pre-wrap; word-break: break-word; font-size: .82rem; max-height: 220px; overflow: auto; }
+@media (max-width: 520px) { .zwei { grid-template-columns: 1fr; } body { font-size: 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#5b4bff"/><path d="M256 90c-69 0-118 50-118 114 0 45 24 70 45 94 13 16 16 32 16 48h114c0-16 3-32 16-48 21-24 45-49 45-94 0-64-49-114-118-114z" fill="#ffd12e"/><circle cx="214" cy="202" r="18" fill="#141b33"/><circle cx="298" cy="202" r="18" fill="#141b33"/><path d="M218 245q38 38 76 0" stroke="#141b33" stroke-width="15" fill="none" stroke-linecap="round"/><rect x="201" y="364" width="110" height="30" rx="15" fill="#e3e8f7"/><rect x="217" y="406" width="78" height="30" rx="15" fill="#e3e8f7"/></svg>
+    <div><h1>OpenLab-Werkstatt</h1><div class="leise klein">Aus deinem Material werden Karteikarten, Quiz und Erklärungen – mit Gemini.</div></div>
+  </header>
+
+  <section class="karte" id="eingabe">
+    <h2>1. Dein Material</h2>
+    <textarea id="text" placeholder="Text aus dem Heft, dem Buch oder der Vorlesung hier einfügen …"></textarea>
+    <div class="reihe"><label class="kn"><input type="file" id="foto" accept="image/*" multiple class="versteckt">📷 Foto dazunehmen</label><span class="leise klein">Bis zu 4 Fotos, z. B. von einem Arbeitsblatt.</span></div>
+    <div class="fotos" id="fotos"></div>
+    <p class="leise klein">Bitte keine Namen oder privaten Daten eingeben.</p>
+
+    <h2 style="margin-top:16px">2. Was soll entstehen?</h2>
+    <div class="chips" id="arten">
+      <button class="chip" data-art="karten" aria-pressed="true">Karteikarten</button>
+      <button class="chip" data-art="quiz" aria-pressed="true">Quiz</button>
+      <button class="chip" data-art="erklaerung" aria-pressed="true">Erklärung</button>
+      <button class="chip" data-art="vokabeln" aria-pressed="false">Vokabeln</button>
+    </div>
+    <div class="zwei">
+      <label class="feld"><span>Für</span><select id="stufe">
+        <option value="5">Klasse 5</option><option value="6">Klasse 6</option><option value="7" selected>Klasse 7</option><option value="8">Klasse 8</option><option value="9">Klasse 9</option><option value="10">Klasse 10</option><option value="11">Klasse 11</option><option value="12">Klasse 12</option><option value="13">Klasse 13</option><option value="studium">Studium</option>
+      </select></label>
+      <label class="feld"><span>Wie viele?</span><select id="anzahl"><option value="6">etwa 6</option><option value="10" selected>etwa 10</option><option value="15">etwa 15</option><option value="20">etwa 20</option></select></label>
+    </div>
+    <button class="kn haupt gross" id="los" style="margin-top:10px">✨ Mit Gemini erstellen</button>
+    <p class="leise klein" id="meldung" role="status"></p>
+  </section>
+
+  <section id="ergebnis" class="versteckt">
+    <div class="karte">
+      <h2 id="titel">Ergebnis</h2>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div id="ansicht"></div>
+    </div>
+
+    <div class="karte" id="nachfragen">
+      <h2>Nachfragen</h2>
+      <div class="chat" id="chat"></div>
+      <div class="reihe" style="flex-wrap:nowrap"><input type="text" id="frage" placeholder="z. B. Erklär mir das mit einem Beispiel"><button class="kn haupt" id="fragen">Fragen</button></div>
+    </div>
+
+    <div class="karte">
+      <h2>In die OpenLab-App mitnehmen</h2>
+      <p class="leise klein">So hast du alles in der App, auch offline, mit Wiederholung und Lernplan. In OpenLab: <b>Mehr → Lerncode → Lerncode einfügen</b>.</p>
+      <div class="reihe"><button class="kn haupt" id="kopieren">📋 Lerncode kopieren</button><button class="kn" id="speichern">💾 Als Datei speichern</button><a class="kn" href="https://open-a25.github.io/openlab/" target="_blank" rel="noopener">OpenLab öffnen</a></div>
+      <p class="leise klein" id="kopiermeldung" role="status"></p>
+      <details><summary class="leise klein">Lerncode ansehen</summary><pre class="code box" id="lerncode"></pre></details>
+    </div>
+    <button class="kn" id="neu">↺ Neues Material</button>
+  </section>
+  <p class="leise klein" style="margin-top:24px">Die KI kann sich irren. Vergleich mit deinem Heft oder Buch. OpenLab ist kostenlos und quelloffen.</p>
+</main>
+
+<script>
+'use strict';
+/* ===== Die einzige Stelle, die mit der KI spricht =====
+   teile: [{text: '…'}, {bild: {mimeType: 'image/jpeg', data: '<base64>'}}]
+   Rückgabe: die Textantwort von Gemini als String. */
+async function frageGemini(teile, alsJson) {
+  throw new Error('Gemini ist hier noch nicht verbunden.');
+}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const misch = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const st = {fotos: [], stapel: [], daten: null, tab: '', karteI: 0, umgedreht: false, nochmal: [], quizI: 0, quizPunkte: 0, quizFertig: false, quizReihen: [], chat: []};
+
+/* ---------- Eingabe ---------- */
+$('#arten').addEventListener('click', e => { const b = e.target.closest('[data-art]'); if (!b) return; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); if (!document.querySelector('#arten [aria-pressed="true"]')) b.setAttribute('aria-pressed', 'true'); });
+const verkleinern = datei => new Promise((ok, nein) => {
+  const r = new FileReader(); r.onerror = nein;
+  r.onload = () => { const img = new Image(); img.onerror = nein; img.onload = () => {
+    const max = 1600, f = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const url = c.toDataURL('image/jpeg', .85); ok({url, mimeType: 'image/jpeg', data: url.split(',')[1]}); }; img.src = r.result; };
+  r.readAsDataURL(datei);
+});
+const fotosZeichnen = () => { $('#fotos').innerHTML = st.fotos.map((f, i) => `<div class="foto"><img src="${f.url}" alt="Foto ${i + 1}"><button data-weg="${i}" aria-label="Foto entfernen">×</button></div>`).join(''); };
+$('#foto').addEventListener('change', async e => { for (const d of [...e.target.files].slice(0, 4 - st.fotos.length)) { try { st.fotos.push(await verkleinern(d)); } catch (x) { meldung('Dieses Foto konnte nicht gelesen werden.'); } } e.target.value = ''; fotosZeichnen(); });
+$('#fotos').addEventListener('click', e => { const b = e.target.closest('[data-weg]'); if (b) { st.fotos.splice(+b.dataset.weg, 1); fotosZeichnen(); } });
+const meldung = t => { $('#meldung').textContent = t; };
+
+/* ---------- Auftrag an Gemini ---------- */
+const auftrag = () => {
+  const arten = [...document.querySelectorAll('#arten [aria-pressed="true"]')].map(b => b.dataset.art);
+  const stufe = $('#stufe').value, n = +$('#anzahl').value;
+  const fuer = stufe === 'studium' ? 'Studierende. Präzise Fachsprache, Definitionen, du-Ansprache.' : `eine Schülerin oder einen Schüler der Klasse ${stufe}. Kurze Sätze, du-Ansprache, Fachbegriffe erklären.`;
+  return {arten, stufe, n, text: `Du bist eine Lernhilfe in der App OpenLab. Erstelle aus dem Material (Text und/oder Fotos) Lerninhalte für ${fuer}
+Nutze nur das Material. Erfinde nichts dazu. Wenn etwas fehlt oder unleserlich ist, schreib es in "hinweis". Keine Namen von Personen, keine Links.
+Antworte NUR mit einem JSON-Objekt in genau dieser Form (lass Listen leer, die nicht gewünscht sind):
+{"titel": "kurzer Titel", "fach": "Fach", "hinweis": "",
+ "themen": [{"titel": "", "stichpunkte": [""], "zusammenfassung": "2 bis 4 Sätze"}],
+ "karten": [{"thema": "Titel eines Themas", "vorne": "Frage oder Begriff", "hinten": "kurze Antwort"}],
+ "quiz": [{"thema": "Titel eines Themas", "frage": "", "richtig": "", "falsch": ["", "", ""], "erklaerung": ""}],
+ "erklaerung": "verständliche Erklärung des ganzen Materials in 2 bis 5 Absätzen, Absätze mit \\n\\n getrennt, mit einem Alltagsbeispiel",
+ "vokabeln": [{"wort": "", "bedeutung": "", "satz": ""}], "sprache": "Sprache der Wörter, z. B. Englisch", "sprache2": "Sprache der Bedeutungen, z. B. Deutsch"}
+Gewünscht: ${arten.map(a => ({karten: `etwa ${n} Karteikarten`, quiz: `etwa ${n} Quizfragen (Multiple Choice mit drei plausiblen falschen Antworten, nicht nur Definitionen, auch anwenden und begründen)`, erklaerung: 'eine Erklärung', vokabeln: 'alle Vokabeln aus dem Material, so wie sie dort stehen'}[a])).join(', ')}. Themen immer, außer bei reinen Vokabellisten.`};
+};
+const jsonAus = roh => {
+  let t = String(roh || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('Die Antwort war kein lesbares Ergebnis.');
+  const d = JSON.parse(t.slice(a, b + 1)); const L = x => Array.isArray(x) ? x : [];
+  const s = x => String(x == null ? '' : x).trim();
+  return {titel: s(d.titel) || 'Mein Lernstoff', fach: s(d.fach), hinweis: s(d.hinweis), erklaerung: s(d.erklaerung), sprache: s(d.sprache), sprache2: s(d.sprache2),
+    themen: L(d.themen).filter(x => x && s(x.titel)).map(x => ({titel: s(x.titel), stichpunkte: L(x.stichpunkte).map(s).filter(Boolean), zusammenfassung: s(x.zusammenfassung)})),
+    karten: L(d.karten).filter(x => x && s(x.vorne) && s(x.hinten)).map(x => ({thema: s(x.thema), vorne: s(x.vorne), hinten: s(x.hinten)})),
+    quiz: L(d.quiz).filter(x => x && s(x.frage) && s(x.richtig) && L(x.falsch).filter(y => s(y)).length).map(x => ({thema: s(x.thema), frage: s(x.frage), richtig: s(x.richtig), falsch: L(x.falsch).map(s).filter(Boolean).slice(0, 4), erklaerung: s(x.erklaerung)})),
+    vokabeln: L(d.vokabeln).filter(x => x && s(x.wort) && s(x.bedeutung)).map(x => ({wort: s(x.wort), bedeutung: s(x.bedeutung), satz: s(x.satz)}))};
+};
+$('#los').addEventListener('click', async () => {
+  const text = $('#text').value.trim();
+  if (!text && !st.fotos.length) { meldung('Füg zuerst Text ein oder nimm ein Foto dazu.'); $('#text').focus(); return; }
+  const a = auftrag(); const teile = [{text: a.text + (text ? `\n\nMATERIAL-ANFANG\n${text.slice(0, 60000)}\nMATERIAL-ENDE` : '\n\nDas Material steht auf den Fotos.')}, ...st.fotos.map(f => ({bild: {mimeType: f.mimeType, data: f.data}}))];
+  const k = $('#los'); k.disabled = true; k.innerHTML = '<span class="lade"></span> Gemini arbeitet …'; meldung('Das dauert meist 10 bis 40 Sekunden.');
+  try {
+    const d = jsonAus(await frageGemini(teile, true));
+    if (!d.themen.length && !d.karten.length && !d.quiz.length && !d.vokabeln.length && !d.erklaerung) throw new Error('Gemini hat nichts Verwertbares geliefert. Versuch es noch einmal.');
+    st.daten = d; st.chat = []; zeigeErgebnis(a.arten); meldung('');
+  } catch (e) { meldung('Das hat nicht geklappt: ' + (e && e.message ? e.message : e)); }
+  finally { k.disabled = false; k.innerHTML = '✨ Mit Gemini erstellen'; }
+});
+
+/* ---------- Ergebnis ---------- */
+const TABS = [['karten', 'Karteikarten'], ['quiz', 'Quiz'], ['erklaerung', 'Erklärung'], ['themen', 'Themen'], ['vokabeln', 'Vokabeln']];
+const hat = (d, t) => t === 'erklaerung' ? !!d.erklaerung : d[t] && d[t].length;
+function zeigeErgebnis(arten) {
+  const d = st.daten; $('#eingabe').classList.add('versteckt'); $('#ergebnis').classList.remove('versteckt');
+  $('#titel').textContent = d.titel + (d.fach ? ' · ' + d.fach : '');
+  const da = TABS.filter(([t]) => hat(d, t));
+  st.tab = (da.find(([t]) => arten.includes(t)) || da[0] || ['themen'])[0];
+  st.stapel = d.karten.slice(); st.karteI = 0; st.umgedreht = false; st.nochmal = []; st.quizI = 0; st.quizPunkte = 0; st.quizFertig = false; st.quizReihen = d.quiz.map(q => misch([q.richtig, ...q.falsch]));
+  $('#tabs').innerHTML = da.map(([t, n]) => `<button class="tab" role="tab" data-tab="${t}">${n}${t === 'karten' || t === 'quiz' || t === 'vokabeln' ? ` (${d[t].length})` : ''}</button>`).join('');
+  $('#lerncode').textContent = lerncode(d); zeichne(); $('#chat').innerHTML = ''; window.scrollTo({top: 0, behavior: 'smooth'});
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { st.tab = b.dataset.tab; st.umgedreht = false; zeichne(); } });
+function zeichne() {
+  const d = st.daten, el = $('#ansicht');
+  document.querySelectorAll('#tabs .tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === st.tab));
+  const hinweis = d.hinweis ? `<div class="box gelb klein">💡 ${esc(d.hinweis)}</div>` : '';
+  if (st.tab === 'karten') {
+    const k = st.stapel[st.karteI]; const n = st.stapel.length;
+    if (!k) { el.innerHTML = `<p><b>Geschafft!</b> ${st.nochmal.length === 1 ? 'Eine Karte möchtest du noch einmal sehen.' : st.nochmal.length ? `${st.nochmal.length} Karten möchtest du noch einmal sehen.` : 'Du kannst alle Karten.'}</p><div class="reihe">${st.nochmal.length ? '<button class="kn haupt" data-nochmal>Diese noch einmal</button>' : ''}<button class="kn" data-vonvorn>Alle von vorn</button></div>`; return; }
+    el.innerHTML = `<div class="leise klein">Karte ${st.karteI + 1} von ${n}</div><div class="balken"><span style="width:${st.karteI / n * 100}%"></span></div>
+      <div class="flip ${st.umgedreht ? 'hinten' : ''}" data-flip tabindex="0" role="button">${esc(st.umgedreht ? k.hinten : k.vorne)}<small>${st.umgedreht ? (k.thema ? esc(k.thema) : '') : 'Tippen zum Umdrehen'}</small></div>
+      <div class="reihe">${st.umgedreht ? '<button class="kn" data-weiter="nein">Noch nicht</button><button class="kn haupt" data-weiter="ja">Wusste ich</button>' : '<button class="kn haupt" data-flip>Umdrehen</button>'}</div>`;
+  } else if (st.tab === 'quiz') {
+    const n = d.quiz.length;
+    if (st.quizI >= n) { el.innerHTML = `<p><b>${st.quizPunkte} von ${n} richtig.</b> ${st.quizPunkte === n ? 'Super!' : 'Schau dir die Erklärungen noch einmal an.'}</p><button class="kn haupt" data-quiznochmal>Quiz noch einmal</button>`; return; }
+    const q = d.quiz[st.quizI], reihe = st.quizReihen[st.quizI];
+    el.innerHTML = `<div class="leise klein">Frage ${st.quizI + 1} von ${n} · ${st.quizPunkte} richtig</div><div class="balken"><span style="width:${st.quizI / n * 100}%"></span></div>
+      <p><b>${esc(q.frage)}</b></p>${reihe.map((x, i) => `<button class="antwort" data-wahl="${i}">${esc(x)}</button>`).join('')}<div id="quizfolge"></div>`;
+  } else if (st.tab === 'erklaerung') {
+    el.innerHTML = hinweis + d.erklaerung.split(/\n\s*\n/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+  } else if (st.tab === 'themen') {
+    el.innerHTML = hinweis + d.themen.map(t => `<div class="thema"><b>${esc(t.titel)}</b>${t.stichpunkte.length ? `<ul>${t.stichpunkte.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}${t.zusammenfassung ? `<div class="leise">${esc(t.zusammenfassung)}</div>` : ''}</div>`).join('');
+  } else if (st.tab === 'vokabeln') {
+    el.innerHTML = `<div class="leise klein">${esc(d.sprache || '')}${d.sprache2 ? ' → ' + esc(d.sprache2) : ''}</div>` + d.vokabeln.map(v => `<div class="vok"><b>${esc(v.wort)}</b><span>${esc(v.bedeutung)}</span>${v.satz ? `<i>${esc(v.satz)}</i>` : ''}</div>`).join('');
+  }
+}
+$('#ansicht').addEventListener('click', e => {
+  const d = st.daten;
+  if (e.target.closest('[data-flip]')) { st.umgedreht = !st.umgedreht; zeichne(); return; }
+  const w = e.target.closest('[data-weiter]'); if (w) { if (w.dataset.weiter === 'nein') st.nochmal.push(st.stapel[st.karteI]); st.karteI++; st.umgedreht = false; zeichne(); return; }
+  if (e.target.closest('[data-nochmal]')) { st.stapel = misch(st.nochmal); st.karteI = 0; st.nochmal = []; zeichne(); return; }
+  if (e.target.closest('[data-vonvorn]')) { st.stapel = d.karten.slice(); st.karteI = 0; st.nochmal = []; zeichne(); return; }
+  if (e.target.closest('[data-quiznochmal]')) { st.quizI = 0; st.quizPunkte = 0; st.quizReihen = d.quiz.map(q => misch([q.richtig, ...q.falsch])); zeichne(); return; }
+  const a = e.target.closest('[data-wahl]');
+  if (a && !a.disabled) {
+    const q = d.quiz[st.quizI], reihe = st.quizReihen[st.quizI], ok = reihe[+a.dataset.wahl] === q.richtig;
+    document.querySelectorAll('[data-wahl]').forEach(b => { b.disabled = true; if (reihe[+b.dataset.wahl] === q.richtig) b.classList.add('richtig'); });
+    if (!ok) a.classList.add('falsch'); else st.quizPunkte++;
+    $('#quizfolge').innerHTML = `<div class="box">${ok ? '✅ Richtig!' : '❌ Leider nicht.'} ${esc(q.erklaerung)}</div><button class="kn haupt" data-quizweiter>Weiter</button>`;
+    return;
+  }
+  if (e.target.closest('[data-quizweiter]')) { st.quizI++; zeichne(); }
+});
+$('#ansicht').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-flip]')) { e.preventDefault(); st.umgedreht = !st.umgedreht; zeichne(); } });
+
+/* ---------- Nachfragen ---------- */
+const chatZeichnen = () => { $('#chat').innerHTML = st.chat.map(m => m.wer === 'ich' ? `<p class="ich"><span>${esc(m.text)}</span></p>` : `<p>${esc(m.text).replace(/\n/g, '<br>')}</p>`).join(''); };
+async function fragen() {
+  const f = $('#frage').value.trim(); if (!f) return; const d = st.daten;
+  st.chat.push({wer: 'ich', text: f}); st.chat.push({wer: 'ki', text: '…'}); $('#frage').value = ''; chatZeichnen(); $('#fragen').disabled = true;
+  const kontext = `Lernstoff „${d.titel}“. Themen: ${d.themen.map(t => t.titel + ': ' + t.stichpunkte.join('; ')).join(' | ')}. Erklärung: ${d.erklaerung}`.slice(0, 12000);
+  const verlauf = st.chat.slice(0, -2).slice(-8).map(m => (m.wer === 'ich' ? 'Frage: ' : 'Antwort: ') + m.text).join('\n');
+  try {
+    const antwort = await frageGemini([{text: `Du bist eine freundliche Lernhilfe für ${$('#stufe').value === 'studium' ? 'Studierende' : 'Klasse ' + $('#stufe').value}. Antworte kurz und verständlich auf Deutsch, ohne Markdown-Zeichen. Bleib beim Lernstoff.\n${kontext}\n${verlauf}\nNeue Frage: ${f}`}], false);
+    st.chat[st.chat.length - 1].text = String(antwort || '').replace(/\*\*/g, '').trim() || 'Keine Antwort.';
+  } catch (e) { st.chat[st.chat.length - 1].text = 'Das hat nicht geklappt: ' + (e && e.message ? e.message : e); }
+  $('#fragen').disabled = false; chatZeichnen();
+}
+$('#fragen').addEventListener('click', fragen);
+$('#frage').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fragen(); } });
+
+/* ---------- Lerncode für die OpenLab-App ---------- */
+function lerncode(d) {
+  const z = v => String(v || '').replace(/\s*\n\s*/g, ' ').trim();
+  const L = ['LERNCODE 1'];
+  if (d.vokabeln.length && !d.karten.length && !d.quiz.length) {
+    L.push('art: vokabeln', 'titel: ' + z(d.titel)); if (d.sprache) L.push('sprache: ' + z(d.sprache)); if (d.sprache2) L.push('sprache2: ' + z(d.sprache2));
+    d.vokabeln.forEach(v => { L.push('', '[vokabel]', 'wort: ' + z(v.wort), 'bedeutung: ' + z(v.bedeutung)); if (v.satz) L.push('satz: ' + z(v.satz)); });
+  } else {
+    L.push('art: pruefung', 'titel: ' + z(d.titel)); if (d.fach) L.push('fach: ' + z(d.fach));
+    if (d.hinweis) L.push('', '[hinweis]', 'text: ' + z(d.hinweis));
+    d.themen.forEach(t => { L.push('', '[thema]', 'titel: ' + z(t.titel)); t.stichpunkte.forEach(s => L.push('stichpunkt: ' + z(s))); if (t.zusammenfassung) L.push('zusammenfassung: ' + z(t.zusammenfassung)); });
+    if (d.erklaerung && d.themen[0] && !d.themen.some(t => t.zusammenfassung)) L.push('', '[thema]', 'titel: Erklärung', 'zusammenfassung: ' + z(d.erklaerung).slice(0, 3500));
+    d.karten.forEach(k => { L.push('', '[karte]'); if (k.thema) L.push('thema: ' + z(k.thema)); L.push('vorne: ' + z(k.vorne), 'hinten: ' + z(k.hinten)); });
+    d.quiz.forEach(q => { L.push('', '[mc]'); if (q.thema) L.push('thema: ' + z(q.thema)); L.push('frage: ' + z(q.frage), 'richtig: ' + z(q.richtig)); q.falsch.forEach(f => L.push('falsch: ' + z(f))); if (q.erklaerung) L.push('erklaerung: ' + z(q.erklaerung)); });
+    d.vokabeln.forEach(v => { L.push('', '[karte]', 'vorne: ' + z(v.wort), 'hinten: ' + z(v.bedeutung)); });
+  }
+  L.push('', 'ENDE'); return L.join('\n');
+}
+$('#kopieren').addEventListener('click', async () => {
+  const t = $('#lerncode').textContent; let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (x) { ok = false; } ta.remove();
+  }
+  if (ok) $('#kopiermeldung').textContent = '✅ Kopiert. Jetzt in OpenLab unter Mehr → Lerncode → Lerncode einfügen.';
+  else { $('#kopiermeldung').textContent = 'Kopieren ging hier nicht. Öffne „Lerncode ansehen“, markiere alles und kopiere es.'; document.querySelector('details').open = true; }
+});
+$('#speichern').addEventListener('click', () => {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('#lerncode').textContent], {type: 'text/plain'})); a.download = (st.daten.titel || 'lernstoff').replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) + '.lerncode.txt'; document.body.appendChild(a); a.click(); a.remove(); $('#kopiermeldung').textContent = 'Falls nichts gespeichert wurde: Nimm „Lerncode kopieren“.'; }
+  catch (e) { $('#kopiermeldung').textContent = 'Speichern ging hier nicht. Nimm „Lerncode kopieren“.'; }
+});
+$('#neu').addEventListener('click', () => { $('#ergebnis').classList.add('versteckt'); $('#eingabe').classList.remove('versteckt'); window.scrollTo({top: 0}); });
+</script>
+</body>
+</html>

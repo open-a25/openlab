@@ -669,6 +669,7 @@ body.studium .uebung .ic { width: 1.15em; height: 1.15em; padding: 7px; border-r
 .ki-kopf-ic .ic, .sich-ic .ic { width: 28px; height: 28px; animation: wippen 3s ease-in-out infinite; }
 .sich-kopf.gut { background: var(--minze); } .sich-kopf.offen { background: var(--orange); }
 .ki-wege { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin: 0 0 16px; }
+@media (min-width: 640px) { .ki-wege:has(> :nth-child(4)) { grid-template-columns: repeat(2, 1fr); } }
 .ki-weg { display: flex; flex-direction: column; gap: 4px; padding: 16px; background: var(--flaeche); color: var(--text); text-decoration: none; }
 .ki-weg .ic { width: 26px; height: 26px; margin-bottom: 6px; align-self: flex-start; --ton: var(--minze); }
 .ki-weg:nth-child(2) .ic { --ton: var(--pink); } .ki-weg:nth-child(3) .ic { --ton: var(--lime); }

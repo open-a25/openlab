@@ -105,6 +105,7 @@
           <div class="kn-reihe"><a class="kn haupt gross" href="#/lerncode-neu">${LL.icon('plus')} Neuer Auftrag</a><a class="kn" href="#/lerncode-einfuegen">${LL.icon('einfuegen')} Lerncode einfügen</a></div>
           <p class="leise klein">${LL.t('Das geht mit jeder KI, auch mit kostenlosen. Bitte keine Namen oder privaten Daten in die KI geben. Ohne KI lernst du genauso gut weiter.', 'Funktioniert mit jedem Chat-Programm. Bitte keine Namen oder privaten Daten in die KI geben.')}</p>
           <div class="kn-reihe"><a class="kn klein" href="#/lerncode-einfuegen/beispiel">${LL.icon('gluehbirne')} Beispiel ausprobieren</a><a class="kn klein" href="#/anleitung/lerncode">${LL.icon('frage')} Anleitung mit Bildern</a></div>
+          ${LL.GEMINI_LINK && !LL.claude ? `<p class="leise klein">Ohne Prompt-Kopieren: Die <a href="${LL.GEMINI_LINK}" target="_blank" rel="noopener">OpenLab-Werkstatt in Gemini</a> macht Karten und Quiz und gibt dir den Lerncode zum Einfügen.</p>` : ''}
         </section>
         ${liste.length ? `<h2 class="abschnitt">Deine Aufträge</h2>${liste.map(a => `<a class="karte zeile-link" href="#/auftrag/${a.id}">${LL.icon(a.art === 'vokabeln' ? 'vokabeln' : a.art === 'klausur' ? 'test' : 'pruefung')}<span><b>${esc(a.titel || 'Auftrag')}</b><small class="leise">${fertig(a)} von ${a.teile.length} fertig · ${mehrzahl(offeneEintraege(a).filter(e => e.ok).length, 'Eintrag', 'Einträge')} noch nicht gespeichert</small></span>${LL.icon('weiter')}</a>`).join('')}` : ''}`;
     }
