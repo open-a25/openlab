@@ -9,7 +9,7 @@
 "icons/icon.svg": "bfeb2e00d0a1cece1f0f5dfc54434c8f862afc4a3a0d6e15d2e29e2eb0f76285",
 "index.html": "f5d0681c41a8182d2eb490e11311e4f79332e1d83153fd38ed8484547e199832",
 "js/anki.js": "b58b0db1c63387ced528af613cfa7e37c15eae2d2123f45a1c9d3dd0fdbfefc3",
-"js/anleitungen.js": "8e9aa0602b4edfe0c38f45d7225c8214c8cb5ee8b8fc69209f6c7a3a6e1dd0d9",
+"js/anleitungen.js": "378b13a92bcb4aa3df8d17152f5cfc30d0eeba04817edf563010400549ef3a35",
 "js/app.js": "d9e11f6f98085238b224b9ae8957b178c235f37280578dd67acd6abbc8727cfb",
 "js/aurora.js": "084e6a5b395e1bca8263d9d1d9ca480b60ca11d6111c5919a5c4a40e8a313129",
 "js/darstellung.js": "1a062117464e6ce44375d96b0e1b93c8147c9be6643a18421aa1ba612c3c98ee",
@@ -20,7 +20,7 @@
 "js/extras.js": "5976e16d3ed7c8ab02c2f9d80b05a79c158cb7e40325e803d32e2d3f9b5cd7c2",
 "js/hilfe.js": "0769d1ed6c63d7367a1fe4d4dadec1ae86b668644a1202b2a22aeb3183aacc48",
 "js/installieren.js": "06f4e38fc332f5650015e74f2594ae6b3f54d950053f3bbaa1b4d2e3b84ca6cc",
-"js/kern.js": "527971f47ae447506c3374cd6d2adf029786df3543225b255d57b17e7b816065",
+"js/kern.js": "aa5d87a3d72e5c628318ae20e89d948baef818e9fdd74350817b7f073d846b82",
 "js/ki-werkstatt.js": "7e9d7592579ab6d906adea33cbd29ca80681be4d7f36e5447fb43d8e8a80d4ab",
 "js/ki.js": "f0b5f23bfeaf3e277e2302d2b92fbc684b028e84bc371ee00b74f0896a2ed7d1",
 "js/kichat.js": "a763030a5ee7427f970039e6f4ac59828efa69c5239031b96abd8e2344cf4320",
@@ -38,8 +38,8 @@
 "js/sicherung.js": "3b38430b17030cc1131b1133adb357308261c754e23e09f7c106a6fcc675f2a4",
 "js/speicher.js": "52857fce0e3ce755a2886c123f6c8d01210e107e875e553e331b7634eebad4ba",
 "js/spiele.js": "2d5edf9c8a536f8efcecdd20e827e2a21c87828fe3ecf538cecdfee5e7077334",
-"js/sprache-en.js": "1b48342b56b637547995da03f9b813dd10a4b3b7a175319bb9871b78bab662b6",
-"js/sprache-fr.js": "e2535d0f8bc38a67016fb023fd91633c43e54b02917232ed47f739ca1f8e0266",
+"js/sprache-en.js": "60e1df00b3e8dda55cd7238a7761efa663cd67910647053b1ac2bf0a130cfdf9",
+"js/sprache-fr.js": "30e696c10018c44520ae2691d84c3e2738b78efc80c55de7fc572cb038bf1314",
 "js/sprache.js": "d38f468f9f328cead2d095925fe044115e4b4cbc1e4ade50f038f284ae8b2bbd",
 "js/start.js": "030876ef2c785f8d1a6f68d8d8467396ab736e5c54ae7821a27c64cccb7274e9",
 "js/startseite.js": "d7e1be7a40703a6c997b26c6c51268215bf913666302af5c85f66e91448cfb6e",
@@ -275,5 +275,5 @@
 "vendor/tesseract/worker.min.js": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"
 },
 "nativ": 2,
-"version": "2.10.1"
+"version": "2.10.2"
 }
