@@ -6,23 +6,39 @@
   LL.FAECHER = ['Deutsch', 'Englisch', 'Französisch', 'Spanisch', 'Latein', 'Italienisch', 'Türkisch', 'Russisch', 'Niederländisch', 'Polnisch', 'Griechisch', 'Chinesisch', 'Arabisch', 'Herkunftssprache', 'Mathematik', 'Biologie', 'Chemie', 'Physik', 'Naturwissenschaften', 'Geschichte', 'Erdkunde', 'Politik', 'Gesellschaftslehre', 'Wirtschaft', 'Religion', 'Philosophie', 'Informatik', 'Technik', 'Kunst', 'Musik'];
   LL.KLASSEN = ['5', '6', '7', '8', '9', '10', '11', '12', '13'];
 
-  /* Beispielsets: als Beispiel gekennzeichnet und löschbar */
-  LL.beispielSet = modus => modus === 'studium' ? {
-    id: neueId(), titel: 'Beispiel: Fachbegriffe Statistik', sprache: 'de', bereich: 'Statistik', beispiel: true, erstellt: Date.now(),
-    karten: [['Arithmetisches Mittel', 'Summe aller Werte geteilt durch ihre Anzahl'], ['Median', 'Der mittlere Wert einer der Größe nach geordneten Datenreihe'], ['Modus', 'Der am häufigsten vorkommende Wert'], ['Spannweite', 'Differenz zwischen größtem und kleinstem Wert'], ['Varianz', 'Mittlere quadrierte Abweichung der Werte vom Mittelwert'], ['Standardabweichung', 'Quadratwurzel der Varianz; Maß für die Streuung um den Mittelwert'], ['Stichprobe', 'Auswahl von Elementen aus einer Grundgesamtheit'], ['Grundgesamtheit', 'Menge aller Elemente, über die eine Aussage getroffen werden soll'], ['Korrelation', 'Maß für den Zusammenhang zweier Merkmale; sagt allein nichts über Ursache und Wirkung'], ['Nullhypothese', 'Annahme, dass kein Effekt oder Unterschied besteht; sie wird im Test geprüft']].map(([a, b]) => ({id: neueId(), a, b, satz: ''}))
-  } : {
-    id: neueId(), titel: 'Beispiel: Englisch – Freizeit', sprache: 'en', bereich: 'Englisch', beispiel: true, erstellt: Date.now(),
-    karten: [['to play football', 'Fußball spielen', 'We play football after school.'], ['to meet friends', 'Freunde treffen', 'I meet my friends at the weekend.'], ['the weekend', 'das Wochenende', ''], ['to go swimming', 'schwimmen gehen', ''], ['the cinema', 'das Kino', 'Let’s go to the cinema tonight.'], ['to listen to music', 'Musik hören', ''], ['the club', 'der Verein', ''], ['to read', 'lesen', ''], ['the guitar', 'die Gitarre', 'My sister plays the guitar.'], ['to ride a bike', 'Fahrrad fahren', ''], ['boring', 'langweilig', ''], ['exciting', 'spannend', 'The film was really exciting.']].map(([a, b, satz]) => ({id: neueId(), a, b, satz}))
+  /* Sprachen übt man im VocabLab, alle anderen Fächer im ExamLab */
+  LL.SPRACHFAECHER = ['Englisch', 'Französisch', 'Spanisch', 'Latein', 'Italienisch', 'Türkisch', 'Russisch', 'Niederländisch', 'Polnisch', 'Griechisch', 'Chinesisch', 'Arabisch', 'Herkunftssprache'];
+  LL.faecherWahl = gewaehlt => {
+    const sort = a => a.slice().sort((x, y) => LL.tr(x).localeCompare(LL.tr(y), LL.loc()));
+    const chip = f => `<button class="chip" data-fach="${esc(f)}" aria-pressed="${gewaehlt.includes(f)}">${esc(f)}</button>`;
+    /* Wer OpenLab auf Englisch oder Französisch nutzt, lernt Deutsch als Fremdsprache */
+    const spr = LL.sprache && LL.sprache !== 'de' ? [...LL.SPRACHFAECHER, 'Deutsch'] : LL.SPRACHFAECHER;
+    const andere = [...LL.FAECHER.filter(f => !spr.includes(f)), ...gewaehlt.filter(f => !LL.FAECHER.includes(f))];
+    return `<p class="feld-titel">Sprachen <small class="leise">· VocabLab</small></p><div class="chips" role="group" aria-label="Sprachen">${sort(spr).map(chip).join('')}</div>
+      <p class="feld-titel">Andere Fächer <small class="leise">· ExamLab</small></p><div class="chips" role="group" aria-label="Andere Fächer">${sort(andere).map(chip).join('')}</div>`;
   };
 
+  /* Beispielset: als Beispiel gekennzeichnet und löschbar, passend zur Sprache der App */
+  /* i18n-aus: Lerninhalte, keine Oberfläche */
+  const BSP = {
+    de: {schule: ['Beispiel: Englisch – Freizeit', 'en', 'de', 'Englisch', [['to play football', 'Fußball spielen', 'We play football after school.'], ['to meet friends', 'Freunde treffen', 'I meet my friends at the weekend.'], ['the weekend', 'das Wochenende', ''], ['to go swimming', 'schwimmen gehen', ''], ['the cinema', 'das Kino', 'Let’s go to the cinema tonight.'], ['to listen to music', 'Musik hören', ''], ['the club', 'der Verein', ''], ['to read', 'lesen', ''], ['the guitar', 'die Gitarre', 'My sister plays the guitar.'], ['to ride a bike', 'Fahrrad fahren', ''], ['boring', 'langweilig', ''], ['exciting', 'spannend', 'The film was really exciting.']]],
+      studium: ['Beispiel: Englisch – Wissenschaftssprache', 'en', 'de', 'Englisch', [['to analyse', 'analysieren', 'We analyse the data in chapter 3.'], ['evidence', 'Belege, Nachweis', 'There is little evidence for this claim.'], ['hypothesis', 'Hypothese', ''], ['to conclude', 'schlussfolgern', ''], ['significant', 'bedeutsam; signifikant', 'The difference was statistically significant.'], ['approach', 'Ansatz', ''], ['to assess', 'bewerten, beurteilen', ''], ['findings', 'Ergebnisse (einer Studie)', ''], ['to argue', 'argumentieren', ''], ['reliable', 'zuverlässig', '']]]},
+    en: {schule: ['Example: French – Free time', 'fr', 'en', 'Französisch', [['jouer au foot', 'to play football', 'On joue au foot après l’école.'], ['retrouver des amis', 'to meet friends', 'Je retrouve mes amis le week-end.'], ['le week-end', 'the weekend', ''], ['aller à la piscine', 'to go swimming', ''], ['le cinéma', 'the cinema', 'On va au cinéma ce soir ?'], ['écouter de la musique', 'to listen to music', ''], ['le club', 'the club', ''], ['lire', 'to read', ''], ['la guitare', 'the guitar', 'Ma sœur joue de la guitare.'], ['faire du vélo', 'to ride a bike', ''], ['ennuyeux', 'boring', ''], ['passionnant', 'exciting', 'Le film était vraiment passionnant.']]],
+      studium: ['Example: German – Academic words', 'de', 'en', 'Deutsch', [['analysieren', 'to analyse', 'Wir analysieren die Daten in Kapitel 3.'], ['der Beleg', 'evidence, proof', ''], ['die Hypothese', 'hypothesis', ''], ['schlussfolgern', 'to conclude', ''], ['bedeutsam', 'significant', ''], ['der Ansatz', 'approach', 'Dieser Ansatz ist neu.'], ['bewerten', 'to assess', ''], ['die Ergebnisse', 'findings, results', ''], ['argumentieren', 'to argue', ''], ['zuverlässig', 'reliable', '']]]},
+    fr: {schule: ['Exemple : anglais – loisirs', 'en', 'fr', 'Englisch', [['to play football', 'jouer au foot', 'We play football after school.'], ['to meet friends', 'retrouver des amis', 'I meet my friends at the weekend.'], ['the weekend', 'le week-end', ''], ['to go swimming', 'aller à la piscine', ''], ['the cinema', 'le cinéma', 'Let’s go to the cinema tonight.'], ['to listen to music', 'écouter de la musique', ''], ['the club', 'le club', ''], ['to read', 'lire', ''], ['the guitar', 'la guitare', 'My sister plays the guitar.'], ['to ride a bike', 'faire du vélo', ''], ['boring', 'ennuyeux', ''], ['exciting', 'passionnant', 'The film was really exciting.']]],
+      studium: ['Exemple : anglais universitaire', 'en', 'fr', 'Englisch', [['to analyse', 'analyser', 'We analyse the data in chapter 3.'], ['evidence', 'preuves, éléments', 'There is little evidence for this claim.'], ['hypothesis', 'hypothèse', ''], ['to conclude', 'conclure', ''], ['significant', 'significatif', ''], ['approach', 'approche', ''], ['to assess', 'évaluer', ''], ['findings', 'résultats (d’une étude)', ''], ['to argue', 'soutenir, argumenter', ''], ['reliable', 'fiable', '']]]}
+  };
+  /* i18n-an */
+  LL.beispielSet = modus => { const [titel, sprache, sprache2, bereich, karten] = (BSP[LL.sprache] || BSP.de)[modus === 'studium' ? 'studium' : 'schule'];
+    return {id: neueId(), titel, sprache, sprache2, bereich, beispiel: true, erstellt: Date.now(), karten: karten.map(([a, b, satz]) => ({id: neueId(), a, b, satz}))}; };
+
+  /* Kurze Einführung: fünf Karten, ohne Fachwörter */
   LL.einfuehrung = () => LL.schritte('Willkommen bei OpenLab', [
-    LL.claude ? ['geraet', LL.t('Deine Lerndaten bleiben in diesem Browser. OpenLab selbst sieht nichts davon.', 'Lerndaten bleiben lokal in diesem Browser. Kein Tracking, keine Werbung.')] : ['geraet', LL.t('Alles, was du hier machst, bleibt auf deinem Gerät. Du brauchst kein Konto.', 'Alle Daten bleiben lokal auf dem Gerät. Kein Konto, kein Tracking, keine Werbung.')],
-    ['eingeben', LL.t('Bring deine Vokabeln in die App: tippen, einfügen, aus einer Datei oder mit einem Foto.', 'Inhalte per Tastatur, Datei oder Foto einlesen: PDF, Word, PowerPoint, Excel.')],
-    ['abstand', LL.t('Üben mit Abstand: Was du gut kannst, kommt seltener. Was schwer ist, kommt öfter.', 'Wiederholung in wachsenden Abständen, Fehlerheft und Probetest.')],
-    ['lampe', LL.t('Mach jeden Tag eine Lektion (10 Aufgaben). Dann leuchtet deine Lernlampe heller. Ein Tag Pause ist erlaubt.', 'Lernlampe: jeden Tag eine Lektion (10 Aufgaben), dann leuchtet sie heller. Ein Tag Pause ist erlaubt.')],
-    ['ohneKi', LL.t('Du brauchst keine KI. Alles Wichtige geht auch ohne. Nutzt du KI, zahlst du den KI-Anbieter – OpenLab bleibt kostenlos.', 'KI ist optional. Alle Kernfunktionen laufen ohne. KI-Kosten zahlst du direkt beim Anbieter, nie an OpenLab.')],
-    LL.claude ? ['claude', LL.t('Du nutzt OpenLab in Claude: Die KI-Knöpfe laufen über dein Claude-Konto. Deine Lerndaten bleiben in diesem Browser.', 'Claude-Version: Alle KI-Funktionen laufen über dein Claude-Konto. Lerndaten bleiben lokal im Browser.')]
-      : ['claude', LL.t('Du hast ein Claude-Konto? Öffne OpenLab in Claude. Dann laufen die KI-Knöpfe über dein Konto, ohne Kopieren. Den Knopf findest du unter Mehr → KI.', 'Mit Claude-Konto: OpenLab in Claude öffnen, dann laufen alle KI-Funktionen über dein Konto, ohne Kopieren. Link unter Mehr → KI.')]
+    ['ziel', LL.t('Karteikarten, Quiz und Lernspiele für alles, was du lernen musst. Kostenlos und ohne Konto.', 'Karteikarten, Quiz und Übungen für dein Studium. Kostenlos und ohne Konto.'), 'Was ist OpenLab?'],
+    ['karte', 'Für Sprachen: Vokabeln und Sätze für Englisch, Französisch und jede andere Sprache.', 'VocabLab: Sprachen'],
+    ['pruefung', LL.t('Für alle anderen Fächer: Du sammelst Themen und Aufgaben und übst bis zur Arbeit.', 'Für alle anderen Fächer: Du sammelst Themen und Aufgaben und übst bis zur Prüfung.'), 'ExamLab: Fächer'],
+    ['lampe', 'Auf der Startseite steht, was heute dran ist. Zehn Aufgaben am Tag lassen deine Lampe leuchten.', 'Jeden Tag ein bisschen'],
+    ['geraet', LL.claude ? 'Deine Lerndaten bleiben in diesem Browser. KI ist freiwillig und läuft über dein Claude-Konto.' : 'Alles bleibt auf deinem Gerät. Mit KI geht es schneller – freiwillig, unter Mehr → KI.', 'Deine Sachen gehören dir']
   ]);
 
   LL.seite('willkommen', {
@@ -43,8 +59,8 @@
         else if (st.modus === 'schule') el.innerHTML = `<section class="willkommen">
           <h1>In welcher Klasse bist du?</h1>
           <div class="chips" role="group" aria-label="Klasse">${LL.KLASSEN.map(k => `<button class="chip" data-klasse="${k}" aria-pressed="${st.klasse === k}">${k}</button>`).join('')}</div>
-          <h2>Welche Fächer willst du lernen?</h2><p class="leise">Tippe alle an, die du brauchst.</p>
-          <div class="chips" role="group" aria-label="Fächer">${[...new Set([...LL.FAECHER, ...st.faecher])].map(f => `<button class="chip" data-fach="${esc(f)}" aria-pressed="${st.faecher.includes(f)}">${esc(f)}</button>`).join('')}</div>
+          <h2>Welche Fächer willst du lernen?</h2><p class="leise">Tippe alle an, die du brauchst. Sprachen übst du im VocabLab, alle anderen Fächer im ExamLab.</p>
+          ${LL.faecherWahl(st.faecher)}
           <form class="zeile-eingabe" data-eigen><label class="nur-sr" for="eigen">Eigenes Fach</label><input id="eigen" placeholder="Anderes Fach" maxlength="40"><button class="kn">Dazu</button></form>
           <div class="unten-kn"><button class="kn" data-zurueck>Zurück</button><button class="kn haupt gross" data-fertig ${st.klasse ? '' : 'disabled'}>Fertig</button></div>
           ${st.klasse ? '' : '<p class="leise klein mitte">Wähle zuerst deine Klasse.</p>'}</section>`;
@@ -67,8 +83,7 @@
           const sg = $('[data-studiengang]', el); if (sg) st.studiengang = sg.value.trim();
           const mi = $('#modul', el); if (mi && mi.value.trim() && !st.module.includes(mi.value.trim())) st.module.push(mi.value.trim());
           LL.d.profil = {modus: st.modus, klasse: st.klasse, faecher: st.faecher, studiengang: st.studiengang, module: st.module, gesehen: {}, tipps: {}, darstellung: 'auto', spiele: true, erstellt: Date.now()};
-          if (!LL.d.sets.some(s => s.beispiel)) LL.d.sets.push(LL.beispielSet(st.modus));
-          LL.merke('profil', 'sets'); await LL.jetztSpeichern();
+          LL.merke('profil'); await LL.jetztSpeichern();
           let ziel = 'start'; try { ziel = sessionStorage.getItem('openlab-ziel') || 'start'; sessionStorage.removeItem('openlab-ziel'); } catch (x) { /* egal */ }
           LL.gehe('start', true); await LL.einfuehrung(); if (ziel !== 'start') LL.gehe(ziel);
         }

@@ -18,7 +18,7 @@ OpenLab is and stays free. If it helps you, you can buy me a coffee. Completely 
 | **iPhone app** | Use the web app from your home screen. |
 | **In Claude** (Claude account) | Open **[OpenLab in Claude](https://claude.ai/artifact/FzmEwgTJ9WVje3YxFf3mZP)**. All AI features then run on your own Claude account – no API key, no copying. Data stays in that browser, separate from the web app. |
 
-Updates: the web app installs new versions with one tap (More → App version). The Android app checks GitHub for a newer APK and downloads it; install it over the old one. Your data stays.
+Updates: the web app installs new versions with one tap (More → About OpenLab). The Android app checks GitHub for a newer APK and downloads it; install it over the old one. Your data stays.
 
 ## Features
 
@@ -47,7 +47,7 @@ OpenLab works completely **without AI**. You choose one of three ways:
 | **Cost** | Free | Free in OpenLab; the AI app has its own free tier or subscription | Free in OpenLab; counts toward your Claude plan |
 | **Your data** | Stays on your device | Goes to your AI app | Requests go to Claude; study data stays in the browser |
 
-**Only in the Claude version:** the *AI workshop* turns your photos, PDFs and slides into topics with explanations (short, simple, detailed), key terms and checklists, plus practice questions that Claude checks a second time against your material (corrected or removed). *Learning videos* in ExamLab: a short animated explainer per topic. A light bulb narrates with the most natural voice on the device (you can pick another), with icons, subtitles and tap-along scenes: flip cards, put steps in order, fill the gap, quiz. Without AI the app builds the video from your key points. The web app and the APK point to the Claude version where these features live. To take what Claude made into the app or web app: in the Claude version, More → Back up data → Save file (or Copy); in the app, Back up data → Load backup (or Paste text) → **Add**. Nothing in the app is deleted.
+**Only in the Claude version:** the *AI workshop* turns your photos, PDFs and slides into topics with explanations (short, simple, detailed), key terms and checklists, plus practice questions that Claude checks a second time against your material (corrected or removed). *Learning videos* in ExamLab: a short animated explainer per topic. A light bulb narrates with the most natural voice on the device (you can pick another), with icons, subtitles and tap-along scenes: flip cards, put steps in order, fill the gap, quiz. Without AI the app builds the video from your key points. The web app and the APK point to the Claude version where these features live. To take what Claude made into the app or web app: in the Claude version, More → Data and backup → Back up or restore data → Save file (or Copy); in the app, the same page → Load backup (or Paste text) → **Add**. Nothing in the app is deleted.
 
 What AI does for you: turns long notes into flashcards and questions in minutes, writes practice exams and checks them a second time, answers questions from your own material and gives feedback on open answers (no grades). AI can be wrong – check what matters.
 
@@ -57,7 +57,7 @@ What AI does for you: turns long notes into flashcards and questions in minutes,
 
 There is no OpenLab server. Data is stored only on your device (Android app) or in your browser (web app). Only if you use it: in the Claude version the text of an AI request goes to Claude in your own account. Backups go wherever you save them (for example your own iCloud Drive or Google Drive); OpenLab never signs in anywhere.
 
-In the web app, data lives in the browser. Back up regularly (More → Back up data) and add the app to your home screen, otherwise some browsers may clear it.
+In the web app, data lives in the browser. Back up regularly (More → Data and backup) and add the app to your home screen, otherwise some browsers may clear it.
 
 Learning without AI works just as well.
 
@@ -137,7 +137,7 @@ OpenLab geht komplett **ohne KI**. Du hast drei Wege:
 - **Lerncode:** OpenLab schreibt einen Prompt, du fügst ihn in deine eigene KI-App ein (ChatGPT, Gemini, Claude …) und die Antwort zurück in OpenLab. Kostet in OpenLab nichts; die KI-App hat ihre eigene Gratis-Stufe oder ein Abo.
 - **In Claude öffnen:** OpenLab läuft in Claude, die KI-Knöpfe nutzen dein Claude-Konto. Kostet in OpenLab nichts, zählt zu deinem Claude-Plan.
 
-**Nur in der Claude-Fassung:** Die *KI-Werkstatt* macht aus Fotos, PDFs und Folien Themen mit Erklärungen (kurz, einfach, ausführlich), Fachbegriffen und Checkliste – dazu Aufgaben, die Claude ein zweites Mal mit deinem Material abgleicht (berichtigt oder gestrichen). *Lernvideos* in ExamLab: zu jedem Thema ein kurzes animiertes Erklärvideo. Eine Glühbirne spricht mit der natürlichsten Stimme des Geräts (wählbar), dazu Symbole, Untertitel und Mitmach-Szenen: Karten aufdecken, Schritte ordnen, Lücke füllen, Quiz. Ohne KI baut die App das Video aus deinen Stichpunkten. Web-App und APK weisen auf die Claude-Fassung hin. Mitnehmen in die App: In der Claude-Fassung Mehr → Daten sichern → Datei speichern (oder Kopieren), in der App Daten sichern → Sicherung laden (oder Text einfügen) → **Dazunehmen**. In der App wird dabei nichts gelöscht.
+**Nur in der Claude-Fassung:** Die *KI-Werkstatt* macht aus Fotos, PDFs und Folien Themen mit Erklärungen (kurz, einfach, ausführlich), Fachbegriffen und Checkliste – dazu Aufgaben, die Claude ein zweites Mal mit deinem Material abgleicht (berichtigt oder gestrichen). *Lernvideos* in ExamLab: zu jedem Thema ein kurzes animiertes Erklärvideo. Eine Glühbirne spricht mit der natürlichsten Stimme des Geräts (wählbar), dazu Symbole, Untertitel und Mitmach-Szenen: Karten aufdecken, Schritte ordnen, Lücke füllen, Quiz. Ohne KI baut die App das Video aus deinen Stichpunkten. Web-App und APK weisen auf die Claude-Fassung hin. Mitnehmen in die App: In der Claude-Fassung Mehr → Daten und Sicherung → Daten sichern oder laden → Datei speichern (oder Kopieren), in der App dasselbe → Sicherung laden (oder Text einfügen) → **Dazunehmen**. In der App wird dabei nichts gelöscht.
 
 Was die KI dir abnimmt: aus langen Skripten in Minuten Karten und Fragen machen, Übungsarbeiten schreiben und prüfen lassen, Fragen an dein Material, Rückmeldung zu offenen Antworten (ohne Note). KI kann sich irren – Wichtiges prüfen.
 

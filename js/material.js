@@ -15,7 +15,7 @@
   const zeigeSchlange = () => {
     const box = $('#schlange'); if (!box) return;
     box.innerHTML = schlange.map((x, i) => `<div class="lade ${x.status}">
-      <div class="lade-kopf"><b>${esc(x.datei.name || 'Foto')}</b><span class="leise klein">${groesse(x.datei.size)}</span>
+      <div class="lade-kopf"><b translate="no">${esc(x.datei.name || 'Foto')}</b><span class="leise klein">${groesse(x.datei.size)}</span>
       ${x.status === 'laeuft' ? `<button class="kn-text" data-stopp="${i}">Abbrechen</button>` : x.status === 'wartet' ? `<button class="kn-text" data-raus="${i}">Entfernen</button>` : ''}</div>
       ${x.status === 'laeuft' || x.status === 'wartet' ? `<div class="fortschritt" role="progressbar" aria-valuemin="0" aria-valuemax="100" ${x.p != null ? `aria-valuenow="${Math.round(x.p * 100)}"` : ''} aria-label="${esc(x.text)}"><span class="${x.p == null ? 'unbestimmt' : ''}" style="width:${x.p == null ? 30 : Math.round(x.p * 100)}%"></span></div>
       <p class="klein">${esc(x.text)}${x.p != null && x.status === 'laeuft' ? ` – ${Math.round(x.p * 100)} %` : ''}</p>` : ''}
@@ -42,7 +42,10 @@
   };
   const zeigeListe = () => {
     const box = $('#material-liste'); if (!box) return; const m = [...LL.d.material].reverse();
-    box.innerHTML = m.length ? m.map(x => `<a class="set-zeile" href="#/material/${x.id}">${LL.icon(ARTSYMBOL[x.art] || 'datei')}<span><b>${esc(x.name)}</b><small class="leise">${esc(x.art)} · ${anzahl(x.seiten)}${x.bereich ? ' · ' + esc(x.bereich) : ''} · ${datum(x.erstellt)}</small></span>${LL.icon('weiter')}</a>`).join('') : `<p class="leise">${LL.t('Noch kein Material. Lade oben etwas hoch.', 'Noch kein Material.')}</p>`;
+    /* nach Fach gruppiert, ohne Fach zuletzt; darin das Neueste oben */
+    const zeile = x => `<a class="set-zeile" href="#/material/${x.id}">${LL.icon(ARTSYMBOL[x.art] || 'datei')}<span><b translate="no">${esc(x.name)}</b><small class="leise">${esc(x.art)} · ${anzahl(x.seiten)} · ${datum(x.erstellt)}</small></span>${LL.icon('weiter')}</a>`;
+    const fae = [...new Set(m.map(x => x.bereich || ''))].sort((a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b, LL.loc()));
+    box.innerHTML = m.length ? (fae.length > 1 || fae[0] ? fae.map(f => `<h3 class="mat-gruppe">${f ? `<span translate="no">${esc(f)}</span>` : LL.t('Ohne Fach', 'Ohne Modul')}</h3>${m.filter(x => (x.bereich || '') === f).map(zeile).join('')}`).join('') : m.map(zeile).join('')) : `<p class="leise">${LL.t('Noch kein Material. Lade oben etwas hoch.', 'Noch kein Material.')}</p>`;
   };
 
   LL.seite('material', {
@@ -86,7 +89,7 @@
     titel: 'Material', bereich: 'material', zurueck: 'material',
     zeige: (el, [id]) => {
       const m = LL.d.material.find(x => x.id === id); if (!m) { el.innerHTML = '<p>Dieses Material gibt es nicht mehr.</p>'; return; }
-      const b = bereiche(); $('.kopf h1').textContent = m.name;
+      const b = bereiche(); LL.eigenerTitel(m.name);
       const zeichne = (filter = '') => {
         const f = filter.trim().toLowerCase();
         const seiten = m.seiten.filter(s => !f || s.text.toLowerCase().includes(f));

@@ -15,7 +15,7 @@
   const profilVon = p => p.klausurProfil || (p.klausurProfil = {zeit: LL.schule() ? 45 : 90, punkte: LL.schule() ? 30 : 60, typen: [], operatoren: [], schwierigkeit: '', wissen: LL.schule() ? 50 : 40, aufbau: '', quelle: 'selbst'});
   const gewicht = th => th.gewicht == null ? 1 : th.gewicht;
   const summe = kl => kl.aufgaben.reduce((s, a) => s + (+a.punkte || 0), 0);
-  const HINWEIS = () => `<p class="hinweis-klein">${LL.icon('gluehbirne')} Das ist eine Übungs${LL.t('arbeit', 'klausur')}, keine Vorhersage. Altklausuren nur verwenden, wenn du sie nutzen darfst.</p>`;
+  const HINWEIS = () => `<p class="hinweis-klein">${LL.icon('gluehbirne')} ${LL.t('Das ist eine Übungsarbeit, keine Vorhersage. Alte Arbeiten nur verwenden, wenn du sie nutzen darfst.', 'Das ist eine Übungsklausur, keine Vorhersage. Altklausuren nur verwenden, wenn du sie nutzen darfst.')}</p>`;
 
   /* ---------- Prompts ---------- */
   const fuer = o => o.schule ? `eine Schülerin oder einen Schüler${o.klasse ? ` der Klasse ${o.klasse}` : ''}${o.fach ? `, Fach ${o.fach}` : ''}. Schreib klar und passend zur Klassenstufe` : `Studierende${o.fach ? `, Modul „${o.fach}“` : ''}`;
@@ -70,7 +70,7 @@ FORMAT (Lerncode Version ${LL.lc.VERSION}):
 \`\`\`
 LERNCODE ${LL.lc.VERSION}
 art: klausur
-titel: Übungs${LL.t('arbeit', 'klausur')} ${String(p.titel).replace(/^Beispiel:\s*/, '').replace(/[\n\r]/g, ' ')}
+titel: ${LL.t('Übungsarbeit', 'Übungsklausur')} ${String(p.titel).replace(/^Beispiel:\s*/, '').replace(/[\n\r]/g, ' ')}
 zeit: ${pr.zeit || 90}
 punkte: ${pr.punkte || 60}
 
@@ -123,7 +123,7 @@ ENDE
 \`\`\`${ende(o)}`;
   };
   LL.kl = {};
-  LL.kl.pruefPrompt = (p, kl) => { const mt = LL.lc.pakete((p.material || []).filter(id => LL.d.material.some(m => m.id === id)), 1e9).map(x => x.text).join('\n\n').slice(0, 60000); return `Prüfe diese Übungs${LL.t('arbeit', 'klausur')} gründlich, als zweite Person:
+  LL.kl.pruefPrompt = (p, kl) => { const mt = LL.lc.pakete((p.material || []).filter(id => LL.d.material.some(m => m.id === id)), 1e9).map(x => x.text).join('\n\n').slice(0, 60000); return `Prüfe diese ${LL.t('Übungsarbeit', 'Übungsklausur')} gründlich, als zweite Person:
 - Rechne jede Lösung nach. Stimmt die Musterlösung? Stimmt sie mit dem Material überein?
 - Stimmt jedes Punkteschema (Summe = Punkte der Aufgabe)? Stimmt die Gesamtsumme (${profilVon(p).punkte || summe(kl)})?
 - Ist jede Aufgabe eindeutig lösbar? Ist bei Multiple Choice genau das Richtige als richtig markiert, und sind die falschen Antworten plausibel?
@@ -154,7 +154,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
       const kaputt = roh.filter(e => !e.ok); const unsicher = gew.filter(x => x.unsicher).length;
       el.innerHTML = `
         ${HINWEIS()}
-        <section class="karte"><h2>${alt ? 'Altklausur' : 'Neue Übungs' + LL.t('arbeit', 'klausur')}: ${mehrzahl(gew.length, 'Aufgabe', 'Aufgaben')}, ${pkt} Punkte</h2>
+        <section class="karte"><h2>${alt ? 'Altklausur' : LL.t('Neue Übungsarbeit', 'Neue Übungsklausur')}: ${mehrzahl(gew.length, 'Aufgabe', 'Aufgaben')}, ${pkt} Punkte</h2>
           ${!alt && pr.punkte && pkt !== pr.punkte ? `<p class="warn-box klein">${LL.icon('auge')} Das Profil sieht ${pr.punkte} Punkte vor, hier sind es ${pkt}.</p>` : ''}
           ${unsicher ? `<p class="warn-box klein">${LL.icon('auge')} ${mehrzahl(unsicher, 'Aufgabe ist', 'Aufgaben sind')} als unsicher markiert. Schau sie dir genau an.</p>` : ''}
           ${fehlt.length ? `<p class="klein"><b>Nicht abgedeckt:</b> ${fehlt.map(t => esc(t.titel)).join(', ')}</p>` : ''}
@@ -166,7 +166,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
           <div class="kn-reihe"><button class="kn" data-pruefprompt>${LL.icon('einfuegen')} Prüf-Prompt kopieren</button><button class="kn" data-pruefantwort>${LL.icon('laden')} Geprüfte Fassung einfügen</button>${LL.ki && LL.ki.bereit() ? `<button class="kn" data-pruefki>${LL.icon('blitz')} Mit KI prüfen</button>` : ''}</div></section>` : ''}
         <section class="karte"><h2>Aufgaben</h2><ul class="lc-liste">${aus.klausur.map(aufgabeZeile).join('')}</ul></section>
         ${kaputt.length ? `<section class="karte"><h2>Unvollständig</h2><ul class="lc-liste">${kaputt.map(e => `<li class="lc-zeile"><span></span><span class="lc-text"><b>${esc(LL.lc.kurz(e) || LL.lc.BNAME[e.block])}</b><small class="schlecht">${esc(e.grund)}</small></span><button class="kn-icon klein" data-edroh="${e.id}" aria-label="Bearbeiten">${LL.icon('bearbeiten')}</button></li>`).join('')}</ul></section>` : ''}
-        <div class="unten-fest"><a class="kn" href="#/auftrag/${a.id}">Zurück</a><button class="kn haupt gross" data-speichern ${gew.length ? '' : 'disabled'}>${alt ? 'In die ' + LL.t('Arbeit', 'Prüfung') + ' übernehmen' : 'Speichern'}</button></div>`;
+        <div class="unten-fest"><a class="kn" href="#/auftrag/${a.id}">Zurück</a><button class="kn haupt gross" data-speichern ${gew.length ? '' : 'disabled'}>${alt ? LL.t('In die Arbeit übernehmen', 'In die Prüfung übernehmen') : 'Speichern'}</button></div>`;
       el._aus = aus;
     };
     el.addEventListener('change', e => { if (e.target.dataset.an != null) { el._aus.klausur[+e.target.dataset.an]._e.aus = !e.target.checked; LL.merke('auftraege'); zeichne(); } });
@@ -196,7 +196,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
             : {id: x.id, typ: 'offen', themaTitel: x.themaTitel, frage: x.text, stichpunkte: x.schema.map(s => s.text).filter(Boolean), loesung: /keine Lösung/i.test(x.loesung) ? '' : x.loesung, quelle: x.quelle, alt: quellName(x), punkte: x.punkte})}, a.matIds);
         } else {
           p.klausuren = p.klausuren || [];
-          p.klausuren.push({id: neueId(), titel: (a.kopf && a.kopf.titel) || `Übungs${LL.t('arbeit', 'klausur')} ${p.klausuren.length + 1}`, erstellt: Date.now(), stufe: a.opt.stufe || 'klausur', zeit: profilVon(p).zeit, geprueft: !!a.geprueft, versuche: [],
+          p.klausuren.push({id: neueId(), titel: (a.kopf && a.kopf.titel) || `${LL.t('Übungsarbeit', 'Übungsklausur')} ${p.klausuren.length + 1}`, erstellt: Date.now(), stufe: a.opt.stufe || 'klausur', zeit: profilVon(p).zeit, geprueft: !!a.geprueft, versuche: [],
             aufgaben: gew.map(x => { const y = Object.assign({}, x); delete y._e; delete y.aus; delete y.lc; return y; })});
         }
         a.teile.forEach(t => t.eintraege.forEach(x => { x.gespeichert = true; })); LL.d.auftraege = LL.d.auftraege.filter(x => x !== a);
@@ -228,16 +228,16 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
             ${LL.schule() ? '' : `<a class="kn" href="#/lerncode-neu/${p.id}/altklausur">${LL.icon('lupe')} Aus Altklausur bestimmen</a>`}
           </section>
           <section class="karte"><h2>2. Themenplan</h2><p class="leise klein">${LL.t('Was soll drankommen und wie wichtig ist es?', 'Gewichtung je Thema. „nicht“ = wird nicht abgefragt.')}</p>
-            ${p.themen.length ? p.themen.map(t => { const n = proThema.get(glatt(t.titel)) || 0; const imMat = (t.quellen && t.quellen.length) || (t.stichpunkte && t.stichpunkte.length) || p.aufgaben.some(a => a.thema === t.id); return `<div class="einsch-zeile"><b>${esc(t.titel)}</b>
+            ${p.themen.length ? p.themen.map(t => { const n = proThema.get(glatt(t.titel)) || 0; const imMat = (t.quellen && t.quellen.length) || (t.stichpunkte && t.stichpunkte.length) || p.aufgaben.some(a => a.thema === t.id); return `<div class="einsch-zeile"><b translate="no">${esc(t.titel)}</b>
               <div class="chips">${GEWICHT.map(([g, n2]) => `<button class="chip klein" data-gewicht="${t.id}" data-g="${g}" aria-pressed="${gewicht(t) === g}">${n2}</button>`).join('')}</div>
               <small class="leise">${imMat ? '' : 'Noch kein Material oder Stichpunkt zu diesem Thema. '}${letzte ? (gewicht(t) && !n ? '<span class="schlecht">fehlt in der letzten Übungsklausur</span>' : n ? `${mehrzahl(n, 'Aufgabe', 'Aufgaben')} in der letzten Übungsklausur` : '') : ''}</small></div>`; }).join('') : `<p>Noch keine Themen. <a href="#/pruefung-bearbeiten/${p.id}">Themen anlegen</a> oder mit dem <a href="#/lerncode-neu/${p.id}">Lerncode</a> füllen.</p>`}
           </section>
-          <section class="karte"><h2>3. Neue Übungs${LL.t('arbeit', 'klausur')}</h2>
+          <section class="karte"><h2>${LL.t('3. Neue Übungsarbeit', '3. Neue Übungsklausur')}</h2>
             <div class="chips" role="group">${STUFEN.map(([k, t]) => `<button class="chip" data-stufe="${k}" aria-pressed="${st.stufe === k}">${typeof t === 'function' ? t() : t}</button>`).join('')}</div>
             ${mat.length ? `<div class="chips" role="group"><button class="chip" data-wie="datei" aria-pressed="${st.wie === 'datei'}">Dateien in der KI anhängen</button><button class="chip" data-wie="text" aria-pressed="${st.wie === 'text'}">Text aus der App mitkopieren</button></div>` : `<p class="leise klein">Kein Material in dieser ${LL.t('Arbeit', 'Prüfung')}. Hänge die Dateien direkt in der KI an.</p>`}
             <button class="kn haupt gross" data-neu>${LL.icon('test')} Erstellen</button>
             <p class="leise klein">Du bekommst einen Prompt für deine KI${LL.ki && LL.ki.bereit() ? ' oder lässt die App die KI direkt fragen' : ''}. Danach empfiehlt sich der zweite Prüfdurchgang.</p></section>
-          ${kl.length ? `<h2 class="abschnitt">Deine Übungs${LL.t('arbeiten', 'klausuren')}</h2>${kl.map(k => { const v = (k.versuche || []).filter(x => x.fertig); const l = v[v.length - 1]; return `<section class="karte"><div class="karte-kopf"><h3>${esc(k.titel)}</h3>${k.geprueft ? `<span class="marke-klein gut">${LL.icon('haken')} geprüft</span>` : ''}</div>
+          ${kl.length ? `<h2 class="abschnitt">${LL.t('Deine Übungsarbeiten', 'Deine Übungsklausuren')}</h2>${kl.map(k => { const v = (k.versuche || []).filter(x => x.fertig); const l = v[v.length - 1]; return `<section class="karte"><div class="karte-kopf"><h3 translate="no">${esc(k.titel)}</h3>${k.geprueft ? `<span class="marke-klein gut">${LL.icon('haken')} geprüft</span>` : ''}</div>
             <p class="leise klein">${mehrzahl(k.aufgaben.length, 'Aufgabe', 'Aufgaben')} · ${summe(k)} Punkte · ${k.zeit || '?'} Min. · ${esc(stufeName(k.stufe))} · ${datum(k.erstellt)}${l ? ` · zuletzt ${l.erreicht} von ${summe(k)} Punkten` : ''}</p>
             <div class="kn-reihe"><a class="kn haupt" href="#/kl-schreiben/${p.id}/${k.id}">${LL.icon('stift')} Schreiben</a><a class="kn" href="#/kl-druck/${p.id}/${k.id}/aufgaben">${LL.icon('datei')} Drucken</a>${v.length ? `<a class="kn" href="#/kl-auswerten/${p.id}/${k.id}/${l.id}">Letzte Auswertung</a>` : ''}<button class="kn gefahr klein" data-kl-weg="${k.id}" aria-label="Löschen">${LL.icon('muell')}</button></div></section>`; }).join('')}` : ''}
           ${alt.length ? `<section class="karte"><h2>Altklausuren</h2><p class="leise klein">${mehrzahl(alt.length, 'Aufgabe', 'Aufgaben')} aus ${mehrzahl(altQuellen.length, 'Altklausur', 'Altklausuren')}. Häufigkeit ist keine Vorhersage.</p>
@@ -253,9 +253,9 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
         if (b.hasAttribute('data-neu')) {
           if (!p.themen.some(t => gewicht(t) > 0) && p.themen.length) { LL.meldung('Im Themenplan ist kein Thema ausgewählt.', 'warn'); return; }
           const mat = (p.material || []).filter(id => LL.d.material.some(m => m.id === id));
-          const a = {id: neueId(), art: 'klausur', erstellt: Date.now(), titel: `Übungs${LL.t('arbeit', 'klausur')}: ${p.titel}`, fach: p.bereich, opt: {stufe: st.stufe}, matIds: mat, ziel: {pid: p.id}, teile: []};
+          const a = {id: neueId(), art: 'klausur', erstellt: Date.now(), titel: `${LL.t('Übungsarbeit', 'Übungsklausur')}: ${p.titel}`, fach: p.bereich, opt: {stufe: st.stufe}, matIds: mat, ziel: {pid: p.id}, teile: []};
           if (mat.length && st.wie === 'text') { const t = LL.lc.pakete(mat, 400000).map(x => x.text).join('\n\n'); a.teile.push({id: neueId(), name: 'Material als Text', dateien: mat.map(id => LL.d.material.find(m => m.id === id).name), text: t, status: 'offen', eintraege: []}); }
-          else a.teile.push({id: neueId(), name: mat.length ? 'Alle Dateien der ' + LL.t('Arbeit', 'Prüfung') : 'Deine Dateien', dateien: mat.map(id => LL.d.material.find(m => m.id === id).name), status: 'offen', eintraege: []});
+          else a.teile.push({id: neueId(), name: mat.length ? LL.t('Alle Dateien der Arbeit', 'Alle Dateien der Prüfung') : 'Deine Dateien', dateien: mat.map(id => LL.d.material.find(m => m.id === id).name), status: 'offen', eintraege: []});
           LL.d.auftraege.push(a); LL.merke('auftraege'); LL.gehe('auftrag/' + a.id);
         }
       });
@@ -339,7 +339,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
       el.addEventListener('input', () => { clearTimeout(el._t); el._t = setTimeout(sichern, 800); });
       el.addEventListener('change', e => { if (e.target.dataset.mc) sichern(); });
       if (v) start(v.zeit);
-      else el.innerHTML = `<section class="karte start-karte">${LL.szene('stift')}<h2>${esc(k.titel)}</h2><p>${mehrzahl(k.aufgaben.length, 'Aufgabe', 'Aufgaben')} · ${summe(k)} Punkte</p>
+      else el.innerHTML = `<section class="karte start-karte">${LL.szene('stift')}<h2 translate="no">${esc(k.titel)}</h2><p>${mehrzahl(k.aufgaben.length, 'Aufgabe', 'Aufgaben')} · ${summe(k)} Punkte</p>
         <p class="leise">${LL.t('Leg alles weg, was du in der Arbeit auch nicht hättest. Du kannst tippen, mit der Hand schreiben oder auf Papier.', 'Unter Prüfungsbedingungen: tippen, mit der Hand oder auf Papier.')}</p>
         <div class="kn-reihe mitte"><button class="kn haupt gross" data-start="${k.zeit || 0}">Mit ${k.zeit || '?'} Minuten starten</button><button class="kn" data-start="0">Ohne Zeit</button></div>${HINWEIS()}</section>`;
       return {weg: () => { clearInterval(uhr); if (v && !v.fertig) sichern(); Object.values(flaechen).forEach(f => f.weg()); }};
@@ -355,7 +355,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
       k.aufgaben.forEach(a => { if (a.optionen && v.punkte[a.id] == null) { const w = new Set((v.antworten[a.id] || {}).wahl || []); const ok = a.optionen.every((o, j) => !!o.richtig === w.has(j)); v.punkte[a.id] = ok ? +a.punkte : 0; } });
       const erreicht = () => k.aufgaben.reduce((s, a) => s + (+v.punkte[a.id] || 0), 0);
       const zeichne = () => {
-        el.innerHTML = `<section class="karte"><h2>${esc(k.titel)}</h2><p class="gross-zahl"><b data-summe>${erreicht()}</b> von ${summe(k)} Punkten</p>
+        el.innerHTML = `<section class="karte"><h2 translate="no">${esc(k.titel)}</h2><p class="gross-zahl"><b data-summe>${erreicht()}</b> von ${summe(k)} Punkten</p>
           <p class="leise klein">${LL.t('Vergleich deine Antworten ehrlich mit der Lösung. Es gibt keine Note – nur Punkte für dich.', 'Selbstauswertung nach Punkteschema. Keine Note.')}</p>${v.ausgewertet ? `<p class="klein gut">${LL.icon('haken')} Ausgewertet. Fehler stehen im Fehlerheft.</p>` : ''}</section>
           ${k.aufgaben.map((a, i) => { const an = v.antworten[a.id] || {}; return `<section class="karte kl-aufgabe">
             <div class="karte-kopf"><h3>${esc(a.nr || i + 1)}. Aufgabe · ${a.punkte} P</h3><b data-pkt="${a.id}">${+v.punkte[a.id] || 0} P</b></div>
@@ -385,7 +385,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
           let n = 0;
           k.aufgaben.forEach(a => { const voll = (+v.punkte[a.id] || 0) >= +a.punkte; const x = uebungsAufgabe(p, k, a); const key = LL.ex.key(p, x); if (!voll) n++; LL.wh.werte(key, voll ? 'richtig' : (+v.punkte[a.id] || 0) > 0 ? 'fast' : 'falsch'); if (!voll && !LL.d.fehlerheft[key]) LL.d.fehlerheft[key] = {k: key, seit: Date.now(), mal: 1, folge: 0, zuletzt: Date.now()}; });
           v.erreicht = erreicht(); v.ausgewertet = true; LL.merke('pruefungen', 'fehlerheft'); zeichne();
-          LL.dialog({titel: `${v.erreicht} von ${summe(k)} Punkten`, text: n ? `${mehrzahl(n, 'Aufgabe', 'Aufgaben')} ${n === 1 ? 'steht' : 'stehen'} jetzt im Fehlerheft. Dort übst du sie gezielt.` : 'Alles volle Punktzahl. Stark!'});
+          LL.dialog({titel: `${v.erreicht} von ${summe(k)} Punkten`, text: n ? (n === 1 ? 'Eine Aufgabe steht jetzt im Fehlerheft. Dort übst du sie gezielt.' : `${n} Aufgaben stehen jetzt im Fehlerheft. Dort übst du sie gezielt.`) : 'Alles volle Punktzahl. Stark!'});
         }
       });
       zeichne();
@@ -410,8 +410,8 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
       el.innerHTML = `<div class="nicht-drucken kn-reihe"><a class="kn ${loes ? '' : 'haupt'}" href="#/kl-druck/${p.id}/${k.id}/aufgaben">Aufgaben</a><a class="kn ${loes ? 'haupt' : ''}" href="#/kl-druck/${p.id}/${k.id}/loesungen">Lösungen</a><button class="kn haupt gross" data-drucken>${LL.icon('datei')} Drucken oder als PDF speichern</button></div>
         <p class="leise klein nicht-drucken">Im Druckfenster kannst du „Als PDF sichern“ wählen. Druck die Lösungen getrennt.</p>
         <article class="druck">
-          <h1>${esc(k.titel)}${loes ? ' – Lösungen' : ''}</h1>
-          <p class="druck-info">${esc(p.bereich || '')} · ${k.zeit ? k.zeit + ' Minuten · ' : ''}${summe(k)} Punkte · Übungs${LL.t('arbeit', 'klausur')}, keine Vorhersage</p>
+          <h1 translate="no">${esc(k.titel)}${loes ? ' – Lösungen' : ''}</h1>
+          <p class="druck-info">${esc(p.bereich || '')} · ${k.zeit ? k.zeit + ' Minuten · ' : ''}${summe(k)} Punkte · ${LL.t('Übungsarbeit, keine Vorhersage', 'Übungsklausur, keine Vorhersage')}</p>
           ${k.aufgaben.map((a, i) => `<section class="druck-aufgabe"><h2>${esc(a.nr || i + 1)}. Aufgabe <span>(${a.punkte} P)</span></h2><div>${LL.reich(a.text)}</div>
             ${a.optionen ? `<ul class="druck-mc">${a.optionen.map(o => `<li>${loes && o.richtig ? '☑' : '☐'} ${LL.reich(o.t)}</li>`).join('')}</ul>` : loes ? '' : '<div class="druck-platz"></div>'}
             ${loes ? `<div class="druck-loesung"><b>Musterlösung:</b><div>${LL.reich(a.loesung || '–')}</div>${a.schema && a.schema.length ? `<b>Punkteschema:</b><ul>${a.schema.map(s => `<li>${s.p} P: ${esc(s.text)}</li>`).join('')}</ul>` : ''}${a.typfehler && a.typfehler.length ? `<b>Typische Fehler:</b><ul>${a.typfehler.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${a.quelle ? `<p class="klein">Fundstelle: ${LL.ex.quelleText(a.quelle)}</p>` : ''}</div>` : ''}</section>`).join('')}

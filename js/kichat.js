@@ -153,7 +153,7 @@ ${frage}`;
     const matZeichnen = () => {
       const m = g.matIds.map(id => LL.d.material.find(x => x.id === id)).filter(Boolean);
       $('[data-mat]', blatt).innerHTML = `${m.map(x => `<span class="kc-chip">${LL.icon('datei')}<span>${esc(x.name)}</span><button type="button" data-mat-weg="${x.id}" aria-label="${esc(x.name)} entfernen">${LL.icon('zu')}</button></span>`).join('')}
-        <button type="button" class="kc-chip plus" data-mat-plus>${LL.icon('plus')}<span>${m.length ? 'Material' : 'Material dazunehmen'}</span></button>${g.lade ? `<div class="kc-lade"><b>${esc(g.lade.name)}</b> <span class="leise">${esc(g.lade.text)}${g.lade.p ? ` – ${Math.round(g.lade.p * 100)} %` : ''}</span><div class="lade-balken"><span></span></div></div>` : ''}`;
+        <button type="button" class="kc-chip plus" data-mat-plus>${LL.icon('plus')}<span>${m.length ? 'Material' : 'Material dazunehmen'}</span></button>${g.lade ? `<div class="kc-lade"><b translate="no">${esc(g.lade.name)}</b> <span class="leise">${esc(g.lade.text)}${g.lade.p ? ` – ${Math.round(g.lade.p * 100)} %` : ''}</span><div class="lade-balken"><span></span></div></div>` : ''}`;
     };
     const zeichnen = () => {
       const kopf = !mitKi ? `<div class="kc-info">${LL.icon('gluehbirne')}<p><b>So geht's:</b> Schreib deine Frage und tipp auf ${LL.icon('einfuegen')}. Die Frage wird mit allem Nötigen kopiert. Füg sie in deine KI-App ein (ChatGPT, Gemini, Claude …) und die Antwort hier wieder ein.${LL.CLAUDE_LINK && !LL.claude ? ` Ohne Kopieren: <a href="${LL.CLAUDE_LINK}" target="_blank" rel="noopener">In Claude öffnen</a> (mit deinem Claude-Konto).` : ''}</p></div>`

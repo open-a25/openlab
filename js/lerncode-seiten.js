@@ -26,7 +26,7 @@
     {id: 'claude', name: 'Claude', url: 'https://claude.ai/new', datei: 'Datei mit + anhängen.', kopie: 'Unter der Antwort auf „Kopieren“ tippen.'}
   ];
   LL.kiWeiter = async (text, was = 'Prompt') => {
-    let ok = true;
+    text += LL.sprachRegel(); let ok = true;
     try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
     const gew = LL.d.profil && LL.d.profil.kiApp;
     const apps = [...LL.KI_APPS].sort((a, b) => (b.id === gew) - (a.id === gew));
@@ -125,9 +125,9 @@
           <section class="karte"><h2>1. Was soll entstehen?</h2><div class="chips" role="group">
             ${[['pruefung', LL.t('Lernstoff für eine Arbeit', 'Lernstoff für eine Prüfung')], ['vokabeln', 'Vokabeln'], ...(LL.lcArten.klausur ? [['klausur', LL.t('Übungs-Klassenarbeit', 'Übungsklausur')]] : []), ...(LL.lcArten.altklausur && !LL.schule() ? [['altklausur', 'Altklausur aufbereiten']] : [])].map(([k, t]) => `<button class="chip" data-art="${k}" aria-pressed="${st.art === k}">${esc(t)}</button>`).join('')}
           </div><p class="leise klein">${st.art === 'pruefung' ? LL.t('Themen mit Stichpunkten, Karteikarten und Fragen – direkt in deiner Arbeit zum Üben.', 'Themen, Zusammenfassungen und Aufgaben mit Fundstellen.') : st.art === 'vokabeln' ? 'Die KI zieht die Wörter aus deiner Liste, auch aus Fotos.' : st.art === 'klausur' ? 'Weiter im Klausurgenerator: dort stellst du Aufbau und Themen ein.' : 'Aufgaben aus alten Klausuren nach Themen ordnen und den Aufbau erkennen.'}</p></section>
-          ${st.art === 'klausur' ? `<section class="karte"><p>${ex.length ? 'Wähle die Prüfung und öffne den Klausurgenerator.' : 'Leg zuerst eine Prüfung mit Themen an.'}</p>${ex.length ? `<label class="feld"><span>Prüfung</span><select data-pid>${ex.map(p => `<option value="${p.id}" ${p.id === st.pid ? 'selected' : ''}>${esc(p.titel)}</option>`).join('')}</select></label><button class="kn haupt gross" data-klausur>Zum Klausurgenerator</button>` : '<a class="kn haupt" href="#/pruefung-neu">Neue Prüfung</a>'}</section>` : `
+          ${st.art === 'klausur' ? `<section class="karte"><p>${ex.length ? 'Wähle die Prüfung und öffne den Klausurgenerator.' : 'Leg zuerst eine Prüfung mit Themen an.'}</p>${ex.length ? `<label class="feld"><span>Prüfung</span><select data-pid>${ex.map(p => `<option translate="no" value="${p.id}" ${p.id === st.pid ? 'selected' : ''}>${esc(p.titel)}</option>`).join('')}</select></label><button class="kn haupt gross" data-klausur>Zum Klausurgenerator</button>` : '<a class="kn haupt" href="#/pruefung-neu">Neue Prüfung</a>'}</section>` : `
           <section class="karte"><h2>2. ${st.art === 'vokabeln' ? 'Welche Sprachen?' : LL.t('Für welche Arbeit?', 'Für welche Prüfung?')}</h2>
-            ${st.art === 'vokabeln' ? LL.sprachWahl(st.sprachen) : `<label class="feld"><span>${LL.t('Arbeit', 'Prüfung')}</span><select data-pid><option value="">Neu anlegen</option>${ex.map(p => `<option value="${p.id}" ${p.id === st.pid ? 'selected' : ''}>${esc(p.titel)}</option>`).join('')}</select></label>
+            ${st.art === 'vokabeln' ? LL.sprachWahl(st.sprachen) : `<label class="feld"><span>${LL.t('Arbeit', 'Prüfung')}</span><select data-pid><option value="">Neu anlegen</option>${ex.map(p => `<option translate="no" value="${p.id}" ${p.id === st.pid ? 'selected' : ''}>${esc(p.titel)}</option>`).join('')}</select></label>
             ${st.pid ? '' : `<label class="feld"><span>Name</span><input data-neu-titel value="${esc(st.neuTitel)}" placeholder="${LL.t('z. B. Bio-Arbeit Zelle', 'z. B. Statistik I')}" maxlength="80"></label>`}`}
           </section>
           <section class="karte"><h2>3. Welches Material?</h2>
@@ -186,7 +186,7 @@
     titel: 'Auftrag', bereich: 'mehr', zurueck: 'lerncode', hilfe: 'auftrag',
     zeige: (el, [id]) => {
       const a = auftrag(id); if (!a) { LL.gehe('lerncode', true); return; }
-      $('.kopf h1').textContent = a.titel || 'Auftrag';
+      if (a.titel) LL.eigenerTitel(a.titel); else $('.kopf h1').textContent = 'Auftrag';
       const zeichne = () => {
         const n = a.teile.length, f = fertig(a); const offen = offeneEintraege(a); const gut = offen.filter(e => e.ok).length;
         const ki = LL.ki && LL.ki.bereit();
@@ -198,7 +198,7 @@
           </section>
           <div class="teile">${a.teile.map((t, i) => { const ok = t.eintraege.filter(e => e.ok).length; const kaputt = t.eintraege.length - ok; return `<section class="karte teil ${t.status === 'fertig' ? 'fertig' : ''}" data-teil="${t.id}">
             <div class="karte-kopf"><h3>${n > 1 ? `${i + 1}. ` : ''}${esc(t.name)}</h3>${t.status === 'fertig' ? `<span class="marke-klein gut">${LL.icon('haken')} fertig</span>` : ''}</div>
-            ${t.text ? `<p class="leise klein">Text aus der App, ${Math.round(t.text.length / 1000) || 1} 000 Zeichen. Bilder fehlen.</p>` : `<p class="leise klein">${LL.t('Häng diese Datei in der KI an:', 'Datei in der KI anhängen:')} <b>${esc(t.dateien.join(', ') || 'deine Datei')}</b></p>`}
+            ${t.text ? `<p class="leise klein">Text aus der App, ${Math.round(t.text.length / 1000) || 1} 000 Zeichen. Bilder fehlen.</p>` : `<p class="leise klein">${LL.t('Häng diese Datei in der KI an:', 'Datei in der KI anhängen:')} <b translate="no">${esc(t.dateien.join(', ') || 'deine Datei')}</b></p>`}
             ${t.eintraege.length ? `<p class="klein">${mehrzahl(ok, 'Eintrag', 'Einträge')} gelesen${kaputt ? `, ${kaputt} unvollständig` : ''}.</p>` : ''}
             ${t.weiter ? `<p class="warn-box klein">${LL.icon('auge')} Die Antwort war noch nicht vollständig.</p>` : ''}
             <div class="kn-reihe">
@@ -302,13 +302,13 @@
         el.innerHTML = `
           ${a.beispiel ? `<p class="warn-box">${LL.icon('gluehbirne')} Das ist das Beispiel. Speichern ist erlaubt – es landet als eigene ${LL.t('Arbeit', 'Prüfung')} mit dem Namen „${esc(a.titel)}“ und lässt sich wieder löschen.</p>` : ''}
           <section class="karte"><h2>${mehrzahl(gut.length, 'Eintrag', 'Einträge')} erkannt</h2>
-            <p class="leise klein">${[doppelt ? `${mehrzahl(doppelt, 'doppelter Eintrag', 'doppelte Einträge')} entfernt` : '', schonDa ? `${schonDa} ${schonDa === 1 ? 'ist' : 'sind'} schon vorhanden (abgewählt)` : '', kaputt.length ? `${kaputt.length} unvollständig` : ''].filter(Boolean).join(' · ') || 'Schau alles durch. Häkchen weg = wird nicht gespeichert.'}</p>
+            <p class="leise klein">${[doppelt ? `${mehrzahl(doppelt, 'doppelter Eintrag', 'doppelte Einträge')} entfernt` : '', schonDa ? (schonDa === 1 ? 'Einer ist schon vorhanden (abgewählt)' : `${schonDa} sind schon vorhanden (abgewählt)`) : '', kaputt.length ? `${kaputt.length} unvollständig` : ''].filter(Boolean).join(' · ') || 'Schau alles durch. Häkchen weg = wird nicht gespeichert.'}</p>
             <p class="leise klein">${LL.icon('auge')} ${LL.t('Die KI kann sich irren. Prüf die Inhalte mit deinem Material.', 'KI-Inhalte können Fehler enthalten. Mit dem Material abgleichen.')}</p></section>
           ${hinweise.length ? `<section class="karte warn-box"><h3>${LL.icon('gluehbirne')} Die KI meldet</h3><ul>${hinweise.flatMap(h => [].concat(h.f.text)).filter(Boolean).map(h => `<li>${esc(h)}</li>`).join('')}</ul></section>` : ''}
           <section class="karte"><h2>Speichern in</h2>
-            ${vok ? `<label class="feld"><span>Set</span><select data-set><option value="">Neues Set</option>${LL.d.sets.map(s => `<option value="${s.id}" ${s.id === st.setId ? 'selected' : ''}>${esc(s.titel)}</option>`).join('')}</select></label>
+            ${vok ? `<label class="feld"><span>Set</span><select data-set><option value="">Neues Set</option>${LL.d.sets.map(s => `<option translate="no" value="${s.id}" ${s.id === st.setId ? 'selected' : ''}>${esc(s.titel)}</option>`).join('')}</select></label>
               ${set ? `<p class="leise klein">${esc(LL.setSprachen(set))}</p>` : `<label class="feld"><span>Name des Sets</span><input data-set-titel value="${esc(st.setTitel)}" maxlength="80" placeholder="z. B. Unit 3"></label>${LL.sprachWahl(st.sprachen)}`}`
-            : `<label class="feld"><span>${LL.t('Arbeit', 'Prüfung')}</span><select data-pid><option value="">Neu anlegen</option>${LL.ex.liste().map(x => `<option value="${x.id}" ${x.id === st.pid ? 'selected' : ''}>${esc(x.titel)}</option>`).join('')}</select></label>
+            : `<label class="feld"><span>${LL.t('Arbeit', 'Prüfung')}</span><select data-pid><option value="">Neu anlegen</option>${LL.ex.liste().map(x => `<option translate="no" value="${x.id}" ${x.id === st.pid ? 'selected' : ''}>${esc(x.titel)}</option>`).join('')}</select></label>
               ${p ? '' : `<label class="feld"><span>Name</span><input data-neu-titel value="${esc(st.neuTitel)}" maxlength="80"></label>`}`}
           </section>
           ${gut.some(e => e.block === 'thema') ? `<section class="karte"><h2>Themen</h2><ul class="lc-liste">${gut.filter(e => e.block === 'thema').map(zeile).join('')}</ul></section>` : ''}

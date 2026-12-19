@@ -74,18 +74,27 @@
     return null;
   };
   LL.seite('pruefungen', {
-    titel: 'ExamLab', hilfe: 'pruefungen',
+    titel: 'ExamLab', untertitel: () => LL.bereichInfo.pruefungen().kurz, hilfe: 'pruefungen',
     zeige: el => {
-      const liste = ex.liste().slice().sort((a, b) => (a.datum || '9999').localeCompare(b.datum || '9999'));
+      /* Die nächste zuerst, ohne Datum danach, vergangene zugeklappt */
+      const alle = ex.liste().slice(); const nachDatum = (a, b) => (a.datum || '').localeCompare(b.datum || '');
+      const kommend = alle.filter(p => p.datum && ex.tage(p) >= 0).sort(nachDatum);
+      const ohne = alle.filter(p => !p.datum).sort((a, b) => (b.erstellt || 0) - (a.erstellt || 0));
+      const vorbei = alle.filter(p => p.datum && ex.tage(p) < 0).sort((a, b) => nachDatum(b, a));
+      let pi = 0;
+      const karte = p => { const r = ex.stand(p); const t = ex.tage(p); return `<a class="karte set-karte" href="#/pruefung/${p.id}">
+          <div class="set-karte-kopf">${window.LA ? `<span class="ol-bild f${(++pi) % 4 + 1}">${LA.bild('ck')}</span>` : ''}<b translate="no">${esc(p.titel)}</b>${p.beispiel ? '<span class="marke-klein">Beispiel</span>' : ''}</div>
+          <small class="leise">${[p.bereich ? `<span translate="no">${esc(p.bereich)}</span>` : '', p.datum ? `${ex.datumText(p)} · <b class="${t != null && t >= 0 && t <= 3 ? 'bald' : ''}">${ex.tageText(p)}</b>` : '', mehrzahl(p.themen.length, 'Thema', 'Themen')].filter(Boolean).join(' · ')}</small>
+          ${ex.balken(r)}<small>${r.n ? `${r.sitzt} von ${r.n} ${r.n === 1 ? 'Aufgabe sitzt' : 'Aufgaben sitzen'}${r.faellig ? ` · <b>${r.faellig} dran</b>` : ''}` : 'Noch keine Aufgaben'}</small></a>`; };
       el.innerHTML = `
+        <p class="bereich-satz">${esc(LL.bereichInfo.pruefungen().satz)} <a href="#/vokabeln">Sprachen: VocabLab</a></p>
         <div class="kn-reihe"><a class="kn haupt gross" href="#/pruefung-neu">${LL.icon('plus')} ${LL.t('Neue Arbeit', 'Neue Prüfung')}</a></div>
-        ${liste.length ? `<div class="set-gitter">${liste.map((p, pi) => { const r = ex.stand(p); const t = ex.tage(p); return `<a class="karte set-karte" href="#/pruefung/${p.id}">
-          <div class="set-karte-kopf">${window.LA ? `<span class="ol-bild f${(pi + 1) % 4 + 1}">${LA.bild('ck')}</span>` : ''}<b translate="no">${esc(p.titel)}</b>${p.beispiel ? '<span class="marke-klein">Beispiel</span>' : ''}</div>
-          <small class="leise">${[esc(p.bereich), p.datum ? `${ex.datumText(p)} · <b class="${t != null && t >= 0 && t <= 3 ? 'bald' : ''}">${ex.tageText(p)}</b>` : '', mehrzahl(p.themen.length, 'Thema', 'Themen')].filter(Boolean).join(' · ')}</small>
-          ${ex.balken(r)}<small>${r.n ? `${r.sitzt} von ${r.n} ${r.n === 1 ? 'Aufgabe sitzt' : 'Aufgaben sitzen'}${r.faellig ? ` · <b>${r.faellig} dran</b>` : ''}` : 'Noch keine Aufgaben'}</small></a>`; }).join('')}</div>`
-        : `<section class="karte mitte">${LL.szene('pruefung')}<p>${LL.t('Hier bereitest du dich auf Klassenarbeiten und Tests vor.', 'Hier planst du Prüfungen und übst gezielt dafür.')}</p>
-          <p class="leise klein">${LL.t('Du legst eine Arbeit an, wählst Themen und machst dir Aufgaben, Karteikarten und Checklisten. Alles ohne KI.', 'Prüfung anlegen, Themen festlegen, eigene Aufgaben, Karten und Checklisten erstellen. Alles ohne KI, mehrere Prüfungen gleichzeitig.')}</p>
-          <button class="kn" data-beispiel>${LL.icon('auge')} Beispiel ansehen</button></section>`}`;
+        ${kommend.length ? `<section class="gruppe"><h2 class="abschnitt">Demnächst</h2><div class="set-gitter">${kommend.map(karte).join('')}</div></section>` : ''}
+        ${ohne.length ? `<section class="gruppe"><h2 class="abschnitt">Ohne Datum</h2><div class="set-gitter">${ohne.map(karte).join('')}</div></section>` : ''}
+        ${vorbei.length ? `<details class="gruppe"><summary><h2 class="abschnitt">Vorbei (${vorbei.length})</h2></summary><div class="set-gitter">${vorbei.map(karte).join('')}</div></details>` : ''}
+        ${alle.length ? '' : `<section class="karte mitte">${LL.szene('pruefung')}<p><b>${LL.t('Noch keine Arbeit.', 'Noch keine Prüfung.')}</b></p>
+          <p class="leise">${LL.t('Leg eine Arbeit an, zum Beispiel „Bio-Arbeit am Freitag“. Dann sammelst du Themen, Fachbegriffe und Aufgaben und übst bis zum Termin.', 'Leg eine Prüfung an. Dann sammelst du Themen, Fachbegriffe und Aufgaben und übst bis zum Termin.')}</p>
+          <div class="kn-reihe mitte"><a class="kn haupt" href="#/pruefung-neu">${LL.icon('plus')} ${LL.t('Erste Arbeit anlegen', 'Erste Prüfung anlegen')}</a><button class="kn" data-beispiel>${LL.icon('auge')} Beispiel ansehen</button></div></section>`}`;
       const b = el.querySelector('[data-beispiel]'); if (b) b.onclick = () => { const p = ex.beispiel(); LL.gehe('pruefung/' + p.id); };
     }
   });
@@ -139,7 +148,7 @@
       }
       if (t.hasAttribute('data-abbruch')) history.back();
       if (t.hasAttribute('data-speichern')) {
-        lesen(); if (!p.titel) { LL.meldung('Gib der ' + ex.wort() + ' einen Namen.', 'warn'); $('[data-titel]', el).focus(); return; }
+        lesen(); if (!p.titel) { LL.meldung(LL.t('Gib der Arbeit einen Namen.', 'Gib der Prüfung einen Namen.'), 'warn'); $('[data-titel]', el).focus(); return; }
         let neuT = themen.filter(x => x.titel.trim()).map(x => ({...x, titel: x.titel.trim()}));
         if (!neuT.length) neuT = [{id: neueId(), titel: 'Allgemein', stichpunkte: [], checkliste: [], quellen: []}];
         const weg = p.themen.filter(x => !neuT.some(y => y.id === x.id)); const wegA = p.aufgaben.filter(a => weg.some(x => x.id === a.thema));
@@ -164,7 +173,7 @@
     titel: 'Themen und Aufgaben', bereich: 'pruefungen', zurueck: a => 'pruefung/' + a[0], hilfe: 'pruefung',
     zeige: (el, [id]) => {
       const p = ex.von(id); if (!p) { el.innerHTML = `<div class="karte"><p>Diese ${ex.wort()} gibt es nicht mehr.</p><a class="kn" href="#/pruefungen">Zur Übersicht</a></div>`; return; }
-      $('.kopf h1').textContent = p.titel;
+      LL.eigenerTitel(p.titel);
       const zeichne = () => {
         const r = ex.stand(p); const t = ex.tage(p); const offenTh = p.themen.filter(th => !th.einschaetzung);
         const typen = new Set(ex.eintraege(p).map(x => x.a.typ)); const spiele = LL.schule() || LL.d.profil.spiele !== false;
@@ -180,7 +189,7 @@
           </section>
           ${t != null && t > 0 && nichtSicher ? `<aside class="tipp vorschlag">${LL.icon('kalender')}<p><b>Vorschlag:</b> ${LL.t(`Bis zur Arbeit sind es ${mehrzahl(t, 'Tag', 'Tage')}. ${mehrzahl(nichtSicher, 'Thema sitzt', 'Themen sitzen')} noch nicht ganz.`, `${mehrzahl(t, 'Tag', 'Tage')} bis zur Prüfung, ${mehrzahl(nichtSicher, 'Thema', 'Themen')} noch nicht sicher.`)} ${t >= nichtSicher ? `Wenn du ${t >= 2 * nichtSicher ? 'jeden zweiten Tag' : 'an den meisten Tagen'} ein Thema übst, kommst du einmal durch alle.` : `Etwa ${Math.ceil(nichtSicher / t)} Themen pro Tag reichen für einen Durchgang.`} Wann du lernst, entscheidest du selbst.</p></aside>` : ''}
           ${offenTh.length ? `<section class="karte"><h2>${LL.t('Wie gut kannst du das schon?', 'Wissensstand einschätzen')}</h2><p class="leise klein">${LL.t('Schätz dich ehrlich ein. Das ist nur für dich.', 'Selbsteinschätzung je Thema. Sie steht getrennt von den Übungsdaten.')}</p>
-            ${offenTh.map(th => `<div class="einsch-zeile"><b>${esc(th.titel)}</b><div class="chips">${EINSCH.map(([w, n]) => `<button class="chip" data-einsch="${th.id}" data-w="${w}" aria-pressed="false">${n()}</button>`).join('')}</div></div>`).join('')}</section>` : ''}
+            ${offenTh.map(th => `<div class="einsch-zeile"><b translate="no">${esc(th.titel)}</b><div class="chips">${EINSCH.map(([w, n]) => `<button class="chip" data-einsch="${th.id}" data-w="${w}" aria-pressed="false">${n()}</button>`).join('')}</div></div>`).join('')}</section>` : ''}
           <section class="karte">
             <div class="karte-kopf"><h2>${LL.icon('luecke')} Lückenkarte</h2></div>
             <p class="leise klein">${LL.t('Für jedes Thema: was schon sitzt und was nicht. Nur aus deinen Übungen.', 'Je Thema: Stand aus echten Übungsdaten. Selbsteinschätzung separat.')}</p>
@@ -188,7 +197,7 @@
               const zustand = !s.n ? 'Noch keine Aufgaben' : !geuebt ? 'Noch nicht geübt' : [s.sitzt && `${s.sitzt} ${s.sitzt === 1 ? 'sitzt' : 'sitzen'}`, s.lernen && `${s.lernen} im Lernen`, s.neu && `${s.neu} neu`, s.fehler && `<b class="schlecht">${s.fehler} im Fehlerheft</b>`].filter(Boolean).join(' · ');
               const luecke = s.fehler > 0;
               return `<a class="luecke-zeile ${luecke ? 'luecke' : ''} ${s.n && s.sitzt === s.n ? 'sicher' : ''}" href="#/thema/${p.id}/${th.id}">
-                <span class="luecke-kopf"><b>${esc(th.titel)}</b>${LL.icon('weiter')}</span>${s.n ? ex.balken(s) : '<div class="balken3 leer"></div>'}
+                <span class="luecke-kopf"><b translate="no">${esc(th.titel)}</b>${LL.icon('weiter')}</span>${s.n ? ex.balken(s) : '<div class="balken3 leer"></div>'}
                 <small>${zustand}${th.blatt ? ` · Leeres Blatt: ${th.blatt.gewusst} von ${th.blatt.gesamt}` : ''}${th.checkliste && th.checkliste.length ? ` · Checkliste ${th.checkliste.filter(c => c.erledigt).length}/${th.checkliste.length}` : ''}</small>
                 ${e ? `<small class="leise">Deine Einschätzung: ${e[1]()}</small>` : ''}</a>`; }).join('')}</div>
             <p class="leise klein legende"><span class="punkt sitzt"></span>${LL.t('sitzt: mehrmals mit Abstand gewusst', 'sitzt: mehrfach mit Abstand richtig')} · <span class="punkt lernen"></span>im Lernen · <span class="punkt falsch"></span>Lücke: im Fehlerheft</p>
@@ -216,13 +225,13 @@
     titel: 'Thema', bereich: 'pruefungen', zurueck: a => 'pruefung/' + a[0], hilfe: 'thema',
     zeige: (el, [pid, tid]) => {
       const p = ex.von(pid); const th = p && ex.thema(p, tid); if (!th) { LL.gehe(p ? 'pruefung/' + pid : 'pruefungen', true); return; }
-      $('.kopf h1').textContent = th.titel; th.checkliste = th.checkliste || []; th.stichpunkte = th.stichpunkte || []; th.quellen = th.quellen || [];
+      LL.eigenerTitel(th.titel); th.checkliste = th.checkliste || []; th.stichpunkte = th.stichpunkte || []; th.quellen = th.quellen || [];
       let stichEdit = false;
       const zeichne = () => {
         const s = ex.stand(p, th.id); const aufg = p.aufgaben.filter(a => a.thema === th.id);
         el.innerHTML = `
           <section class="karte">
-            <p class="leise klein">${esc(p.titel)}</p>
+            <p class="leise klein" translate="no">${esc(p.titel)}</p>
             ${s.n ? ex.balken(s) + `<p class="klein">${s.sitzt} von ${s.n} sitzen${s.fehler ? ` · ${s.fehler} im Fehlerheft` : ''}</p>` : ''}
             <p class="feld-titel">${LL.t('So schätze ich mich ein', 'Selbsteinschätzung')}</p>
             <div class="chips">${EINSCH.map(([w, n]) => `<button class="chip" data-einsch="${w}" aria-pressed="${th.einschaetzung === w}">${n()}</button>`).join('')}</div>
@@ -266,40 +275,94 @@
     }
   });
 
-  /* ---------- Beispielprüfungen (als Beispiel gekennzeichnet und löschbar) ---------- */
-  ex.beispiel = () => {
-    const id = neueId(); const th = (titel, stichpunkte) => ({id: neueId(), titel, stichpunkte, checkliste: [], quellen: []});
-    const in21 = tagIso(new Date(Date.now() + 21 * TAG));
-    let p;
-    if (LL.schule()) {
-      const zelle = th('Die Pflanzenzelle', ['Zellwand: gibt der Zelle Form und Festigkeit', 'Zellmembran: grenzt die Zelle ab und regelt, welche Stoffe hinein- und hinausgehen', 'Zellkern: steuert die Zelle und enthält die Erbinformation', 'Zellplasma: füllt die Zelle aus', 'Chloroplasten: hier findet die Fotosynthese statt', 'Vakuole: speichert Zellsaft']);
-      const foto = th('Fotosynthese', ['Ausgangsstoffe: Kohlenstoffdioxid und Wasser', 'Energie kommt aus dem Licht', 'Es entstehen Traubenzucker und Sauerstoff', 'Ort: Chloroplasten, grüner Farbstoff Chlorophyll', 'Wortgleichung: Kohlenstoffdioxid + Wasser → Traubenzucker + Sauerstoff']);
-      const mikro = th('Mikroskopieren', ['Präparat: Objektträger, Wassertropfen, Deckgläschen', 'Deckgläschen schräg auflegen, damit keine Luftblasen entstehen', 'Immer mit der kleinsten Vergrößerung beginnen']);
-      p = {id, titel: 'Beispiel: Bio-Arbeit – Zelle und Fotosynthese', bereich: 'Biologie', datum: in21, material: [], beispiel: true, erstellt: Date.now(), themen: [zelle, foto, mikro], aufgaben: [
-        {id: neueId(), thema: zelle.id, typ: 'karte', vorne: {text: 'Chloroplast'}, hinten: {text: 'Zellbestandteil, in dem die Fotosynthese stattfindet. Er enthält den grünen Farbstoff Chlorophyll.'}},
-        {id: neueId(), thema: zelle.id, typ: 'karte', vorne: {text: 'Vakuole'}, hinten: {text: 'Speichert Zellsaft, also Wasser mit gelösten Stoffen. Sie hält die Pflanzenzelle prall.'}},
-        {id: neueId(), thema: zelle.id, typ: 'sortieren', frage: 'Was gibt es nur in Pflanzenzellen, was in Pflanzen- und Tierzellen?', gruppen: [{name: 'Nur in Pflanzenzellen', begriffe: ['Zellwand', 'Chloroplasten', 'Große Vakuole']}, {name: 'In beiden', begriffe: ['Zellkern', 'Zellmembran', 'Zellplasma']}]},
-        {id: neueId(), thema: zelle.id, typ: 'fehler', aussage: 'Der Zellkern enthält die Erbinformation.', stimmt: true, erklaerung: 'Das stimmt. Der Zellkern steuert die Zelle.'},
-        {id: neueId(), thema: foto.id, typ: 'mc', frage: 'Welche Stoffe braucht eine Pflanze für die Fotosynthese?', optionen: [{t: 'Kohlenstoffdioxid', richtig: true}, {t: 'Wasser', richtig: true}, {t: 'Sauerstoff', richtig: false}, {t: 'Traubenzucker', richtig: false}], erklaerung: 'Dazu kommt Licht als Energiequelle. Sauerstoff und Traubenzucker entstehen erst.'},
-        {id: neueId(), thema: foto.id, typ: 'fehler', aussage: 'Bei der Fotosynthese nehmen Pflanzen Sauerstoff auf und geben Kohlenstoffdioxid ab.', stimmt: false, korrektur: 'Bei der Fotosynthese nehmen Pflanzen Kohlenstoffdioxid auf und geben Sauerstoff ab.'},
-        {id: neueId(), thema: foto.id, typ: 'offen', frage: 'Erkläre, warum Pflanzen ohne Licht nicht wachsen können.', stichpunkte: ['Licht liefert die Energie für die Fotosynthese', 'Ohne Fotosynthese entsteht kein Traubenzucker', 'Traubenzucker braucht die Pflanze als Baustoff und Energiequelle zum Wachsen']},
-        {id: neueId(), thema: mikro.id, typ: 'reihenfolge', frage: 'Bring die Schritte für ein Zwiebelhaut-Präparat in die richtige Reihenfolge.', schritte: ['Einen Wassertropfen auf den Objektträger geben', 'Ein Stück Zwiebelhaut mit der Pinzette abziehen', 'Die Zwiebelhaut in den Wassertropfen legen', 'Das Deckgläschen schräg auflegen und langsam absenken', 'Mit der kleinsten Vergrößerung mikroskopieren']}
-      ]};
-    } else {
-      const lage = th('Lagemaße', ['Modus: häufigster Wert', 'Median: mittlerer Wert der geordneten Reihe', 'Arithmetisches Mittel: Summe der Werte geteilt durch ihre Anzahl', 'Median ist robust gegenüber Ausreißern, das Mittel nicht']);
-      const streu = th('Streuungsmaße', ['Spannweite: Maximum minus Minimum', 'Varianz: mittlere quadrierte Abweichung vom Mittelwert', 'Standardabweichung: Wurzel der Varianz, gleiche Einheit wie die Daten', 'Interquartilsabstand: Q3 minus Q1, robust gegenüber Ausreißern']);
-      const korr = th('Korrelation', ['r liegt zwischen −1 und +1', 'Vorzeichen zeigt die Richtung, Betrag die Stärke', 'Pearson-r misst nur lineare Zusammenhänge', 'Korrelation allein belegt keine Ursache']);
-      p = {id, titel: 'Beispiel: Statistik I – Klausur', bereich: 'Statistik I', datum: in21, material: [], beispiel: true, erstellt: Date.now(), themen: [lage, streu, korr], aufgaben: [
-        {id: neueId(), thema: lage.id, typ: 'karte', vorne: {text: 'Median'}, hinten: {text: 'Der Wert, der in der geordneten Reihe in der Mitte liegt. Robust gegenüber Ausreißern.'}},
-        {id: neueId(), thema: lage.id, typ: 'offen', frage: 'Daten: 2, 4, 4, 5, 10. Berechne Mittelwert und Median und erkläre den Unterschied.', stichpunkte: ['Mittelwert = 25 / 5 = 5', 'Median = 4', 'Der Ausreißer 10 zieht den Mittelwert nach oben, den Median nicht']},
-        {id: neueId(), thema: lage.id, typ: 'mc', frage: 'Welche Kennwerte sind robust gegenüber Ausreißern?', optionen: [{t: 'Median', richtig: true}, {t: 'Interquartilsabstand', richtig: true}, {t: 'Arithmetisches Mittel', richtig: false}, {t: 'Spannweite', richtig: false}]},
-        {id: neueId(), thema: streu.id, typ: 'reihenfolge', frage: 'Ordne die Rechenschritte für die Stichprobenvarianz.', schritte: ['Mittelwert berechnen', 'Abweichung jedes Werts vom Mittelwert bilden', 'Abweichungen quadrieren', 'Quadrate aufsummieren', 'Summe durch n − 1 teilen']},
-        {id: neueId(), thema: streu.id, typ: 'sortieren', frage: 'Lagemaß oder Streuungsmaß?', gruppen: [{name: 'Lagemaß', begriffe: ['Modus', 'Median', 'Arithmetisches Mittel']}, {name: 'Streuungsmaß', begriffe: ['Varianz', 'Standardabweichung', 'Spannweite', 'Interquartilsabstand']}]},
-        {id: neueId(), thema: streu.id, typ: 'fehler', aussage: 'Die Standardabweichung ist die Quadratwurzel der Varianz.', stimmt: true},
-        {id: neueId(), thema: korr.id, typ: 'fehler', aussage: 'Ein Korrelationskoeffizient von r = −0,8 zeigt einen schwachen Zusammenhang.', stimmt: false, korrektur: 'r = −0,8 zeigt einen starken negativen Zusammenhang.', erklaerung: 'Das Vorzeichen gibt die Richtung an, der Betrag die Stärke.'},
-        {id: neueId(), thema: korr.id, typ: 'fehler', aussage: 'Aus einer hohen Korrelation folgt, dass ein Merkmal das andere verursacht.', stimmt: false, korrektur: 'Korrelation allein sagt nichts über Ursache und Wirkung.'}
-      ]};
+  /* ---------- Beispielprüfungen (als Beispiel gekennzeichnet und löschbar), passend zur Sprache der App ---------- */
+  /* i18n-aus: Lerninhalte, keine Oberfläche */
+  const BEISPIEL = {
+    de: {
+      schule: {titel: 'Beispiel: Bio-Arbeit – Zelle und Fotosynthese', bereich: 'Biologie', themen: [
+        ['Die Pflanzenzelle', ['Zellwand: gibt der Zelle Form und Festigkeit', 'Zellmembran: grenzt die Zelle ab und regelt, welche Stoffe hinein- und hinausgehen', 'Zellkern: steuert die Zelle und enthält die Erbinformation', 'Zellplasma: füllt die Zelle aus', 'Chloroplasten: hier findet die Fotosynthese statt', 'Vakuole: speichert Zellsaft']],
+        ['Fotosynthese', ['Ausgangsstoffe: Kohlenstoffdioxid und Wasser', 'Energie kommt aus dem Licht', 'Es entstehen Traubenzucker und Sauerstoff', 'Ort: Chloroplasten, grüner Farbstoff Chlorophyll', 'Wortgleichung: Kohlenstoffdioxid + Wasser → Traubenzucker + Sauerstoff']],
+        ['Mikroskopieren', ['Präparat: Objektträger, Wassertropfen, Deckgläschen', 'Deckgläschen schräg auflegen, damit keine Luftblasen entstehen', 'Immer mit der kleinsten Vergrößerung beginnen']]], aufgaben: [
+        [0, 'karte', {vorne: {text: 'Chloroplast'}, hinten: {text: 'Zellbestandteil, in dem die Fotosynthese stattfindet. Er enthält den grünen Farbstoff Chlorophyll.'}}],
+        [0, 'karte', {vorne: {text: 'Vakuole'}, hinten: {text: 'Speichert Zellsaft, also Wasser mit gelösten Stoffen. Sie hält die Pflanzenzelle prall.'}}],
+        [0, 'sortieren', {frage: 'Was gibt es nur in Pflanzenzellen, was in Pflanzen- und Tierzellen?', gruppen: [{name: 'Nur in Pflanzenzellen', begriffe: ['Zellwand', 'Chloroplasten', 'Große Vakuole']}, {name: 'In beiden', begriffe: ['Zellkern', 'Zellmembran', 'Zellplasma']}]}],
+        [0, 'fehler', {aussage: 'Der Zellkern enthält die Erbinformation.', stimmt: true, erklaerung: 'Das stimmt. Der Zellkern steuert die Zelle.'}],
+        [1, 'mc', {frage: 'Welche Stoffe braucht eine Pflanze für die Fotosynthese?', optionen: [{t: 'Kohlenstoffdioxid', richtig: true}, {t: 'Wasser', richtig: true}, {t: 'Sauerstoff', richtig: false}, {t: 'Traubenzucker', richtig: false}], erklaerung: 'Dazu kommt Licht als Energiequelle. Sauerstoff und Traubenzucker entstehen erst.'}],
+        [1, 'fehler', {aussage: 'Bei der Fotosynthese nehmen Pflanzen Sauerstoff auf und geben Kohlenstoffdioxid ab.', stimmt: false, korrektur: 'Bei der Fotosynthese nehmen Pflanzen Kohlenstoffdioxid auf und geben Sauerstoff ab.'}],
+        [1, 'offen', {frage: 'Erkläre, warum Pflanzen ohne Licht nicht wachsen können.', stichpunkte: ['Licht liefert die Energie für die Fotosynthese', 'Ohne Fotosynthese entsteht kein Traubenzucker', 'Traubenzucker braucht die Pflanze als Baustoff und Energiequelle zum Wachsen']}],
+        [2, 'reihenfolge', {frage: 'Bring die Schritte für ein Zwiebelhaut-Präparat in die richtige Reihenfolge.', schritte: ['Einen Wassertropfen auf den Objektträger geben', 'Ein Stück Zwiebelhaut mit der Pinzette abziehen', 'Die Zwiebelhaut in den Wassertropfen legen', 'Das Deckgläschen schräg auflegen und langsam absenken', 'Mit der kleinsten Vergrößerung mikroskopieren']}]]},
+      studium: {titel: 'Beispiel: Statistik I – Klausur', bereich: 'Statistik I', themen: [
+        ['Lagemaße', ['Modus: häufigster Wert', 'Median: mittlerer Wert der geordneten Reihe', 'Arithmetisches Mittel: Summe der Werte geteilt durch ihre Anzahl', 'Median ist robust gegenüber Ausreißern, das Mittel nicht']],
+        ['Streuungsmaße', ['Spannweite: Maximum minus Minimum', 'Varianz: mittlere quadrierte Abweichung vom Mittelwert', 'Standardabweichung: Wurzel der Varianz, gleiche Einheit wie die Daten', 'Interquartilsabstand: Q3 minus Q1, robust gegenüber Ausreißern']],
+        ['Korrelation', ['r liegt zwischen −1 und +1', 'Vorzeichen zeigt die Richtung, Betrag die Stärke', 'Pearson-r misst nur lineare Zusammenhänge', 'Korrelation allein belegt keine Ursache']]], aufgaben: [
+        [0, 'karte', {vorne: {text: 'Median'}, hinten: {text: 'Der Wert, der in der geordneten Reihe in der Mitte liegt. Robust gegenüber Ausreißern.'}}],
+        [0, 'offen', {frage: 'Daten: 2, 4, 4, 5, 10. Berechne Mittelwert und Median und erkläre den Unterschied.', stichpunkte: ['Mittelwert = 25 / 5 = 5', 'Median = 4', 'Der Ausreißer 10 zieht den Mittelwert nach oben, den Median nicht']}],
+        [0, 'mc', {frage: 'Welche Kennwerte sind robust gegenüber Ausreißern?', optionen: [{t: 'Median', richtig: true}, {t: 'Interquartilsabstand', richtig: true}, {t: 'Arithmetisches Mittel', richtig: false}, {t: 'Spannweite', richtig: false}]}],
+        [1, 'reihenfolge', {frage: 'Ordne die Rechenschritte für die Stichprobenvarianz.', schritte: ['Mittelwert berechnen', 'Abweichung jedes Werts vom Mittelwert bilden', 'Abweichungen quadrieren', 'Quadrate aufsummieren', 'Summe durch n − 1 teilen']}],
+        [1, 'sortieren', {frage: 'Lagemaß oder Streuungsmaß?', gruppen: [{name: 'Lagemaß', begriffe: ['Modus', 'Median', 'Arithmetisches Mittel']}, {name: 'Streuungsmaß', begriffe: ['Varianz', 'Standardabweichung', 'Spannweite', 'Interquartilsabstand']}]}],
+        [1, 'fehler', {aussage: 'Die Standardabweichung ist die Quadratwurzel der Varianz.', stimmt: true}],
+        [2, 'fehler', {aussage: 'Ein Korrelationskoeffizient von r = −0,8 zeigt einen schwachen Zusammenhang.', stimmt: false, korrektur: 'r = −0,8 zeigt einen starken negativen Zusammenhang.', erklaerung: 'Das Vorzeichen gibt die Richtung an, der Betrag die Stärke.'}],
+        [2, 'fehler', {aussage: 'Aus einer hohen Korrelation folgt, dass ein Merkmal das andere verursacht.', stimmt: false, korrektur: 'Korrelation allein sagt nichts über Ursache und Wirkung.'}]]}
+    },
+    en: {
+      schule: {titel: 'Example: Biology test – Cells and photosynthesis', bereich: 'Biologie', themen: [
+        ['The plant cell', ['Cell wall: gives the cell its shape and strength', 'Cell membrane: surrounds the cell and controls which substances go in and out', 'Nucleus: controls the cell and contains the genetic information', 'Cytoplasm: fills the cell', 'Chloroplasts: this is where photosynthesis takes place', 'Vacuole: stores cell sap']],
+        ['Photosynthesis', ['Starting materials: carbon dioxide and water', 'The energy comes from light', 'Glucose and oxygen are produced', 'Where: in the chloroplasts, green pigment chlorophyll', 'Word equation: carbon dioxide + water → glucose + oxygen']],
+        ['Using a microscope', ['Slide: microscope slide, drop of water, cover slip', 'Lower the cover slip at an angle so that no air bubbles form', 'Always start with the lowest magnification']]], aufgaben: [
+        [0, 'karte', {vorne: {text: 'Chloroplast'}, hinten: {text: 'The part of the cell where photosynthesis takes place. It contains the green pigment chlorophyll.'}}],
+        [0, 'karte', {vorne: {text: 'Vacuole'}, hinten: {text: 'Stores cell sap, which is water with dissolved substances. It keeps the plant cell firm.'}}],
+        [0, 'sortieren', {frage: 'What is found only in plant cells, and what is found in both plant and animal cells?', gruppen: [{name: 'Only in plant cells', begriffe: ['Cell wall', 'Chloroplasts', 'Large vacuole']}, {name: 'In both', begriffe: ['Nucleus', 'Cell membrane', 'Cytoplasm']}]}],
+        [0, 'fehler', {aussage: 'The nucleus contains the genetic information.', stimmt: true, erklaerung: 'That’s right. The nucleus controls the cell.'}],
+        [1, 'mc', {frage: 'Which substances does a plant need for photosynthesis?', optionen: [{t: 'Carbon dioxide', richtig: true}, {t: 'Water', richtig: true}, {t: 'Oxygen', richtig: false}, {t: 'Glucose', richtig: false}], erklaerung: 'Light is also needed as a source of energy. Oxygen and glucose are what is produced.'}],
+        [1, 'fehler', {aussage: 'During photosynthesis, plants take in oxygen and give off carbon dioxide.', stimmt: false, korrektur: 'During photosynthesis, plants take in carbon dioxide and give off oxygen.'}],
+        [1, 'offen', {frage: 'Explain why plants cannot grow without light.', stichpunkte: ['Light provides the energy for photosynthesis', 'Without photosynthesis, no glucose is produced', 'The plant needs glucose as building material and as a source of energy for growth']}],
+        [2, 'reihenfolge', {frage: 'Put the steps for preparing an onion skin slide in the right order.', schritte: ['Put a drop of water on the microscope slide', 'Peel off a piece of onion skin with tweezers', 'Place the onion skin in the drop of water', 'Lower the cover slip at an angle, slowly', 'Look at it with the lowest magnification']}]]},
+      studium: {titel: 'Example: Statistics I – Exam', bereich: 'Statistics I', themen: [
+        ['Measures of central tendency', ['Mode: the most frequent value', 'Median: the middle value of the ordered data', 'Arithmetic mean: the sum of the values divided by their number', 'The median is robust to outliers, the mean is not']],
+        ['Measures of spread', ['Range: maximum minus minimum', 'Variance: mean squared deviation from the mean', 'Standard deviation: square root of the variance, same unit as the data', 'Interquartile range: Q3 minus Q1, robust to outliers']],
+        ['Correlation', ['r lies between −1 and +1', 'The sign shows the direction, the absolute value the strength', 'Pearson’s r only measures linear relationships', 'Correlation alone does not prove causation']]], aufgaben: [
+        [0, 'karte', {vorne: {text: 'Median'}, hinten: {text: 'The value in the middle of the ordered data. Robust to outliers.'}}],
+        [0, 'offen', {frage: 'Data: 2, 4, 4, 5, 10. Calculate the mean and the median and explain the difference.', stichpunkte: ['Mean = 25 / 5 = 5', 'Median = 4', 'The outlier 10 pulls the mean up, but not the median']}],
+        [0, 'mc', {frage: 'Which statistics are robust to outliers?', optionen: [{t: 'Median', richtig: true}, {t: 'Interquartile range', richtig: true}, {t: 'Arithmetic mean', richtig: false}, {t: 'Range', richtig: false}]}],
+        [1, 'reihenfolge', {frage: 'Put the steps for calculating the sample variance in order.', schritte: ['Calculate the mean', 'Find the deviation of each value from the mean', 'Square the deviations', 'Add up the squares', 'Divide the sum by n − 1']}],
+        [1, 'sortieren', {frage: 'Measure of central tendency or measure of spread?', gruppen: [{name: 'Central tendency', begriffe: ['Mode', 'Median', 'Arithmetic mean']}, {name: 'Spread', begriffe: ['Variance', 'Standard deviation', 'Range', 'Interquartile range']}]}],
+        [1, 'fehler', {aussage: 'The standard deviation is the square root of the variance.', stimmt: true}],
+        [2, 'fehler', {aussage: 'A correlation coefficient of r = −0.8 shows a weak relationship.', stimmt: false, korrektur: 'r = −0.8 shows a strong negative relationship.', erklaerung: 'The sign gives the direction, the absolute value the strength.'}],
+        [2, 'fehler', {aussage: 'A high correlation means that one variable causes the other.', stimmt: false, korrektur: 'Correlation alone says nothing about cause and effect.'}]]}
+    },
+    fr: {
+      schule: {titel: 'Exemple : contrôle de SVT – la cellule et la photosynthèse', bereich: 'Biologie', themen: [
+        ['La cellule végétale', ['Paroi : donne sa forme et sa solidité à la cellule', 'Membrane : délimite la cellule et contrôle les substances qui entrent et qui sortent', 'Noyau : dirige la cellule et contient l’information génétique', 'Cytoplasme : remplit la cellule', 'Chloroplastes : c’est là qu’a lieu la photosynthèse', 'Vacuole : stocke le suc cellulaire']],
+        ['La photosynthèse', ['Ce qu’il faut : du dioxyde de carbone et de l’eau', 'L’énergie vient de la lumière', 'Il se forme du glucose et du dioxygène', 'Où : dans les chloroplastes, pigment vert : la chlorophylle', 'Bilan : dioxyde de carbone + eau → glucose + dioxygène']],
+        ['Utiliser le microscope', ['Préparation : lame, goutte d’eau, lamelle', 'Poser la lamelle en biais pour éviter les bulles d’air', 'Toujours commencer par le plus petit grossissement']]], aufgaben: [
+        [0, 'karte', {vorne: {text: 'Chloroplaste'}, hinten: {text: 'Partie de la cellule où a lieu la photosynthèse. Il contient le pigment vert, la chlorophylle.'}}],
+        [0, 'karte', {vorne: {text: 'Vacuole'}, hinten: {text: 'Elle stocke le suc cellulaire, c’est-à-dire de l’eau avec des substances dissoutes. Elle maintient la cellule végétale bien gonflée.'}}],
+        [0, 'sortieren', {frage: 'Qu’est-ce qu’on trouve seulement dans les cellules végétales, et qu’est-ce qu’on trouve dans les cellules végétales et animales ?', gruppen: [{name: 'Seulement dans les cellules végétales', begriffe: ['Paroi', 'Chloroplastes', 'Grande vacuole']}, {name: 'Dans les deux', begriffe: ['Noyau', 'Membrane', 'Cytoplasme']}]}],
+        [0, 'fehler', {aussage: 'Le noyau contient l’information génétique.', stimmt: true, erklaerung: 'C’est exact. Le noyau dirige la cellule.'}],
+        [1, 'mc', {frage: 'De quelles substances une plante a-t-elle besoin pour la photosynthèse ?', optionen: [{t: 'Du dioxyde de carbone', richtig: true}, {t: 'De l’eau', richtig: true}, {t: 'Du dioxygène', richtig: false}, {t: 'Du glucose', richtig: false}], erklaerung: 'Il faut aussi de la lumière comme source d’énergie. Le dioxygène et le glucose sont produits.'}],
+        [1, 'fehler', {aussage: 'Pendant la photosynthèse, les plantes absorbent du dioxygène et rejettent du dioxyde de carbone.', stimmt: false, korrektur: 'Pendant la photosynthèse, les plantes absorbent du dioxyde de carbone et rejettent du dioxygène.'}],
+        [1, 'offen', {frage: 'Explique pourquoi les plantes ne peuvent pas pousser sans lumière.', stichpunkte: ['La lumière fournit l’énergie de la photosynthèse', 'Sans photosynthèse, il ne se forme pas de glucose', 'La plante a besoin du glucose pour se construire et comme source d’énergie pour pousser']}],
+        [2, 'reihenfolge', {frage: 'Remets dans l’ordre les étapes pour préparer une lame d’épiderme d’oignon.', schritte: ['Déposer une goutte d’eau sur la lame', 'Prélever un morceau d’épiderme d’oignon avec une pince', 'Placer l’épiderme dans la goutte d’eau', 'Poser la lamelle en biais et l’abaisser doucement', 'Observer avec le plus petit grossissement']}]]},
+      studium: {titel: 'Exemple : Statistiques I – examen', bereich: 'Statistiques I', themen: [
+        ['Indicateurs de position', ['Mode : la valeur la plus fréquente', 'Médiane : la valeur du milieu de la série ordonnée', 'Moyenne arithmétique : somme des valeurs divisée par leur nombre', 'La médiane résiste aux valeurs extrêmes, la moyenne non']],
+        ['Indicateurs de dispersion', ['Étendue : maximum moins minimum', 'Variance : moyenne des carrés des écarts à la moyenne', 'Écart type : racine carrée de la variance, même unité que les données', 'Écart interquartile : Q3 moins Q1, résiste aux valeurs extrêmes']],
+        ['Corrélation', ['r est compris entre −1 et +1', 'Le signe indique le sens, la valeur absolue l’intensité', 'Le r de Pearson ne mesure que les liens linéaires', 'Une corrélation seule ne prouve pas une causalité']]], aufgaben: [
+        [0, 'karte', {vorne: {text: 'Médiane'}, hinten: {text: 'La valeur qui se trouve au milieu de la série ordonnée. Elle résiste aux valeurs extrêmes.'}}],
+        [0, 'offen', {frage: 'Données : 2, 4, 4, 5, 10. Calcule la moyenne et la médiane, puis explique la différence.', stichpunkte: ['Moyenne = 25 / 5 = 5', 'Médiane = 4', 'La valeur extrême 10 tire la moyenne vers le haut, mais pas la médiane']}],
+        [0, 'mc', {frage: 'Quels indicateurs résistent aux valeurs extrêmes ?', optionen: [{t: 'La médiane', richtig: true}, {t: 'L’écart interquartile', richtig: true}, {t: 'La moyenne arithmétique', richtig: false}, {t: 'L’étendue', richtig: false}]}],
+        [1, 'reihenfolge', {frage: 'Remets dans l’ordre les étapes de calcul de la variance d’un échantillon.', schritte: ['Calculer la moyenne', 'Calculer l’écart de chaque valeur à la moyenne', 'Élever les écarts au carré', 'Additionner les carrés', 'Diviser la somme par n − 1']}],
+        [1, 'sortieren', {frage: 'Indicateur de position ou de dispersion ?', gruppen: [{name: 'Position', begriffe: ['Mode', 'Médiane', 'Moyenne arithmétique']}, {name: 'Dispersion', begriffe: ['Variance', 'Écart type', 'Étendue', 'Écart interquartile']}]}],
+        [1, 'fehler', {aussage: 'L’écart type est la racine carrée de la variance.', stimmt: true}],
+        [2, 'fehler', {aussage: 'Un coefficient de corrélation r = −0,8 indique un lien faible.', stimmt: false, korrektur: 'r = −0,8 indique un lien négatif fort.', erklaerung: 'Le signe donne le sens, la valeur absolue l’intensité.'}],
+        [2, 'fehler', {aussage: 'Une forte corrélation signifie qu’une variable est la cause de l’autre.', stimmt: false, korrektur: 'Une corrélation seule ne dit rien sur la cause et l’effet.'}]]}
     }
+  };
+  /* i18n-an */
+  ex.beispiel = () => {
+    const b = (BEISPIEL[LL.sprache] || BEISPIEL.de)[LL.schule() ? 'schule' : 'studium'];
+    const themen = b.themen.map(([titel, stichpunkte]) => ({id: neueId(), titel, stichpunkte, checkliste: [], quellen: []}));
+    const p = {id: neueId(), titel: b.titel, bereich: b.bereich, datum: tagIso(new Date(Date.now() + 21 * TAG)), material: [], beispiel: true, erstellt: Date.now(), themen,
+      aufgaben: b.aufgaben.map(([t, typ, rest]) => ({id: neueId(), thema: themen[t].id, typ, ...JSON.parse(JSON.stringify(rest))}))};
     ex.liste().push(p); LL.merke('pruefungen'); return p;
   };
 }

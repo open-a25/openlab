@@ -61,20 +61,51 @@
   LL.seitenNamen = s => [seitenA(s), seitenB(s)];
 
   /* ---------- Liste der Sets ---------- */
+  /* Wann zuletzt geübt (für die Sortierung) */
+  LL.setZuletzt = s => s.karten.reduce((m, k) => Math.max(m, (LL.wh.stand(`v:${s.id}:${k.id}`) || {}).zuletzt || 0), 0) || s.erstellt || 0;
+  const setKarte = (s, si) => { const f = LL.fortschrittBalken(s); const dran = s.karten.filter(k => LL.wh.faellig(`v:${s.id}:${k.id}`)).length; return `<a class="karte set-karte" href="#/set/${s.id}">
+          <div class="set-karte-kopf">${window.LA ? `<span class="ol-bild f${si % 4 + 1}">${LA.bild(LL.istFach && LL.istFach(s) ? 'mag' : 'karten')}</span>` : ''}<b translate="no">${esc(s.titel)}</b>${s.beispiel ? '<span class="marke-klein">Beispiel</span>' : ''}</div>
+          <small class="leise">${esc(LL.setSprachen(s))} · ${mehrzahl(s.karten.length, 'Karte', 'Karten')}</small>
+          ${f.html}<small>${f.sitzt} sitzen${dran ? ` · <b>${dran} dran</b>` : ''}</small></a>`; };
   LL.seite('vokabeln', {
-    titel: 'VocabLab', hilfe: 'vokabeln',
+    titel: 'VocabLab', untertitel: () => LL.bereichInfo.vokabeln().kurz, hilfe: 'vokabeln',
     zeige: el => {
       const fh = LL.heute().fehler.length;
+      /* Gruppen nach Sprache, Fachbegriffe zuletzt; in jeder Gruppe das zuletzt Geübte oben */
+      const gruppen = new Map();
+      LL.d.sets.forEach(s => { const g = LL.istFach(s) ? '' : LL.nameVon(s, 'a'); if (!gruppen.has(g)) gruppen.set(g, []); gruppen.get(g).push(s); });
+      const namen = [...gruppen.keys()].sort((a, b) => !a ? 1 : !b ? -1 : LL.tr(a).localeCompare(LL.tr(b), LL.loc()));
+      let si = 0;
       el.innerHTML = `
-        <div class="kn-reihe"><a class="kn haupt gross" href="#/neu">${LL.icon('plus')} ${LL.t('Neues Set', 'Neues Set')}</a><button class="kn gross" data-laden>${LL.icon('laden')} Set-Datei laden</button></div>
+        <p class="bereich-satz">${esc(LL.bereichInfo.vokabeln().satz)} <a href="#/pruefungen">${LL.t('Andere Fächer: ExamLab', 'Andere Fächer: ExamLab')}</a></p>
+        <div class="kn-reihe"><a class="kn haupt gross" href="#/neu">${LL.icon('plus')} Neues Set</a><button class="kn gross" data-laden>${LL.icon('laden')} Set-Datei laden</button></div>
         ${fh ? `<a class="karte zeile-link" href="#/fehlerheft">${LL.icon('heft')}<span><b>Fehlerheft</b><small class="leise">${mehrzahl(fh, 'Eintrag', 'Einträge')} zum Wiederholen</small></span>${LL.icon('weiter')}</a>` : ''}
-        <div class="set-gitter">${LL.d.sets.slice().reverse().map((s, si) => { const f = LL.fortschrittBalken(s); const dran = s.karten.filter(k => LL.wh.faellig(`v:${s.id}:${k.id}`)).length; return `<a class="karte set-karte" href="#/set/${s.id}">
-          <div class="set-karte-kopf">${window.LA ? `<span class="ol-bild f${si % 4 + 1}">${LA.bild(LL.istFach && LL.istFach(s) ? 'mag' : 'karten')}</span>` : ''}<b translate="no">${esc(s.titel)}</b>${s.beispiel ? '<span class="marke-klein">Beispiel</span>' : ''}</div>
-          <small class="leise">${esc(LL.setSprachen(s))}${s.bereich && s.bereich !== LL.nameVon(s, 'a') ? ' · ' + esc(s.bereich) : ''} · ${mehrzahl(s.karten.length, 'Karte', 'Karten')}</small>
-          ${f.html}<small>${f.sitzt} sitzen${dran ? ` · <b>${dran} dran</b>` : ''}</small></a>`; }).join('') || `<p class="leise">${LL.t('Noch keine Sets. Leg oben dein erstes an.', 'Keine Sets vorhanden.')}</p>`}</div>`;
+        ${namen.map(g => `<section class="gruppe"><h2 class="abschnitt">${g ? esc(g) : 'Fachbegriffe'}</h2><div class="set-gitter">${gruppen.get(g).sort((a, b) => LL.setZuletzt(b) - LL.setZuletzt(a)).map(s => setKarte(s, si++)).join('')}</div></section>`).join('')
+          || `<section class="karte mitte">${LL.szene('eingeben')}<p><b>Noch kein Vokabelset.</b></p><p class="leise">Leg ein Set für eine Sprache an: Wörter tippen, einfügen, aus einer Datei oder mit einem Foto.</p><div class="kn-reihe mitte"><a class="kn haupt" href="#/neu">${LL.icon('plus')} Erstes Set anlegen</a><button class="kn" data-beispiel-set>${LL.icon('auge')} Beispiel ansehen</button></div></section>`}`;
       el.querySelector('[data-laden]').onclick = async () => { const [f] = await LL.waehleDatei('.json,application/json'); if (f) setLaden(await f.text()); };
+      const bs = el.querySelector('[data-beispiel-set]'); if (bs) bs.onclick = () => { const s = LL.beispielSet('schule'); LL.d.sets.push(s); LL.merke('sets'); LL.gehe('set/' + s.id); };
     }
   });
+
+  /* Fachbegriffe ohne Fremdsprache passen besser ins ExamLab: auf Wunsch verschieben, mit Lernstand und Fehlerheft */
+  LL.setInsExamLab = async s => {
+    const liste = LL.ex.liste().filter(p => !p.beispiel);
+    const w = await LL.dialog({titel: 'Ins ExamLab verschieben', html: `<p>Die Karten aus „<span translate="no">${esc(s.titel)}</span>“ werden ein Thema im ExamLab. Dein Lernstand bleibt erhalten.</p><p class="feld-titel">${LL.t('In welche Arbeit?', 'In welche Prüfung?')}</p>
+      <div class="wege eng">${liste.map(p => `<button class="weg" data-wert="${p.id}">${LL.icon('pruefung')}<b translate="no">${esc(p.titel)}</b></button>`).join('')}<button class="weg" data-wert="neu">${LL.icon('plus')}<b>${LL.t('Neue Arbeit', 'Neue Prüfung')}</b><span translate="no">${esc(s.titel)}</span></button></div>`, knoepfe: [{text: 'Abbrechen', wert: null}]});
+    if (!w) return;
+    let p = liste.find(x => x.id === w);
+    if (!p) { p = {id: neueId(), titel: s.titel, bereich: s.bereich || '', datum: '', material: [], themen: [], aufgaben: [], erstellt: Date.now()}; LL.ex.liste().push(p); }
+    const th = {id: neueId(), titel: s.titel, stichpunkte: [], checkliste: [], quellen: []}; p.themen.push(th);
+    s.karten.forEach(k => {
+      const a = {id: neueId(), thema: th.id, typ: 'karte', vorne: {text: k.a}, hinten: {text: k.satz ? `${k.b}\n\n${k.satz}` : k.b}}; p.aufgaben.push(a);
+      const alt = `v:${s.id}:${k.id}`, neu = `e:${p.id}:${a.id}`;
+      if (LL.d.lernstand[alt]) LL.d.lernstand[neu] = LL.d.lernstand[alt];
+      if (LL.d.fehlerheft[alt]) LL.d.fehlerheft[neu] = Object.assign({}, LL.d.fehlerheft[alt], {k: neu});
+    });
+    LL.wh.vergiss(`v:${s.id}:`); if (LL.d.welt) delete LL.d.welt['v:' + s.id];
+    LL.d.sets = LL.d.sets.filter(x => x.id !== s.id); LL.merke('sets', 'pruefungen', 'lernstand', 'fehlerheft');
+    LL.meldung(`Verschoben: „${s.titel}“ ist jetzt im ExamLab.`, 'gut'); LL.gehe('pruefung/' + p.id);
+  };
 
   /* ---------- Teilen: nur Titel, Sprache und Wörter, nichts Persönliches ---------- */
   const teilDaten = s => ({app: 'OpenLab', art: 'set', version: 1, titel: s.titel, sprache: s.sprache, sprache2: LL.sprB(s), nameA: s.nameA || '', nameB: s.nameB || '', karten: s.karten.map(k => ({a: k.a, b: k.b, satz: k.satz || ''}))});
@@ -92,7 +123,7 @@
     return {id: neueId(), titel: txt(j.titel, 80) || 'Geteiltes Set', sprache: sp(j.sprache), sprache2: j.sprache2 ? sp(j.sprache2) : 'de', nameA: txt(j.nameA, 30), nameB: txt(j.nameB, 30), bereich: '', erstellt: Date.now(), karten};
   };
   const vorschau = async set => {
-    const ok = await LL.dialog({titel: 'Set übernehmen?', html: `<p><b>${esc(set.titel)}</b><br><span class="leise">${esc(LL.setSprachen(set))} · ${mehrzahl(set.karten.length, 'Karte', 'Karten')}</span></p><ul class="vorschau-liste">${set.karten.slice(0, 6).map(k => `<li><span ${LL.la(LL.sprA(set))}>${esc(k.a)}</span> – <span ${LL.la(LL.sprB(set))}>${esc(k.b)}</span></li>`).join('')}${set.karten.length > 6 ? '<li class="leise">…</li>' : ''}</ul>`, knoepfe: [{text: 'Abbrechen', wert: false}, {text: 'Übernehmen', wert: true, art: 'haupt'}]});
+    const ok = await LL.dialog({titel: 'Set übernehmen?', html: `<p><b translate="no">${esc(set.titel)}</b><br><span class="leise">${esc(LL.setSprachen(set))} · ${mehrzahl(set.karten.length, 'Karte', 'Karten')}</span></p><ul class="vorschau-liste">${set.karten.slice(0, 6).map(k => `<li><span ${LL.la(LL.sprA(set))}>${esc(k.a)}</span> – <span ${LL.la(LL.sprB(set))}>${esc(k.b)}</span></li>`).join('')}${set.karten.length > 6 ? '<li class="leise">…</li>' : ''}</ul>`, knoepfe: [{text: 'Abbrechen', wert: false}, {text: 'Übernehmen', wert: true, art: 'haupt'}]});
     if (!ok) { if (location.hash.startsWith('#/teilen/')) LL.gehe('vokabeln', true); return; } LL.d.sets.push(set); LL.merke('sets'); LL.meldung('Set gespeichert.', 'gut'); LL.gehe('set/' + set.id);
   };
   const setLaden = async text => { try { await vorschau(pruefeSet(JSON.parse(text))); } catch (e) { LL.dialog({titel: 'Das ging nicht', text: e instanceof SyntaxError ? 'Die Datei lässt sich nicht lesen.' : e.message}); } };
@@ -113,7 +144,7 @@
     titel: 'Set', bereich: 'vokabeln', zurueck: 'vokabeln', hilfe: 'set',
     zeige: (el, [id]) => {
       const s = LL.setVon(id); if (!s) { el.innerHTML = '<div class="karte"><p>Dieses Set gibt es nicht mehr.</p><a class="kn" href="#/vokabeln">Zu den Vokabeln</a></div>'; return; }
-      $('.kopf h1').textContent = s.titel;
+      LL.eigenerTitel(s.titel);
       const zeichne = () => {
         const f = LL.fortschrittBalken(s); const n = s.karten.length; const hoeren = LL.kannHoeren(LL.sprA(s));
         const dran = s.karten.filter(k => LL.wh.faellig(`v:${s.id}:${k.id}`)).length; const neu = f.neu;
@@ -124,6 +155,7 @@
             ${f.html}<p class="klein"><span class="punkt sitzt"></span>${f.sitzt} sitzen <span class="punkt lernen"></span>${f.lernen} im Lernen <span class="punkt neu"></span>${neu} neu</p>
             ${n ? `<a class="kn haupt gross breit" href="#/ueben/${s.id}/mix">${LL.t('Jetzt üben', 'Lernen')}</a><p class="leise klein mitte">${dran ? `${dran} dran` : 'Nichts fällig'}${neu ? ` · ${neu} neu` : ''}</p>` : '<p>Das Set ist leer. Füge Wörter hinzu.</p>'}
           </section>
+          ${LL.istFach(s) && !s.beispiel && !s.examHinweisWeg ? `<aside class="tipp">${LL.icon('pruefung')}<p><b>Passt besser ins ExamLab.</b> Fachbegriffe ohne Fremdsprache übst du dort zusammen mit Themen und Aufgaben.</p><button class="kn klein" data-ins-exam>Verschieben</button><button class="kn-icon klein" data-exam-weg aria-label="Hinweis ausblenden">${LL.icon('zu')}</button></aside>` : ''}
           ${LL.tipp('testen')}
           ${n ? `<section><h2 class="abschnitt">${LL.t('Übungen', 'Übungsarten')}</h2><div class="uebungen">
             ${UEB.map(([k, t, i]) => k === 'hoeren' && !hoeren ? '' : `<a class="uebung" href="#/${k === 'hand' ? 'hand' : 'ueben'}/${s.id}${k === 'hand' ? '' : '/' + k}">${LL.icon(i)}<span>${t}</span></a>`).join('')}
@@ -135,7 +167,9 @@
           <section class="karte"><div class="karte-kopf"><h2>Wörter</h2><span class="kn-reihe klein-kn"><a class="kn klein" href="#/bearbeiten/${s.id}">${LL.icon('bearbeiten')} Bearbeiten</a></span></div>
             <ul class="wortliste">${s.karten.map(k => `<li><span class="punkt ${LL.wh.status(`v:${s.id}:${k.id}`)}" title="${{neu: 'neu', lernen: 'im Lernen', sitzt: 'sitzt'}[LL.wh.status(`v:${s.id}:${k.id}`)]}"></span><b ${LL.la(LL.sprA(s))}>${esc(k.a)}</b><span ${LL.la(LL.sprB(s))}>${esc(k.b)}</span></li>`).join('')}</ul>
           </section>
-          <div class="kn-reihe"><button class="kn" data-teilen>${LL.icon('teilen')} Teilen</button><button class="kn" data-anki>${LL.icon('hochladen')} Für Anki speichern</button><button class="kn" data-reset>${LL.icon('rueckgaengig')} Lernstand zurücksetzen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Set löschen</button></div>`;
+          <div class="kn-reihe"><button class="kn" data-teilen>${LL.icon('teilen')} Teilen</button><button class="kn" data-anki>${LL.icon('hochladen')} Für Anki speichern</button>${LL.istFach(s) ? `<button class="kn" data-ins-exam>${LL.icon('pruefung')} Ins ExamLab verschieben</button>` : ''}<button class="kn" data-reset>${LL.icon('rueckgaengig')} Lernstand zurücksetzen</button><button class="kn gefahr" data-loeschen>${LL.icon('muell')} Set löschen</button></div>`;
+        el.querySelectorAll('[data-ins-exam]').forEach(x => { x.onclick = () => LL.setInsExamLab(s); });
+        const iw = el.querySelector('[data-exam-weg]'); if (iw) iw.onclick = () => { s.examHinweisWeg = true; LL.merke('sets'); iw.closest('.tipp').remove(); };
         el.querySelector('[data-teilen]').onclick = () => teilen(s);
         el.querySelector('[data-anki]').onclick = () => LL.ankiFrage(s.titel, s.karten.map(k => [k.a, k.satz ? `${k.b}\n\n${k.satz}` : k.b]));
         el.querySelector('[data-reset]').onclick = async () => { if (await LL.bestaetigen('Lernstand zurücksetzen?', 'Alle Wörter dieses Sets gelten danach wieder als neu. Die Wörter selbst bleiben.', 'Zurücksetzen', 'gefahr')) { LL.wh.vergiss(`v:${s.id}:`); zeichne(); } };
@@ -149,8 +183,8 @@
   const editor = (el, set, opt = {}) => {
     const b = bereiche(); const [na, nb] = LL.seitenNamen(set);
     const zeile = (k, i) => `<div class="ed-zeile ${k.pruefen ? 'pruefen' : ''}" data-i="${i}">
-      <label class="nur-sr" for="a${i}">${esc(na)} ${i + 1}</label><input id="a${i}" class="ed-a" value="${esc(k.a)}" placeholder="${esc(na)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${LL.la(LL.sprA(set))}>
-      <label class="nur-sr" for="b${i}">${esc(nb)} ${i + 1}</label><input id="b${i}" class="ed-b" value="${esc(k.b)}" placeholder="${esc(nb)}" autocomplete="off" ${LL.la(LL.sprB(set))}>
+      <label class="nur-sr" for="a${i}">${esc(na)}, Zeile ${i + 1}</label><input id="a${i}" class="ed-a" value="${esc(k.a)}" placeholder="${esc(na)}" autocomplete="off" autocapitalize="off" spellcheck="false" ${LL.la(LL.sprA(set))}>
+      <label class="nur-sr" for="b${i}">${esc(nb)}, Zeile ${i + 1}</label><input id="b${i}" class="ed-b" value="${esc(k.b)}" placeholder="${esc(nb)}" autocomplete="off" ${LL.la(LL.sprB(set))}>
       <button class="kn-icon klein" data-weg="${i}" aria-label="Zeile ${i + 1} löschen">${LL.icon('muell')}</button>
       ${k.satz ? `<input class="ed-satz" value="${esc(k.satz)}" placeholder="Beispielsatz" aria-label="Beispielsatz ${i + 1}">` : ''}
       ${k.pruefen ? `<small class="ed-warn">${k.pruefen === 'fehlt' ? 'Hier fehlt etwas.' : 'Bitte genau prüfen: schwer zu lesen.'}</small>` : ''}</div>`;
@@ -242,7 +276,7 @@
           <button class="weg" data-weg="datei">${LL.icon('datei')}<b>Aus Datei</b><span>PDF, Word, Excel …</span></button>
           <button class="weg" data-weg="foto">${LL.icon('kamera')}<b>Foto</b><span>${LL.t('Vokabelliste fotografieren', 'Kamera oder Bild')}</span></button>
         </div>
-        ${LL.d.material.length ? `<details class="karte optionen"><summary>Aus deinem Material</summary>${LL.d.material.slice().reverse().map(m => `<a class="set-zeile" href="#/neu/material/${m.id}">${LL.icon('datei')}<span><b>${esc(m.name)}</b></span>${LL.icon('weiter')}</a>`).join('')}</details>` : ''}`;
+        ${LL.d.material.length ? `<details class="karte optionen"><summary>Aus deinem Material</summary>${LL.d.material.slice().reverse().map(m => `<a class="set-zeile" href="#/neu/material/${m.id}">${LL.icon('datei')}<span><b translate="no">${esc(m.name)}</b></span>${LL.icon('weiter')}</a>`).join('')}</details>` : ''}`;
       LL.sprachWahlBinden(el, w => { sprache = w; });
       el.addEventListener('click', async e => {
         const b = e.target.closest('[data-weg]'); if (!b) return; const w = b.dataset.weg;

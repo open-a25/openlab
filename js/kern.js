@@ -57,6 +57,15 @@ window.LL = (() => {
   LL.schule = () => !LL.d || !LL.d.profil || LL.d.profil.modus !== 'studium';
   /* Text in zwei Fassungen: einfach für die Schule, knapp fürs Studium */
   LL.t = (schule, studium) => LL.schule() ? schule : (studium ?? schule);
+  /* Seitentitel aus eigenen Inhalten (Set, Arbeit, Thema, Material) werden nie übersetzt */
+  LL.eigenerTitel = t => { const h = document.querySelector('.kopf h1'); if (!h) return; h.setAttribute('translate', 'no'); h.textContent = t; };
+  /* Prompts sind auf Deutsch geschrieben. Nutzt jemand OpenLab auf Englisch oder Französisch, soll die KI in dieser Sprache antworten. */
+  LL.sprachRegel = () => !LL.sprache || LL.sprache === 'de' ? '' : `\n\nSPRACHE DER ANTWORT: Die Person nutzt OpenLab auf ${LL.sprache === 'en' ? 'Englisch' : 'Französisch'}. Schreib alles, was die Person liest (Titel, Erklärungen, Fragen, Antworten, Hinweise, Rückmeldungen), auf ${LL.sprache === 'en' ? 'Englisch (britisch)' : 'Französisch (du-Form, tutoiement)'}. Ausnahmen: Verlangt der Auftrag ausdrücklich eine Sprache (zum Beispiel Vokabeln in der Lernsprache), gilt diese. Blocknamen, Schlüsselwörter und Formatzeichen (zum Beispiel LERNCODE 1, [karte], ENDE, JSON-Schlüssel) bleiben genau so, wie sie im Auftrag stehen.`;
+  /* Die zwei Bereiche, überall gleich erklärt: VocabLab für Sprachen, ExamLab für alle anderen Fächer */
+  LL.bereichInfo = {
+    vokabeln: () => ({name: 'VocabLab', kurz: 'Sprachen lernen', satz: 'Für Sprachen: Vokabeln, Sätze und Aussprache.'}),
+    pruefungen: () => ({name: 'ExamLab', kurz: LL.t('Fächer und Arbeiten', 'Fächer und Prüfungen'), satz: LL.t('Für alle anderen Fächer: Themen, Fachbegriffe und Aufgaben bis zur Arbeit.', 'Für alle anderen Fächer: Themen, Fachbegriffe und Aufgaben bis zur Prüfung.')})
+  };
 
   /* ---------- Sprachen ---------- */
   /* Jede Sprache kann Seite A (was man lernt) oder Seite B (was man schon kann) sein.
@@ -279,7 +288,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.6.1';
+  LL.VERSION = '2.7.0';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };
@@ -294,7 +303,7 @@ window.LL = (() => {
     let name = teile[0] || 'start'; if (!LL.d.profil || !LL.d.profil.modus) name = 'willkommen';
     const args = teile.slice(1); const def = (args.length && seiten[name + '/']) || seiten[name] || seiten.start;
     const app = $('#app'); document.body.classList.toggle('schule', LL.schule()); document.body.classList.toggle('studium', !LL.schule());
-    const voll = def.vollbild; const titel = typeof def.titel === 'function' ? def.titel(args) : def.titel;
+    const voll = def.vollbild; const titel = typeof def.titel === 'function' ? def.titel(args) : def.titel; const unter = typeof def.untertitel === 'function' ? def.untertitel(args) : def.untertitel;
     /* Das Menü bleibt stehen (schneller, und die Markierung kann gleiten); nur der Inhalt wird neu gezeichnet */
     const bereich = def.bereich || name;
     let nav = voll ? null : app.querySelector(':scope > .leiste');
@@ -306,7 +315,7 @@ window.LL = (() => {
     if (nav) nav.querySelectorAll('[data-nav]').forEach(x => { const an = x.dataset.nav === bereich; x.classList.toggle('an', an); if (an) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
     const alt = app.querySelector(':scope > .rahmen'); if (voll) app.querySelectorAll(':scope > .leiste').forEach(x => x.remove());
     const r = document.createElement('div'); r.className = `rahmen rein ${voll ? 'voll' : ''}`; setTimeout(() => r.classList.remove('rein'), 300);
-    r.innerHTML = `${def.ohneKopf ? '' : `<header class="kopf">${def.zurueck ? `<button class="kn-icon" data-zurueck aria-label="Zurück">${LL.icon(voll ? 'zu' : 'zurueck')}</button>` : `<span class="kopf-marke">${LL.logo()}</span>`}<h1>${esc(titel || '')}</h1>${def.hilfe ? `<button class="kn-icon" data-hilfe aria-label="Erklärung zu dieser Seite">${LL.icon('frage')}</button>` : '<span class="kn-platz"></span>'}</header>`}
+    r.innerHTML = `${def.ohneKopf ? '' : `<header class="kopf">${def.zurueck ? `<button class="kn-icon" data-zurueck aria-label="Zurück">${LL.icon(voll ? 'zu' : 'zurueck')}</button>` : `<span class="kopf-marke">${LL.logo()}</span>`}<div class="kopf-titel"><h1>${esc(titel || '')}</h1>${unter ? `<small>${esc(unter)}</small>` : ''}</div>${def.hilfe ? `<button class="kn-icon" data-hilfe aria-label="Erklärung zu dieser Seite">${LL.icon('frage')}</button>` : '<span class="kn-platz"></span>'}</header>`}
         <main id="inhalt" class="inhalt" tabindex="-1"></main>`;
     if (alt) alt.replaceWith(r); else app.appendChild(r);
     const main = $('#inhalt'); aktuell = {name, args, def};

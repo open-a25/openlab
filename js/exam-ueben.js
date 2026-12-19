@@ -55,7 +55,7 @@
       const wahl = alle.filter(x => st.themen.has(x.a.thema)); const n = Math.min(st.n, wahl.length);
       el.innerHTML = `<section class="karte start-karte">${LL.szene('pruefung')}<h2>${LL.t('Probearbeit', 'Probeprüfung')}</h2>
         <p class="leise">${LL.t('Gemischte Aufgaben wie in einer Arbeit. Ob es richtig war, siehst du erst am Ende. Es gibt keine Note.', 'Gemischte Aufgaben, Auswertung erst am Ende. Keine Note, keine Vorhersage.')}</p>
-        ${themen.length > 1 ? `<p class="feld-titel">Themen</p><div class="chips">${themen.map(([id, t]) => `<button class="chip" data-th="${id}" aria-pressed="${st.themen.has(id)}">${esc(t)}</button>`).join('')}</div>` : ''}
+        ${themen.length > 1 ? `<p class="feld-titel">Themen</p><div class="chips">${themen.map(([id, t]) => `<button class="chip" translate="no" data-th="${id}" aria-pressed="${st.themen.has(id)}">${esc(t)}</button>`).join('')}</div>` : ''}
         <p class="feld-titel">Zeit</p><div class="chips">${[0, 10, 20, 30, 45, 60, 90].map(z => `<button class="chip" data-zeit="${z}" aria-pressed="${st.zeit === z}">${z ? z + ' Min.' : 'Ohne Zeit'}</button>`).join('')}</div>
         <p class="feld-titel">Aufgaben</p><div class="chips">${[...new Set([10, 20, wahl.length].filter(x => x <= wahl.length))].map(z => `<button class="chip" data-n="${z}" aria-pressed="${n === z}">${z === wahl.length ? `Alle (${z})` : z}</button>`).join('')}</div>
         <button class="kn haupt gross breit" data-los ${n ? '' : 'disabled'}>${mehrzahl(n, 'Aufgabe', 'Aufgaben')} starten</button></section>`;
@@ -106,9 +106,10 @@
         <p class="gross-zahl">${r} von ${n} richtig</p>
         <p class="leise">${f ? `${f} fast richtig · ` : ''}${n - r - f} ${LL.t('noch nicht', 'falsch')}${offen ? ` · ${offen} nicht bearbeitet` : ''}</p>
         ${opt.test ? `<p class="leise klein">${LL.t('Das ist eine Übung. Es gibt keine Note.', 'Übungsergebnis, keine Note und keine Vorhersage.')}</p>` : ''}
-        ${jeThema.length > 1 ? `<div class="links"><h3>Je Thema</h3><ul class="wortliste">${jeThema.map(t => `<li><b>${esc(t.name)}</b><span>${t.r} von ${t.n}</span></li>`).join('')}</ul></div>` : ''}
-        ${falsche.length ? `<div class="links"><h3>${LL.t('Das übst du nochmal', 'Zu wiederholen')}</h3><ul class="wortliste fehler">${falsche.map(y => `<li><span class="punkt ${y.e === 'fast' ? 'lernen' : 'falsch'}"></span><span><b>${esc(ex.kurz(y.x.a))}</b><small class="leise"> · ${esc(loesung(y.x.a))}</small></span></li>`).join('')}</ul></div>` : ''}
+        ${jeThema.length > 1 ? `<div class="links"><h3>Je Thema</h3><ul class="wortliste">${jeThema.map(t => `<li><b translate="no">${esc(t.name)}</b><span>${t.r} von ${t.n}</span></li>`).join('')}</ul></div>` : ''}
+        ${falsche.length ? `<div class="links"><h3>${LL.t('Das übst du nochmal', 'Zu wiederholen')}</h3><ul class="wortliste fehler">${falsche.map(y => `<li><span class="punkt ${y.e === 'fast' ? 'lernen' : 'falsch'}"></span><span><b translate="no">${esc(ex.kurz(y.x.a))}</b><small class="leise"> · ${esc(loesung(y.x.a))}</small></span></li>`).join('')}</ul></div>` : ''}
         <div class="kn-spalte">
+          ${opt.q === 'heute' && !opt.test && LL.heute().faellig.length ? `<a class="kn haupt gross" href="#/ueben/heute/mix">${LL.icon('weiter')} Weiter: ${LL.t('Vokabeln üben', 'Karten wiederholen')} (${LL.heute().faellig.length})</a>` : ''}
           ${fhn ? `<a class="kn haupt gross" href="#/pueben/fehler/mix">${LL.icon('heft')} Fehlerheft üben (${fhn})</a>` : ''}
           <button class="kn ${fhn ? '' : 'haupt'} gross" data-nochmal>${opt.test ? 'Neue Probe' : LL.t('Noch eine Runde', 'Neue Runde')}</button>
           <a class="kn" href="#/${zurueckZu(opt.q)}">Fertig</a>
@@ -181,7 +182,7 @@
           $$('[data-art]', box).forEach(x => { x.disabled = true; }); e.target.closest('[data-vergleich]').remove();
           const sp = a.stichpunkte || []; const v = document.createElement('div'); v.className = 'vergleich karte';
           if (!sp.length) { v.innerHTML = `${a.loesung ? `<h3>Musterlösung</h3><div class="fliess">${LL.reich(a.loesung)}</div>` : '<p class="leise">Zu dieser Frage gibt es keine Stichpunkte.</p>'}${art === 'tippen' ? kiRueckmeldung(a, text) : ''}`; box.appendChild(v); kiRueckBinden(v, a, text); selbst(box, 'Wie lief es?', e2 => { c.ergebnis(e2, text); c.weiter(); }); return; }
-          v.innerHTML = `<h3>${LL.t('Was steht in deiner Antwort?', 'Abgedeckte Stichpunkte')}</h3><p class="leise klein">Hake ab, was du ${art === 'tippen' ? 'geschrieben' : 'aufgeschrieben'} hast. Sei ehrlich zu dir.</p>
+          v.innerHTML = `<h3>${LL.t('Was steht in deiner Antwort?', 'Abgedeckte Stichpunkte')}</h3><p class="leise klein">${art === 'tippen' ? 'Hake ab, was du geschrieben hast. Sei ehrlich zu dir.' : 'Hake ab, was du aufgeschrieben hast. Sei ehrlich zu dir.'}</p>
             <div class="haken-liste">${sp.map((s, k) => `<label class="haken-zeile"><input type="checkbox" data-sp="${k}"><span>${esc(s)}</span></label>`).join('')}</div>
             ${a.loesung ? `<details class="musterloesung"><summary>Musterlösung ansehen</summary><div class="fliess">${LL.reich(a.loesung)}</div></details>` : ''}${art === 'tippen' ? kiRueckmeldung(a, text) : ''}<button class="kn haupt gross breit" data-auswerten>Auswerten</button>`;
           box.appendChild(v); kiRueckBinden(v, a, text); v.scrollIntoView({block: 'nearest', behavior: 'smooth'});
@@ -331,13 +332,13 @@
       const p = ex.von(pid); if (!p) { LL.gehe('pruefungen', true); return; }
       const th = tid && ex.thema(p, tid);
       if (!th) {
-        el.innerHTML = `<section class="karte start-karte">${LL.szene('blatt')}<h2>${LL.t('Welches Thema?', 'Thema wählen')}</h2><div class="wege">${p.themen.map(t => `<a class="weg" href="#/blatt/${p.id}/${t.id}">${LL.icon('blatt')}<b>${esc(t.titel)}</b>${t.blatt ? `<span>Zuletzt ${t.blatt.gewusst} von ${t.blatt.gesamt}</span>` : ''}</a>`).join('')}</div></section>`;
+        el.innerHTML = `<section class="karte start-karte">${LL.szene('blatt')}<h2>${LL.t('Welches Thema?', 'Thema wählen')}</h2><div class="wege">${p.themen.map(t => `<a class="weg" href="#/blatt/${p.id}/${t.id}">${LL.icon('blatt')}<b translate="no">${esc(t.titel)}</b>${t.blatt ? `<span>Zuletzt ${t.blatt.gewusst} von ${t.blatt.gesamt}</span>` : ''}</a>`).join('')}</div></section>`;
         return;
       }
       const st = {zeit: 0, art: LL.d.profil.blattArt || 'hand'}; let flaeche = null; let uhr = null; let bild = null; let text = '';
       const raeumen = () => { clearInterval(uhr); if (flaeche) { flaeche.weg(); flaeche = null; } };
       const startseite = () => {
-        el.innerHTML = `<section class="karte start-karte">${LL.szene('blatt')}<h2>${esc(th.titel)}</h2>
+        el.innerHTML = `<section class="karte start-karte">${LL.szene('blatt')}<h2 translate="no">${esc(th.titel)}</h2>
           <p>${LL.t('Schreib alles auf, was du zu diesem Thema noch weißt. Ohne nachzuschauen. Danach vergleichst du.', 'Alles notieren, was man zum Thema weiß, ohne Unterlagen. Danach mit den Stichpunkten vergleichen.')}</p>
           <p class="feld-titel">So schreibe ich</p><div class="chips">${[['hand', 'Mit der Hand'], ['tippen', 'Tippen'], ['papier', 'Auf Papier']].map(([k, t]) => `<button class="chip" data-art="${k}" aria-pressed="${st.art === k}">${t}</button>`).join('')}</div>
           <p class="feld-titel">Zeit</p><div class="chips">${[0, 5, 10, 15].map(z => `<button class="chip" data-zeit="${z}" aria-pressed="${st.zeit === z}">${z ? z + ' Min.' : 'Ohne Zeit'}</button>`).join('')}</div>
@@ -345,7 +346,7 @@
       };
       const schreiben = () => {
         const ende = st.zeit ? Date.now() + st.zeit * 6e4 : 0; const rest = () => { const s = Math.max(0, Math.round((ende - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-        el.innerHTML = `<div class="pz-kopf"><h2 class="blatt-titel">${esc(th.titel)}</h2>${ende ? `<p class="pz-uhr">${LL.icon('uhr')} <b>${rest()}</b></p>` : ''}</div>
+        el.innerHTML = `<div class="pz-kopf"><h2 class="blatt-titel" translate="no">${esc(th.titel)}</h2>${ende ? `<p class="pz-uhr">${LL.icon('uhr')} <b>${rest()}</b></p>` : ''}</div>
           ${st.art === 'hand' ? '<div data-sf></div>' : st.art === 'tippen' ? `<label class="nur-sr" for="blatt-text">Was du weißt</label><textarea id="blatt-text" class="blatt-text" rows="14" placeholder="Alles, was dir einfällt …">${esc(text)}</textarea>` : `<div class="papier-hinweis">${LL.icon('datei')}<p>Nimm ein leeres Blatt und schreib alles auf, was du zum Thema weißt. ${LL.t('Auch kleine Zeichnungen oder eine Mindmap sind gut.', 'Skizzen und Mindmaps sind erlaubt.')}</p></div>`}
           <button class="kn haupt gross breit" data-fertig>${LL.icon('haken')} Fertig, jetzt vergleichen</button>`;
         if (st.art === 'hand') flaeche = LL.schreibflaeche($('[data-sf]', el), {grund: 'leer', hoehe: Math.max(320, Math.round(innerHeight * .58))});

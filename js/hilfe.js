@@ -33,9 +33,9 @@
       ['abstand', LL.t('Was du gut kannst, kommt seltener. Was schwer ist, kommt öfter.', 'Wiederholung in wachsenden Abständen: Sicheres kommt seltener, Schweres öfter.')],
       ['geraet', LL.t('Alles bleibt auf deinem Gerät. Du brauchst kein Konto.', 'Alle Daten bleiben auf dem Gerät. Kein Konto, kein Tracking.')]]}),
     vokabeln: () => ({titel: 'VocabLab', schritte: [
-      ['eingeben', LL.t('Lege ein Set an: Wörter tippen, einfügen, aus einer Datei oder mit einem Foto.', 'Sets anlegen: tippen, einfügen, Datei oder Foto. Auch für Fachbegriffe mit Definition.')],
-      ['tippen', LL.t('Tippe auf ein Set, um damit zu üben.', 'Set öffnen, Übungsart wählen.')],
-      ['heft', LL.t('Was du falsch hattest, landet im Fehlerheft. Dort übst du es nochmal.', 'Fehler landen im Fehlerheft und werden gezielt wiederholt.')]]}),
+      ['karte', 'Hier lernst du Sprachen: Vokabeln, Sätze und Aussprache. Fachbegriffe aus Biologie oder Geschichte gehören ins ExamLab.', 'VocabLab ist für Sprachen'],
+      ['eingeben', 'Tippe auf „Neues Set“. Wörter kannst du tippen, einfügen, aus einer Datei laden oder fotografieren.', 'Ein Set anlegen'],
+      ['heft', 'Tippe auf ein Set und dann auf „Jetzt üben“. Was du falsch hattest, kommt ins Fehlerheft.', 'Üben']]}),
     set: () => ({titel: 'Ein Set üben', schritte: [
       ['tippen', LL.t('„Jetzt üben“ mischt verschiedene Übungen für dich.', '„Jetzt üben“ mischt fällige und neue Karten.')],
       ['karte', LL.t('Du kannst dir auch eine Übung aussuchen, zum Beispiel Karteikarten oder Schreiben.', 'Oder gezielt eine Übungsart wählen.')],
@@ -69,9 +69,9 @@
     fehlerheft: () => ({titel: 'Fehlerheft', schritte: [
       ['heft', LL.t('Hier sammelt die App alles, was du falsch hattest.', 'Gesammelte Fehler aus allen Übungen.')],
       ['ziel', LL.t('Hast du ein Wort zweimal hintereinander richtig, ist es raus aus dem Heft.', 'Zwei richtige Antworten in Folge entfernen einen Eintrag.')]]}),
-    mehr: () => ({titel: 'Einstellungen', schritte: [
-      ['geraet', LL.t('Hier kannst du Schule oder Studium wechseln. Deine Sachen bleiben dabei erhalten.', 'Modus wechseln, ohne Daten zu verlieren.')],
-      ['datei', LL.t('Speichere ab und zu eine Sicherung. So kannst du alles auf ein anderes Gerät mitnehmen.', 'Sicherung als Datei: für Gerätewechsel und als Schutz vor Datenverlust.')]]})
+    mehr: () => ({titel: 'Mehr', schritte: [
+      ['ziel', 'Hier findest du Werkzeuge, die KI-Wege, die Anleitungen und deine Einstellungen.', 'Alles an einem Ort'],
+      ['datei', LL.t('Speichere ab und zu eine Sicherung (Daten und Sicherung). So kannst du alles auf ein anderes Gerät mitnehmen.', 'Sicherung als Datei: für Gerätewechsel und als Schutz vor Datenverlust.'), 'Sicherung']]})
   };
   S.test = S.ziel; S.teilen = S.paare; S.gluehbirne = S.ziel; S.auge = S.karte;
 
@@ -86,9 +86,9 @@
   });
   Object.assign(H, {
     pruefungen: () => ({titel: 'ExamLab', schritte: [
-      ['pruefung', LL.t('Leg für jede Klassenarbeit oder jeden Test eine eigene Seite an. Du kannst mehrere gleichzeitig vorbereiten.', 'Mehrere Prüfungen parallel planen: je Prüfung Themen, Material und Aufgaben.')],
-      ['eingeben', LL.t('Dazu gehören Themen, dein Material und eigene Aufgaben. Das alles geht ohne KI.', 'Aufgaben, Karteikarten und Checklisten legst du selbst an. Ohne KI.')],
-      ['luecke', LL.t('Die Lückenkarte zeigt dir, was schon sitzt und was noch nicht.', 'Die Lückenkarte zeigt je Thema den Stand aus echten Übungsdaten.')]]}),
+      ['pruefung', LL.t('Hier lernst du alle Fächer außer Sprachen: Biologie, Geschichte, Mathe und mehr. Für jede Arbeit legst du eine eigene Seite an.', 'Hier lernst du für deine Prüfungen. Für jede Prüfung legst du eine eigene Seite an.'), 'ExamLab ist für Fächer'],
+      ['eingeben', 'Dazu kommen Themen, Fachbegriffe als Karteikarten und Aufgaben. Das alles geht ohne KI.', 'Themen und Aufgaben'],
+      ['luecke', 'Die Lückenkarte zeigt dir, was schon sitzt und was noch nicht.', 'Sehen, was fehlt']]}),
     pruefungNeu: () => ({titel: LL.t('Neue Arbeit', 'Neue Prüfung'), schritte: [
       ['pruefung', 'Gib einen Namen ein. Das Datum ist freiwillig.'],
       ['datei', LL.t('Wähle dein Material aus, wenn du schon welches hochgeladen hast.', 'Hochgeladenes Material zuordnen. Aus Überschriften lassen sich Themen vorschlagen.')],
@@ -123,6 +123,8 @@
     fehlerfinden: () => ({titel: 'Fehler finden', schritte: [['lupe', LL.t('Stimmt die Aussage? Wenn nicht, schreib auf, wie es richtig heißt.', 'Aussage prüfen. Bei Fehler: berichtigen und vergleichen.')]]})
   });
 
+  /* Von selbst erscheinen Erklärungen nur beim ersten Öffnen von VocabLab und ExamLab und bei einer neuen Übungsart. Alles andere steht hinter dem Fragezeichen. */
+  const AUTO = new Set(['vokabeln', 'pruefungen', 'karten', 'auswahl', 'schreiben', 'zuordnen', 'hoeren', 'probetest', 'hand', 'paare', 'blitz', 'reihenfolge', 'sortieren', 'fehlerfinden', 'blatt', 'probe']);
   LL.hilfe = {
     gibt: id => !!H[id],
     zeige: id => {
@@ -130,7 +132,7 @@
       const p = LL.d.profil; if (p) { p.gesehen = p.gesehen || {}; p.gesehen[id] = 1; LL.merke('profil'); }
       LL.schritte(def.titel, def.schritte, undefined, true);
     },
-    beimErstenMal: id => { const p = LL.d.profil; if (!p || !H[id] || (p.gesehen && p.gesehen[id]) || document.querySelector('.dialog-hg')) return; LL.hilfe.zeige(id); },
+    beimErstenMal: id => { const p = LL.d.profil; if (!AUTO.has(id)) return; if (!p || !H[id] || (p.gesehen && p.gesehen[id]) || document.querySelector('.dialog-hg')) return; LL.hilfe.zeige(id); },
     /* Weitere Teile der App bringen eigene Bilder, Erklärungen und Tipps mit */
     dazu: (szenen = {}, hilfen = {}, tipps = {}) => { Object.assign(S, szenen); Object.assign(H, hilfen); Object.assign(T, tipps); },
     zuruecksetzen: () => { if (LL.d.profil) { LL.d.profil.gesehen = {}; LL.d.profil.tipps = {}; LL.merke('profil'); } }
@@ -141,10 +143,10 @@
     let i = 0; const vorher = document.activeElement;
     const d = document.createElement('div'); d.className = 'dialog-hg'; if (seitenhilfe) d.dataset.seite = '1';
     const zeichne = () => {
-      const [bild, text] = schritte[i];
+      const [bild, text, ue] = schritte[i];
       d.innerHTML = `<div class="dialog erklaer" role="dialog" aria-modal="true" aria-labelledby="erk-t">
         <div class="erklaer-kopf"><h2 id="erk-t">${esc(titel)}</h2><button class="kn-text" data-weg>Überspringen</button></div>
-        ${LL.szene(bild)}<p class="erklaer-text">${esc(text)}</p>
+        ${LL.szene(bild)}${ue ? `<h3 class="erklaer-ue">${esc(ue)}</h3>` : ''}<p class="erklaer-text">${esc(text)}</p>
         <div class="erklaer-fuss"><div class="punkte" aria-label="Schritt ${i + 1} von ${schritte.length}">${schritte.map((_, k) => `<span class="${k === i ? 'an' : ''}"></span>`).join('')}</div>
         ${i ? '<button class="kn" data-zurueck>Zurück</button>' : ''}<button class="kn haupt" data-weiter>${i < schritte.length - 1 ? 'Weiter' : esc(fertigText)}</button></div></div>`;
       d.querySelector('[data-weiter]').focus();
@@ -169,7 +171,7 @@
   /* Zeigt einen Tipp als kleine Karte, bis man ihn wegklickt */
   LL.tipp = id => {
     const p = LL.d.profil; if (!T[id] || (p && p.tipps && p.tipps[id])) return '';
-    return `<aside class="tipp" data-tipp="${id}">${LL.icon('gluehbirne')}<p><b>${LL.t('Lerntipp', 'Hinweis')}:</b> ${esc(T[id]())}</p><button class="kn-icon klein" data-tipp-weg="${id}" aria-label="Tipp ausblenden">${LL.icon('zu')}</button></aside>`;
+    return `<aside class="tipp" data-tipp="${id}">${LL.icon('gluehbirne')}<p><b class="tipp-kopf">${LL.t('Lerntipp', 'Hinweis')}</b> ${esc(T[id]())}</p><button class="kn-icon klein" data-tipp-weg="${id}" aria-label="Tipp ausblenden">${LL.icon('zu')}</button></aside>`;
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-tipp-weg]'); if (!b) return; const p = LL.d.profil;

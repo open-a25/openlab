@@ -73,12 +73,12 @@
         const k = erg.karten; const pr = LL.d.pruefungen || [];
         el.innerHTML = `<section class="karte"><h2>${mehrzahl(k.length, 'Karte', 'Karten')} gefunden</h2>
           <p class="leise klein">${erg.notizen != null ? `${mehrzahl(erg.notizen, 'Notiz', 'Notizen')} in „${esc(erg.name)}“` : esc(erg.name)}${erg.medien ? ` · ${mehrzahl(erg.medien, 'Bild oder Ton', 'Bilder oder Töne')} nicht übernommen` : ''}</p>
-          <ul class="lc-liste">${k.slice(0, 8).map(x => `<li class="lc-zeile"><span></span><span class="lc-text"><b>${esc(x.a.slice(0, 120))}</b><small>${esc(x.b.slice(0, 160))}</small></span></li>`).join('')}</ul>${k.length > 8 ? `<p class="leise klein">… und ${k.length - 8} weitere</p>` : ''}</section>
+          <ul class="lc-liste">${k.slice(0, 8).map(x => `<li class="lc-zeile"><span></span><span class="lc-text"><b translate="no">${esc(x.a.slice(0, 120))}</b><small>${esc(x.b.slice(0, 160))}</small></span></li>`).join('')}</ul>${k.length > 8 ? `<p class="leise klein">… und ${k.length - 8} weitere</p>` : ''}</section>
           <section class="karte"><h2>Wohin?</h2>
             <div class="chips" role="radiogroup"><button class="chip" data-ziel="set" aria-pressed="true">Als Vokabelset</button><button class="chip" data-ziel="pruefung" aria-pressed="false">In eine ${LL.t('Arbeit', 'Prüfung')}</button></div>
             <div data-ort></div><button class="kn haupt gross" data-los>Übernehmen</button></section>`;
         const ort = z => { $('[data-ort]', el).innerHTML = z === 'set' ? `<label class="feld"><span>Name des Sets</span><input data-name value="${esc(erg.name.replace(/\.[a-z0-9]+$/i, ''))}"></label>${LL.sprachWahl({sprache: 'en', sprache2: 'de'})}`
-          : `<label class="feld"><span>${LL.t('Arbeit', 'Prüfung')}</span><select data-p>${pr.map(p => `<option value="${p.id}">${esc(p.titel)}</option>`).join('')}<option value="">Neu: ${esc(erg.name.replace(/\.[a-z0-9]+$/i, ''))}</option></select></label>`; if (z === 'set') LL.sprachWahlBinden($('[data-ort]', el)); el._ziel = z; };
+          : `<label class="feld"><span>${LL.t('Arbeit', 'Prüfung')}</span><select data-p>${pr.map(p => `<option translate="no" value="${p.id}">${esc(p.titel)}</option>`).join('')}<option value="">Neu: ${esc(erg.name.replace(/\.[a-z0-9]+$/i, ''))}</option></select></label>`; if (z === 'set') LL.sprachWahlBinden($('[data-ort]', el)); el._ziel = z; };
         ort('set');
         el.onclick = e => {
           const b = e.target.closest('button'); if (!b) return;

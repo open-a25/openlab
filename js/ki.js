@@ -70,7 +70,7 @@
   /* Material auswerten und Aufgaben erstellen: stärkstes Modell. Chat und Rückmeldungen: Standard. */
   const STARK = new Set(['Lerncode', 'Klausur', 'Werkstatt']);
   LL.ki.senden = async (prompt, {leise = false, zweck = ''} = {}) => {
-    if (LL.claude) return claudeSenden(prompt, leise, STARK.has(zweck) ? 'complex' : 'default');
+    if (LL.claude) return claudeSenden(prompt + LL.sprachRegel(), leise, STARK.has(zweck) ? 'complex' : 'default');
     LL.ki.wegZuClaude(); return null;
   };
 
@@ -96,7 +96,7 @@
         const prompt = typeof x.prompt === 'function' ? x.prompt(erg) : x.prompt;
         if (prompt == null) { erg.push(null); markiere(i, 'fertig', 'übersprungen'); continue; }
         let n = 0;
-        const v = await s.json(prompt, {signal: ctrl.signal, modelTier: x.stufe || 'complex', cache: false, onText: ({text}) => { const k = Math.round(text.length / 100) * 100; if (k !== n) { n = k; markiere(i, 'laeuft', `schreibt … ${n.toLocaleString(LL.loc())} Zeichen`); } }});
+        const v = await s.json(prompt + LL.sprachRegel(), {signal: ctrl.signal, modelTier: x.stufe || 'complex', cache: false, onText: ({text}) => { const k = Math.round(text.length / 100) * 100; if (k !== n) { n = k; markiere(i, 'laeuft', `schreibt … ${n.toLocaleString(LL.loc())} Zeichen`); } }});
         erg.push(v); markiere(i, 'fertig', x.fertig ? x.fertig(v) : 'fertig');
       }
       return erg;
@@ -150,7 +150,7 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
               <li>${LL.icon('material')}<span><b>KI-Werkstatt</b>: Aus Fotos, PDFs und Folien werden Themen mit Erklärungen und geprüfte Aufgaben.</span></li>
               <li>${LL.icon('film')}<span><b>Lernvideos</b>: kurze Erklärvideos zu jedem Thema, mit Sprecher und Mini-Quiz.</span></li>
               <li>${LL.icon('karte')}<span><b>Vokabeln aus Material</b>: wichtige Wörter mit Bedeutung und Beispielsatz als Set.</span></li>
-              <li>${LL.icon('pruefung')}<span><b>Übungs${LL.t('arbeiten', 'klausuren')}</b> schreiben und ein zweites Mal prüfen lassen.</span></li>
+              <li>${LL.icon('pruefung')}<span><b>${LL.t('Übungsarbeiten', 'Übungsklausuren')}</b> schreiben und ein zweites Mal prüfen lassen.</span></li>
               <li>${LL.icon('lupe')}<span><b>Fragen an dein Material</b>: Die Antwort kommt nur aus deinen Dateien.</span></li>
               <li>${LL.icon('stift')}<span><b>Rückmeldung</b> zu deinen eigenen Antworten, ohne Note.</span></li>
             </ul></section>`;

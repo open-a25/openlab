@@ -38,6 +38,7 @@
       <a class="kn breit" href="#/bearbeiten/${s.id}">${LL.icon('bearbeiten')} Wörter bearbeiten</a>
       <button class="kn breit" data-w="teilen">${LL.icon('teilen')} Teilen</button>
       <button class="kn breit" data-w="anki">${LL.icon('hochladen')} Für Anki speichern</button>
+      ${LL.istFach(s) && !s.beispiel ? `<button class="kn breit" data-w="exam">${LL.icon('pruefung')} Ins ExamLab verschieben</button>` : ''}
       <button class="kn breit" data-w="reset">${LL.icon('rueckgaengig')} Lernstand zurücksetzen</button>
       <button class="kn breit gefahr" data-w="loeschen">${LL.icon('muell')} Set löschen</button></div>`, knoepfe: [{text: 'Schließen', wert: null}]});
     const d = document.querySelector('.dialog-hg:last-of-type .lw-menue') || document.querySelector('.lw-menue'); if (!d) return;
@@ -45,6 +46,7 @@
     d.querySelector('a').addEventListener('click', zu);
     d.addEventListener('click', async e => {
       const b = e.target.closest('[data-w]'); if (!b) return; zu(); const w = b.dataset.w;
+      if (w === 'exam') LL.setInsExamLab(s);
       if (w === 'teilen') LL.setTeilen(s);
       if (w === 'anki') LL.ankiFrage(s.titel, s.karten.map(k => [k.a, k.satz ? `${k.b}\n\n${k.satz}` : k.b]));
       if (w === 'reset' && await LL.bestaetigen('Lernstand zurücksetzen?', 'Alle Wörter dieses Sets gelten danach wieder als neu. Die Wörter selbst bleiben.', 'Zurücksetzen', 'gefahr')) { LL.wh.vergiss(`v:${s.id}:`); delete LL.d.welt['v:' + s.id]; LL.merke('welt'); neu(); }
@@ -56,7 +58,7 @@
     zeige: (el, [id]) => {
       const s = LL.setVon(id);
       if (!s) { el.innerHTML = '<div class="karte"><p>Dieses Set gibt es nicht mehr.</p><a class="kn" href="#/vokabeln">Zu den Vokabeln</a></div>'; return; }
-      if (s.karten.filter(k => k.a && k.b).length < 1) { el.innerHTML = `<div class="karte"><h2>${esc(s.titel)}</h2><p>Das Set ist noch leer. Füge Wörter hinzu, dann geht es los.</p><a class="kn haupt" href="#/bearbeiten/${s.id}">${LL.icon('bearbeiten')} Wörter hinzufügen</a></div>`; return; }
+      if (s.karten.filter(k => k.a && k.b).length < 1) { el.innerHTML = `<div class="karte"><h2 translate="no">${esc(s.titel)}</h2><p>Das Set ist noch leer. Füge Wörter hinzu, dann geht es los.</p><a class="kn haupt" href="#/bearbeiten/${s.id}">${LL.icon('bearbeiten')} Wörter hinzufügen</a></div>`; return; }
       let w = null; const p = vocabPaket(s);
       const neu = () => { if (w) w.weg(); w = einsetzen(el, p, {
         nameA: p.nameA, nameB: p.nameB,
@@ -65,6 +67,11 @@
         gemerkt: (v, ok) => LL.wh.werte(`v:${s.id}:${v.id}`, ERG[ok] || 'falsch', {setId: s.id, kartenId: v.id})
       }); };
       neu();
+      if (LL.istFach(s) && !s.beispiel && !s.examHinweisWeg) {
+        el.insertAdjacentHTML('afterbegin', `<aside class="tipp lw-exam-tipp">${LL.icon('pruefung')}<p><b>Passt besser ins ExamLab.</b> Fachbegriffe ohne Fremdsprache übst du dort mit Themen und Aufgaben.</p><button class="kn-icon klein" data-exam-weg aria-label="Hinweis schließen">${LL.icon('zu')}</button><button class="kn klein" data-ins-exam>Ins ExamLab verschieben</button></aside>`);
+        el.querySelector('[data-ins-exam]').addEventListener('click', () => LL.setInsExamLab(s));
+        el.querySelector('[data-exam-weg]').addEventListener('click', e => { s.examHinweisWeg = true; LL.merke('sets'); e.target.closest('aside').remove(); });
+      }
       return {weg: () => w && w.weg()};
     }
   });

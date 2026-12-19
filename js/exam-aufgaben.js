@@ -53,13 +53,13 @@
       return '';
     };
     const quelleHtml = () => { const m = a.quelle && mats.find(x => x.id === a.quelle.m); return mats.length ? `<section class="karte"><h2>Fundstelle <small class="leise">(freiwillig)</small></h2><div class="feld-reihe">
-      <label class="feld"><span>Datei</span><select data-q-m><option value="">Ohne</option>${mats.map(x => `<option value="${x.id}" ${m === x ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <label class="feld"><span>Datei</span><select data-q-m><option value="">Ohne</option>${mats.map(x => `<option translate="no" value="${x.id}" ${m === x ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       ${m ? `<label class="feld"><span>Stelle</span><select data-q-s><option value="">Ganze Datei</option>${m.seiten.map(s => `<option value="${s.nr}" ${a.quelle.s === s.nr ? 'selected' : ''}>${esc(LL.materialLabel(s))}</option>`).join('')}</select></label>` : ''}</div></section>` : ''; };
 
     const zeichne = () => {
       if (zf && zf.flaeche) zf.flaeche.weg();
       el.innerHTML = `<p class="leise">${LL.icon(T.icon)} ${T.name} · ${esc(T.info())}</p>
-        <section class="karte"><label class="feld"><span>Thema</span><select data-thema>${p.themen.map(t => `<option value="${t.id}" ${t.id === a.thema ? 'selected' : ''}>${esc(t.titel)}</option>`).join('')}</select></label></section>
+        <section class="karte"><label class="feld"><span>Thema</span><select data-thema>${p.themen.map(t => `<option translate="no" value="${t.id}" ${t.id === a.thema ? 'selected' : ''}>${esc(t.titel)}</option>`).join('')}</select></label></section>
         ${felder()}${quelleHtml()}
         <div class="unten-fest">${neu ? '' : `<button class="kn gefahr" data-loeschen>${LL.icon('muell')}<span class="nur-sr">Aufgabe löschen</span></button>`}<button class="kn" data-abbruch>Abbrechen</button><button class="kn haupt gross" data-speichern>Speichern</button></div>`;
       if (zf) { const box = $('[data-zf]', el); zf.flaeche = LL.schreibflaeche(box, {grund: 'leer', hoehe: 240}); box.scrollIntoView({block: 'center'}); }

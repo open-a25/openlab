@@ -50,6 +50,7 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .0
 .rahmen.voll { padding-bottom: 24px; max-width: 720px; }
 .kopf { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: color-mix(in srgb, var(--hg) 88%, transparent); }
 .kopf h1 { flex: 1; font-size: 1.2em; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kopf-titel { flex: 1; min-width: 0; display: flex; flex-direction: column; } .kopf-titel h1 { flex: none; } .kopf-titel small { color: var(--leise); font-size: .82em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kopf-marke .logo { width: 30px; height: 30px; display: block; }
 .kn-platz { width: 44px; }
 .inhalt { padding: 4px 16px 24px; outline: none; }
@@ -1022,3 +1023,21 @@ body.studium .kn { border-radius: var(--r-klein); box-shadow: 0 1px 2px rgba(22,
 .st-liste{display:grid;gap:6px;margin:12px 0;max-height:46vh;overflow:auto}
 .st-zeile{display:flex;gap:6px}.st-zeile .kn:first-child{flex:1;text-align:left;display:grid;gap:2px}.st-zeile small{font-size:12px;font-weight:500;opacity:.75}
 .st-probe{flex:none;width:46px;padding:0;display:grid;place-items:center}.st-probe svg{width:20px;height:20px}
+
+/* Übersicht: Bereichs-Satz, Gruppen, kompakte Startseite */
+.bereich-satz { margin: 0 4px 14px; color: var(--leise); font-size: .95em; }
+.bereich-satz a { color: var(--haupt); font-weight: 600; white-space: nowrap; }
+.gruppe { margin: 0 0 8px; }
+details.gruppe > summary { list-style: none; cursor: pointer; } details.gruppe > summary::-webkit-details-marker { display: none; }
+details.gruppe > summary h2::after { content: ' ▸'; color: var(--leise); } details.gruppe[open] > summary h2::after { content: ' ▾'; }
+.erklaer-ue { margin: 4px 0 0; text-align: center; font-size: 1.15em; }
+.mehr-gruppe { margin: 0 0 18px; } .mehr-gruppe .sich-link { margin: 0 0 8px; } button.knopf-zeile { width: 100%; font: inherit; text-align: start; cursor: pointer; }
+.sich-link small span[translate] { color: inherit; }
+a.wahl { text-decoration: none; color: var(--text); } a.wahl b { color: var(--text); } .start-wahl .wahl-gross { margin-top: 12px; }
+.mat-gruppe { margin: 14px 2px 4px; font-size: .9em; color: var(--leise); } .mat-gruppe:first-child { margin-top: 0; }
+.mehr-gruppe .werkzeuge .uebung { flex-direction: row; justify-content: flex-start; min-height: 0; padding: 10px 12px; text-align: start; font-size: .95em; line-height: 1.25; } .mehr-gruppe .werkzeuge { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.tipp .tipp-kopf { display: block; margin-bottom: 2px; }
+.lw-exam-tipp { margin: 10px 12px 0; position: relative; z-index: 2; }
+.lw-exam-tipp { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 6px 10px; }
+.lw-exam-tipp p { margin: 0; }
+.lw-exam-tipp [data-ins-exam] { grid-column: 2 / 4; justify-self: start; }

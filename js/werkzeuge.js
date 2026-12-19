@@ -5,12 +5,9 @@
   const LL = window.LL;
   /* Nur Werkzeuge, die es wirklich gibt: Jede Seite wird geprüft, bevor sie in der Liste steht. */
   LL.WERKZEUGE = [
-    {ziel: 'lerncode', name: 'Lerncode (eigene KI)', icon: 'einfuegen'},
-    {ziel: 'ki', get name() { return LL.claude ? 'KI über dein Claude-Konto' : 'KI: in Claude öffnen'; }, icon: 'gluehbirne'},
     {ziel: 'fokus', name: 'Fokus-Timer', icon: 'uhr'},
     {ziel: 'duell', name: 'Lernduell', icon: 'spiel', nur: () => LL.schule() || LL.d.profil.spiele !== false},
-    {ziel: 'anki', name: 'Anki: Karten laden und mitnehmen', icon: 'laden'},
-    {ziel: 'anleitungen', name: 'Anleitungen', icon: 'frage'}
+    {ziel: 'anki', name: 'Anki: Karten laden und mitnehmen', icon: 'laden'}
   ];
 
   /* Knöpfe auf der Seite einer Prüfung (nur was es gibt) */
