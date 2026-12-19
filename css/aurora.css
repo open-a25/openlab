@@ -40,7 +40,9 @@
 
 /* ---------- Himmel ---------- */
 .au-himmel { display: none; }
-:root[data-design="aurora"] .au-himmel { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* Der Himmel reicht über den Bildschirmrand hinaus: Auf dem iPhone beginnt der sichtbare Bereich sonst erst unter der Statusleiste,
+   und hinter Uhr und Akku bliebe ein einfarbiger Streifen. */
+:root[data-design="aurora"] .au-himmel { display: block; position: fixed; inset: calc(-1 * env(safe-area-inset-top) - 80px) 0 calc(-1 * env(safe-area-inset-bottom) - 80px); z-index: -1; overflow: hidden; pointer-events: none; }
 .au-wolke { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: var(--au-wolke); will-change: transform; }
 .au-wolke.w1 { background: radial-gradient(circle, var(--au-violett) 0%, transparent 62%); left: -25vmax; top: -30vmax; animation: au-treiben1 46s ease-in-out infinite alternate; }
 .au-wolke.w2 { background: radial-gradient(circle, var(--au-tuerkis) 0%, transparent 60%); right: -30vmax; top: 10vh; animation: au-treiben2 58s ease-in-out infinite alternate; }

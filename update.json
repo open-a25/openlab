@@ -1,7 +1,7 @@
 {
 "dateien": {
 "css/app.css": "d9fda2990763197a62b6b29e703909d4575c8454d9e898fd35a7a13e0287ba92",
-"css/aurora.css": "71dab8a601034db7bb75f67a962a5ec300cb33cbefb48ca0f0b8dbfbda1ec2ec",
+"css/aurora.css": "fd247909850d07d8f0e04e70649b7e1090f9626e09c89ab7cce8081819f77ca3",
 "css/lernwelt.css": "931ddd383b01c0cf4e36ed577dd8eee9416af11ee588abe3cfb72fdb57a60bab",
 "icons/icon-180.png": "0c959d519c3bca45613d5906a60a288cd7a270afb1587fe5c0f606cfec5fa043",
 "icons/icon-192.png": "e9d957f4f2ac247c2370875cc47cd68a3f9774f5936c736d1637bcdb2ff8b8e1",
@@ -20,7 +20,7 @@
 "js/extras.js": "5976e16d3ed7c8ab02c2f9d80b05a79c158cb7e40325e803d32e2d3f9b5cd7c2",
 "js/hilfe.js": "0769d1ed6c63d7367a1fe4d4dadec1ae86b668644a1202b2a22aeb3183aacc48",
 "js/installieren.js": "06f4e38fc332f5650015e74f2594ae6b3f54d950053f3bbaa1b4d2e3b84ca6cc",
-"js/kern.js": "dede5b8897d3d36671c8a8cc079e3dff54b4e5042ff76222e22bf9d6eb57d3a9",
+"js/kern.js": "527971f47ae447506c3374cd6d2adf029786df3543225b255d57b17e7b816065",
 "js/ki-werkstatt.js": "7e9d7592579ab6d906adea33cbd29ca80681be4d7f36e5447fb43d8e8a80d4ab",
 "js/ki.js": "f0b5f23bfeaf3e277e2302d2b92fbc684b028e84bc371ee00b74f0896a2ed7d1",
 "js/kichat.js": "a763030a5ee7427f970039e6f4ac59828efa69c5239031b96abd8e2344cf4320",
@@ -275,5 +275,5 @@
 "vendor/tesseract/worker.min.js": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"
 },
 "nativ": 2,
-"version": "2.10.0"
+"version": "2.10.1"
 }
