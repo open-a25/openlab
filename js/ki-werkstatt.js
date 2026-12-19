@@ -21,7 +21,7 @@
   ];
   W.vorteileHtml = () => `<ul class="ki-vorteile">${VORTEILE.map(([i, t, b]) => `<li>${LL.icon(i)}<span><b>${t}</b><small>${b}</small></span></li>`).join('')}</ul>`;
   W.zuClaude = (was = '') => LL.dialog({titel: was || 'Mehr mit der Claude-Fassung', html: `<p>OpenLab gibt es auch als Claude-Fassung. Sie läuft in deinem eigenen Claude-Konto und kann zusätzlich:</p>${W.vorteileHtml()}
-      <p class="leise klein">Ohne Schlüssel, ohne Kosten bei OpenLab. Deine Lerndaten hier bleiben hier, die Claude-Fassung hat eigene. Bitte keine Namen oder privaten Daten an die KI geben.</p>`,
+      <p class="leise klein">Ohne Schlüssel, ohne Kosten bei OpenLab. Was Claude erstellt, holst du über „Daten sichern“ zurück in die App (Dazunehmen) – dann geht es auch offline. Bitte keine Namen oder privaten Daten an die KI geben.</p>`,
     knoepfe: [{text: 'Später', wert: null}, ...(LL.CLAUDE_LINK ? [{text: 'In Claude öffnen', art: 'haupt', wert: 'claude'}] : [])]})
     .then(w => { if (w === 'claude') window.open(LL.CLAUDE_LINK, '_blank', 'noopener'); });
   /* Karte für Startseite und Material: nur außerhalb von Claude, einmal wegklickbar */
@@ -194,7 +194,8 @@ MATERIAL-ENDE`;
     const ok = await LL.dialog({titel: 'Das hat Claude gemacht', html: `<h3 class="klein-titel">${mehrzahl(neuThemen.length, 'Thema', 'Themen')}</h3><ul class="vorschau-liste">${neuThemen.map(n => `<li><b translate="no">${esc(n.x.titel)}</b> <small class="leise">${n.alt ? 'ergänzt' : 'neu'} · ${mehrzahl(n.x.kern.length, 'Kernaussage', 'Kernaussagen')}${n.x.schritte.length ? ' · Erklärsequenz' : ''}</small></li>`).join('')}</ul>
       ${roh.length ? `<h3 class="klein-titel">${mehrzahl(aufgaben.length, 'Aufgabe', 'Aufgaben')}</h3><p class="leise klein">${proTyp.map(([n, k]) => `${k} × ${esc(n)}`).join(' · ')}</p>
       <div class="ki-pruef"><span class="gut">${zaehl.ok} geprüft und richtig</span><span class="mittel">${zaehl.berichtigt} berichtigt</span><span class="schlecht">${zaehl.gestrichen + zaehl.unbrauchbar} gestrichen</span>${zaehl.ungeprueft ? `<span>${zaehl.ungeprueft} ungeprüft</span>` : ''}</div>` : ''}
-      <p class="leise klein">Claude kann Fehler machen. Vergleich im Zweifel mit deinem Material – die Fundstelle steht bei jeder Aufgabe.</p>`,
+      <p class="leise klein">Claude kann Fehler machen. Vergleich im Zweifel mit deinem Material – die Fundstelle steht bei jeder Aufgabe.</p>
+      <p class="leise klein">Tipp: Über Mehr → Daten sichern nimmst du alles mit in die OpenLab-App.</p>`,
     knoepfe: [{text: 'Verwerfen', wert: false}, {text: 'Übernehmen', art: 'haupt', wert: true}]});
     if (!ok) return;
     neuThemen.forEach(({alt, x, id}) => {

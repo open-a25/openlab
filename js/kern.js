@@ -1,6 +1,37 @@
 /* OpenLab – Kern: Hilfsfunktionen, Symbole, Meldungen, Dialoge, Seitenwechsel.
    Alle anderen Dateien hängen ihre Teile an das gemeinsame Objekt LL. */
 'use strict';
+/* In der Android-App kann die WebView nicht vorlesen. Dann übernimmt die Sprachausgabe von Android (über die Brücke der App),
+   mit denselben Befehlen wie im Browser (speechSynthesis), damit Videos und Aussprache überall gleich funktionieren. */
+(() => {
+  const A = window.OpenLabAndroid; if (!A || typeof A.sprich !== 'function') return;
+  const hoerer = {voiceschanged: new Set()}, offen = new Map(); let stimmen = [], n = 0;
+  const lies = () => { try { const t = A.stimmen(); if (t) stimmen = JSON.parse(t).map(l => ({name: 'Android ' + l, lang: l, localService: true, default: false, voiceURI: l})); } catch (e) { /* noch nicht bereit */ } return stimmen; };
+  class Satz {
+    constructor(text) { Object.assign(this, {text: text || '', lang: '', voice: null, rate: 1, pitch: 1, volume: 1, onstart: null, onend: null, onerror: null}); this._h = {}; }
+    addEventListener(t, f) { (this._h[t] = this._h[t] || []).push(f); }
+    removeEventListener(t, f) { this._h[t] = (this._h[t] || []).filter(x => x !== f); }
+    _feuer(t, ev) { try { if (this['on' + t]) this['on' + t](ev); } catch (e) { console.warn(e); } (this._h[t] || []).forEach(f => { try { f(ev); } catch (e) { console.warn(e); } }); }
+  }
+  const ss = {
+    get speaking() { return offen.size > 0; }, get pending() { return false; }, paused: false, onvoiceschanged: null,
+    getVoices: () => stimmen.length ? stimmen : lies(),
+    speak(u) {
+      const id = 'u' + (++n), lang = (u.voice && u.voice.lang) || u.lang || ''; offen.set(id, u);
+      let ok = false; try { ok = A.sprich(id, String(u.text), lang, +u.rate || 1, +u.pitch || 1); } catch (e) { ok = false; }
+      if (!ok) { offen.delete(id); setTimeout(() => u._feuer('error', {type: 'error', error: 'synthesis-failed', utterance: u}), 0); }
+    },
+    cancel() { offen.clear(); try { A.ttsStopp(); } catch (e) { /* egal */ } },
+    pause() {}, resume() {},
+    addEventListener(t, f) { (hoerer[t] = hoerer[t] || new Set()).add(f); },
+    removeEventListener(t, f) { if (hoerer[t]) hoerer[t].delete(f); }
+  };
+  window.__olTts = (art, id) => { const u = offen.get(id); if (!u) return; if (art !== 'start') offen.delete(id); u._feuer(art, {type: art, utterance: u, error: art === 'error' ? 'synthesis-failed' : undefined}); };
+  window.__olStimmen = () => { lies(); if (ss.onvoiceschanged) ss.onvoiceschanged(); hoerer.voiceschanged.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); };
+  try { Object.defineProperty(window, 'speechSynthesis', {value: ss, configurable: true}); } catch (e) { window.speechSynthesis = ss; }
+  try { Object.defineProperty(window, 'SpeechSynthesisUtterance', {value: Satz, configurable: true, writable: true}); } catch (e) { window.SpeechSynthesisUtterance = Satz; }
+  lies();
+})();
 window.LL = (() => {
   const LL = {};
 
@@ -118,6 +149,8 @@ window.LL = (() => {
     kamera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
     datei: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
     tippen: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+    handy: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+    kopieren: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
     einfuegen: '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/>',
     karte: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 12h8"/>',
     auswahl: '<circle cx="6" cy="7" r="2"/><circle cx="6" cy="17" r="2"/><path d="M11 7h9M11 17h9"/>',
@@ -220,7 +253,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.5.0';
+  LL.VERSION = '2.5.1';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };

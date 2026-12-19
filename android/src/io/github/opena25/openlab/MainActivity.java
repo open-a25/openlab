@@ -10,6 +10,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -27,7 +29,11 @@ import android.widget.Toast;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /* OpenLab als Android-App. Alle Dateien liegen in der App (assets/www) und werden unter einer
    eigenen https-Adresse ausgeliefert. So gehen Speicher, Formeln, PDF und Texterkennung auch offline.
@@ -39,6 +45,10 @@ public class MainActivity extends Activity {
     WebView web;
     ValueCallback<Uri[]> wahlRueckruf;
     byte[] speicherInhalt;
+    /* Vorlesen: Die WebView kann kein speechSynthesis, deshalb spricht die Sprachausgabe von Android */
+    TextToSpeech tts;
+    volatile boolean ttsBereit = false;
+    String ttsSprachen = "[]";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -54,8 +64,21 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.5.0");
+        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.5.1");
         web.addJavascriptInterface(new Bruecke(), "OpenLabAndroid");
+        tts = new TextToSpeech(this, st -> {
+            if (st != TextToSpeech.SUCCESS) return;
+            JSONArray l = new JSONArray();
+            try { Set<Locale> alle = tts.getAvailableLanguages(); if (alle != null) for (Locale x : alle) l.put(x.toLanguageTag()); } catch (Exception e) { /* manche Geräte melden nichts */ }
+            if (l.length() == 0) { Locale d = Locale.getDefault(); l.put(d.toLanguageTag()); }
+            ttsSprachen = l.toString(); ttsBereit = true;
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { melde("start", id); }
+                @Override public void onDone(String id) { melde("end", id); }
+                @Override public void onError(String id) { melde("error", id); }
+            });
+            runOnUiThread(() -> web.evaluateJavascript("window.__olStimmen&&__olStimmen()", null));
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -151,7 +174,20 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
-        public String version() { return "2.2.0"; }
+        public String version() { return "2.5.1"; }
+        @JavascriptInterface
+        public String stimmen() { return ttsBereit ? ttsSprachen : ""; }
+        @JavascriptInterface
+        public boolean sprich(String id, String text, String lang, float tempo, float hoehe) {
+            if (!ttsBereit || tts == null) return false;
+            try {
+                if (lang != null && !lang.isEmpty()) tts.setLanguage(Locale.forLanguageTag(lang));
+                tts.setSpeechRate(tempo > 0 ? tempo : 1f); tts.setPitch(hoehe > 0 ? hoehe : 1f);
+                return tts.speak(text, TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.SUCCESS;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface
+        public void ttsStopp() { if (tts != null) tts.stop(); }
     }
 
     @Override
@@ -188,5 +224,13 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
 
     @Override
-    protected void onPause() { super.onPause(); web.evaluateJavascript("window.LL&&LL.jetztSpeichern&&LL.jetztSpeichern()", null); }
+    protected void onPause() { super.onPause(); if (tts != null) tts.stop(); web.evaluateJavascript("window.LL&&LL.jetztSpeichern&&LL.jetztSpeichern()", null); }
+
+    @Override
+    protected void onDestroy() { if (tts != null) { tts.shutdown(); tts = null; } super.onDestroy(); }
+
+    void melde(String art, String id) {
+        final String js = "window.__olTts&&__olTts(" + JSONObject.quote(art) + "," + JSONObject.quote(id) + ")";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
 }

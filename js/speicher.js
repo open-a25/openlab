@@ -62,6 +62,21 @@
     if (Array.isArray(d.auftraege)) aus.auftraege = d.auftraege.filter(x => x && Array.isArray(x.teile));
     return {daten: aus, datum: j.datum};
   };
+  /* Sicherung zu den Daten auf diesem Gerät dazunehmen: Neues kommt dazu, Gleiches (gleiche Kennung) wird durch die neuere Fassung ersetzt.
+     Beispiele und das Profil bleiben, Lernstand wird nur ergänzt. */
+  LL.sicherungDazu = async daten => {
+    const z = {neu: 0, ersetzt: 0};
+    ['sets', 'pruefungen', 'material', 'auftraege'].forEach(k => {
+      const hier = LL.d[k] || (LL.d[k] = []);
+      (daten[k] || []).forEach(x => {
+        if (!x || !x.id || x.beispiel) return;
+        const i = hier.findIndex(y => y && y.id === x.id);
+        if (i >= 0) { hier[i] = x; z.ersetzt++; } else { hier.push(x); z.neu++; }
+      });
+    });
+    ['lernstand', 'fehlerheft', 'verlauf', 'bestwerte', 'welt'].forEach(k => { if (daten[k] && typeof daten[k] === 'object') LL.d[k] = Object.assign({}, daten[k], LL.d[k] || {}); });
+    LL.merke(...SCHLUESSEL); await LL.jetztSpeichern(); return z;
+  };
   LL.sicherungEinspielen = async daten => { SCHLUESSEL.forEach(k => { LL.d[k] = daten[k]; }); LL.merke(...SCHLUESSEL); await LL.jetztSpeichern(); };
 
   LL.allesLoeschen = async () => {

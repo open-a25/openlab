@@ -57,7 +57,10 @@
   /* ---------- Player ---------- */
   LA.video = (ctx, v, {titel = '', zurueck, ueben} = {}) => {
     const S = v.szenen; let i = 0, laeuft = false, tempo = 1, ut = true, zug = 0, uhr = null, wach = null, fertig = false;
-    const stimme = stimmeVon(v.sprache || 'de');
+    let stimme = stimmeVon(v.sprache || 'de');
+    const stimmeHolen = () => { if (!stimme) stimme = stimmeVon(v.sprache || 'de'); const h = m && m.querySelector('.v-hinweis'); if (h) h.hidden = !!stimme; return stimme; };
+    /* nur abbrechen, wenn wirklich etwas spricht: Safari verschluckt sonst den nächsten Satz */
+    const ruhe = () => { try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) { /* egal */ } };
     const m = ctx.schirm(`<div class="vid" tabindex="-1">
         <div class="v-buehne" aria-live="off"><div class="v-szene"></div>${LA.birne('v-mod')}<div class="v-ut" aria-hidden="true"></div></div>
         <div class="v-segs">${S.map((x, n) => `<button data-s="${n}" aria-label="Szene ${n + 1}"><i></i></button>`).join('')}</div>
@@ -70,13 +73,15 @@
           <button class="chip an" data-a="ut" aria-pressed="true">Untertitel</button>
           <button class="rund" data-a="voll" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
-        ${stimme ? '' : '<p class="leise klein v-hinweis">Dein Gerät hat keine deutsche Vorlese-Stimme. Das Video läuft mit Untertiteln im Lesetempo.</p>'}
+        <p class="leise klein v-hinweis"${stimme ? ' hidden' : ''}>Dein Gerät hat keine deutsche Vorlese-Stimme. Das Video läuft mit Untertiteln im Lesetempo.</p>
       </div>`, {titel: titel || v.titel, zurueck: () => { stopp(); (zurueck || (() => {}))(); }, breit: true});
     const root = m.querySelector('.vid'), buehne = m.querySelector('.v-buehne'), szene = m.querySelector('.v-szene'), utEl = m.querySelector('.v-ut'), mod = m.querySelector('.v-mod');
     const segs = [...m.querySelectorAll('.v-segs button')];
     ctx.spaeter(() => stopp());
     const warteAuf = () => { clearTimeout(uhr); clearTimeout(wach); uhr = wach = null; };
-    function stopp() { zug++; warteAuf(); still(); mod.classList.remove('spricht'); }
+    function stopp() { zug++; warteAuf(); ruhe(); mod.classList.remove('spricht'); }
+    const neueStimmen = () => stimmeHolen();
+    try { if (window.speechSynthesis && speechSynthesis.addEventListener) { speechSynthesis.addEventListener('voiceschanged', neueStimmen); ctx.spaeter(() => speechSynthesis.removeEventListener('voiceschanged', neueStimmen)); } } catch (e) { /* egal */ }
     const zeigeKnopf = () => { root.classList.toggle('spielt', laeuft); m.querySelector('[data-a="play"]').setAttribute('aria-label', laeuft ? 'Pause' : 'Abspielen'); };
     const segStand = (anteil = 0) => segs.forEach((b, n) => { b.classList.toggle('fertig', n < i); b.classList.toggle('jetzt', n === i); b.querySelector('i').style.setProperty('--w', n < i ? '100%' : n === i ? Math.round(anteil * 100) + '%' : '0%'); });
     const elemente = () => [...szene.querySelectorAll('.tk')];
@@ -85,7 +90,7 @@
       const z = zug; const zeigUt = ut && !ohneUt; utEl.textContent = zeigUt ? t : ''; utEl.classList.toggle('an', zeigUt && !!t);
       const lesezeit = Math.max(1400, t.split(/\s+/).length / 2.6 * 1000 + 500) / tempo;
       const t0 = Date.now(); const danach = () => { if (z !== zug) return; const rest = lesezeit * .6 - (Date.now() - t0); if (rest > 80) { clearTimeout(uhr); uhr = setTimeout(danach, rest); return; } warteAuf(); mod.classList.remove('spricht'); weiter(); };
-      if (stimme && window.speechSynthesis) {
+      if (stimmeHolen() && window.speechSynthesis) {
         try {
           const u = new SpeechSynthesisUtterance(t); u.voice = stimme; u.lang = stimme.lang; u.rate = Math.min(2, .98 * tempo); u.pitch = 1.05;
           u.onstart = () => { if (z === zug) mod.classList.add('spricht'); }; u.onend = danach; u.onerror = danach;
@@ -97,7 +102,7 @@
     };
     /* Szene abspielen: Sätze nacheinander, Elemente gleichmäßig dazu einblenden */
     const spiele = () => {
-      const s = S[i], z = ++zug; warteAuf(); still();
+      const s = S[i], z = ++zug; warteAuf(); ruhe();
       const st = saetze(s.sprecher); const els = elemente(); const N = els.length, M = Math.max(1, st.length);
       const zeigeBis = k => els.forEach((e, n) => { if (n <= Math.floor((k + 1) * N / M) - 1 || (k === 0 && n === 0)) e.classList.add('an'); });
       let k = 0;
