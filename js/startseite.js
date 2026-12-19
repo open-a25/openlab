@@ -78,6 +78,7 @@
             ${neuSet ? `<a class="kn haupt gross breit" href="#/ueben/${neuSet.id}/mix">${LL.t('Neue Wörter lernen', 'Neue Karten lernen')}</a><p class="leise klein">aus „${esc(neuSet.titel)}“</p>` : `<a class="kn haupt gross breit" href="#/neu">${LL.icon('plus')} ${LL.t('Neues Set anlegen', 'Neues Set')}</a>`}`}
           ${fehlerN ? `<a class="zeile-link" href="#/fehlerheft">${LL.icon('heft')}<span>Fehlerheft: ${mehrzahl(fehlerN, 'Eintrag', 'Einträge')}</span>${LL.icon('weiter')}</a>` : ''}
         </section>
+        ${LL.werkstatt ? LL.werkstatt.hinweisKarte('start') : ''}
         <section class="karte">
           <div class="karte-kopf"><h2>${LL.t('Deine Arbeiten', 'Prüfungen')}</h2><a class="kn-text" href="#/pruefungen">Alle</a></div>
           ${kommend.map(x => { const r = LL.ex.stand(x); return `<a class="set-zeile" href="#/pruefung/${x.id}"><span><b>${esc(x.titel)}</b><small class="leise">${x.datum ? `${LL.ex.datumText(x)} · ${LL.ex.tageText(x)}` : 'ohne Datum'}${r.n ? ` · ${r.sitzt} von ${r.n} sitzen` : ''}</small></span>${LL.ex.balken(r)}</a>`; }).join('') || `<p class="leise">${LL.t('Bald eine Arbeit? Leg sie hier an und bereite dich vor.', 'Keine anstehenden Prüfungen.')}</p>`}

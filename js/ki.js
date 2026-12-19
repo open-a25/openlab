@@ -41,7 +41,7 @@
       const t = String((r && r.text) || '').trim(); return /^KEIN TEXT$/i.test(t) ? '' : t;
     } catch (x) { throw new Error(x && x.code === 'rate_limited' ? 'Dein Claude-Kontingent ist gerade ausgeschöpft. Versuch es später noch einmal.' : x && x.code === 'not_granted' ? 'Claude darf für OpenLab gerade nicht antworten. Versuch es noch einmal und erlaube es, wenn Claude fragt.' : 'Claude konnte das Foto nicht lesen. Versuch es noch einmal.'); }
   };
-  const claudeSenden = async (prompt, leise) => {
+  const claudeSenden = async (prompt, leise, stufe) => {
     const s = await claudeKiHolen();
     if (!s) { LL.dialog({titel: 'Claude antwortet gerade nicht', text: 'Lade die Seite neu und prüf, ob du bei Claude angemeldet bist. Ohne KI geht alles andere genauso, zum Beispiel mit dem Lerncode.'}); return null; }
     if (!await claudeZustimmung()) return null;
@@ -50,7 +50,7 @@
     const warte = leise ? new Promise(() => {}) : LL.dialog({titel: 'Claude arbeitet …', html: '<p class="leise">Über dein Claude-Konto</p><div class="lade-balken"><span></span></div><p class="leise klein">Das kann bei viel Material eine Minute dauern.</p>', knoepfe: [{text: 'Abbrechen', wert: 'abbruch'}]});
     warte.then(w => { if (w === 'abbruch') ctrl.abort(); });
     try {
-      const r = await s(prompt, {signal: ctrl.signal, modelTier: 'default', cache: false});
+      const r = await s(prompt, {signal: ctrl.signal, modelTier: stufe || 'default', cache: false});
       const text = r && typeof r.text === 'string' ? r.text : '';
       if (!text.trim()) throw new Error('Claude hat eine leere Antwort geschickt. Versuch es noch einmal.');
       if (r.truncated) LL.meldung('Die Antwort wurde wegen der Länge abgeschnitten.', 'warn');
@@ -67,9 +67,49 @@
       <p class="leise klein">Deine Lerndaten bleiben hier. Die Claude-Version hat eigene Daten.</p>`,
     knoepfe: [{text: 'Lerncode statt KI', wert: 'lc'}, ...(LL.CLAUDE_LINK ? [{text: 'In Claude öffnen', art: 'haupt', wert: 'claude'}] : [{text: 'Schließen', wert: null}])]})
     .then(w => { if (w === 'claude') window.open(LL.CLAUDE_LINK, '_blank', 'noopener'); if (w === 'lc') LL.gehe('lerncode'); });
-  LL.ki.senden = async (prompt, {leise = false} = {}) => {
-    if (LL.claude) return claudeSenden(prompt, leise);
+  /* Material auswerten und Aufgaben erstellen: stärkstes Modell. Chat und Rückmeldungen: Standard. */
+  const STARK = new Set(['Lerncode', 'Klausur', 'Werkstatt']);
+  LL.ki.senden = async (prompt, {leise = false, zweck = ''} = {}) => {
+    if (LL.claude) return claudeSenden(prompt, leise, STARK.has(zweck) ? 'complex' : 'default');
     LL.ki.wegZuClaude(); return null;
+  };
+
+  /* ---------- Strukturierte Anfragen (JSON) für die KI-Werkstatt ----------
+     schritte: [{titel, prompt, stufe}] – nacheinander, ein Dialog mit Fortschritt, Abbrechen jederzeit.
+     Jeder Schritt bekommt die Ergebnisse der vorherigen (fn statt prompt). Gibt die Ergebnisse oder null zurück. */
+  LL.ki.jsonSchritte = async (titel, schritte) => {
+    if (!LL.claude) { LL.ki.wegZuClaude(); return null; }
+    const s = await claudeKiHolen();
+    if (!s || typeof s.json !== 'function') { LL.dialog({titel: 'Claude antwortet gerade nicht', text: 'Lade die Seite neu und prüf, ob du bei Claude angemeldet bist.'}); return null; }
+    if (!await claudeZustimmung()) return null;
+    if (laeuft) { LL.meldung('Es läuft schon eine Anfrage.'); return null; }
+    const ctrl = new AbortController(); laeuft = ctrl;
+    const html = `<ol class="ki-gang">${schritte.map((x, i) => `<li data-gang="${i}"><i></i><span>${esc(x.titel)}</span><small></small></li>`).join('')}</ol>
+      <div class="lade-balken"><span></span></div><p class="leise klein">Über dein Claude-Konto, mit dem stärksten Modell. Das dauert je Schritt etwa eine halbe bis zwei Minuten.</p>`;
+    const warte = LL.dialog({titel, html, knoepfe: [{text: 'Abbrechen', wert: 'abbruch'}]}); warte.then(w => { if (w === 'abbruch') ctrl.abort(); });
+    const dlg = () => [...document.querySelectorAll('.ki-gang')].pop();
+    const markiere = (i, st, info) => { const li = dlg() && dlg().querySelector(`[data-gang="${i}"]`); if (!li) return; li.className = st; if (info != null) li.querySelector('small').textContent = info; };
+    const erg = [];
+    try {
+      for (let i = 0; i < schritte.length; i++) {
+        const x = schritte[i]; markiere(i, 'laeuft', 'Claude denkt nach …');
+        const prompt = typeof x.prompt === 'function' ? x.prompt(erg) : x.prompt;
+        if (prompt == null) { erg.push(null); markiere(i, 'fertig', 'übersprungen'); continue; }
+        let n = 0;
+        const v = await s.json(prompt, {signal: ctrl.signal, modelTier: x.stufe || 'complex', cache: false, onText: ({text}) => { const k = Math.round(text.length / 100) * 100; if (k !== n) { n = k; markiere(i, 'laeuft', `schreibt … ${n.toLocaleString(LL.loc())} Zeichen`); } }});
+        erg.push(v); markiere(i, 'fertig', x.fertig ? x.fertig(v) : 'fertig');
+      }
+      return erg;
+    } catch (e) {
+      if (ctrl.signal.aborted || (e && e.code === 'cancelled')) { LL.meldung('Abgebrochen.'); return null; }
+      const c = e && e.code;
+      LL.dialog({titel: 'Das hat nicht geklappt', text: c === 'not_granted' ? 'Claude darf für OpenLab gerade nicht antworten. Tipp den Knopf noch einmal an und erlaube es, wenn Claude fragt.'
+        : c === 'rate_limited' ? 'Dein Claude-Kontingent ist gerade ausgeschöpft. Versuch es später noch einmal oder nimm weniger Material auf einmal.'
+        : c === 'prompt_too_large' ? 'Das Material ist zu lang für einen Durchgang. Wähl weniger Dateien aus.'
+        : c === 'invalid_json' ? 'Claudes Antwort war unvollständig. Versuch es noch einmal, am besten mit weniger Material.'
+        : c === 'refused' ? 'Claude wollte dieses Material nicht bearbeiten.' : 'Unerwarteter Fehler. Versuch es noch einmal.'});
+      return null;
+    } finally { laeuft = null; document.querySelectorAll('.dialog-hg').forEach(d => { if (d.querySelector('.ki-gang')) { if (d._zu) d._zu(); else d.remove(); } }); }
   };
 
   /* ---------- Material als Text ---------- */
@@ -91,6 +131,7 @@
     } else if (!t.text) { LL.dialog({titel: 'Material fehlt', text: 'Für die direkte KI-Anfrage braucht die App das Material als Text. Leg die Dateien zuerst unter „Material“ ab und wähl sie im Auftrag aus – oder nutz den Prompt in deiner KI-App.'}); return null; }
     let prompt = LL.lc.promptFuer(a, teil);
     if (t.status === 'weiter' && t.letzter) prompt += '\n\n' + LL.lc.fortsetzen(t.letzter, t.verworfen);
+    prompt += '\n\nQUALITÄT (wichtig): Nutze nur, was im Material steht. Prüfe vor der Ausgabe jede Aufgabe gegen das Material: Ist die Lösung richtig und eindeutig belegt? Haben Multiple-Choice-Aufgaben plausible falsche Antworten aus typischen Fehlern? Lass jede Aufgabe weg, die du nicht sicher belegen kannst. Mische Wiedergeben, Anwenden und Beurteilen.';
     return LL.ki.senden(prompt, {zweck: 'Lerncode', ausgabe: a.art === 'klausur' ? 12000 : 8000});
   };
 
@@ -106,7 +147,9 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
   /* ---------- KI-Seite ---------- */
   const kannListe = () => `<section class="karte"><h2>Was die KI für dich macht</h2>
             <ul class="ki-kann">
-              <li>${LL.icon('karte')}<span><b>Lernstoff aus deinen Dateien</b>: Karteikarten, Fragen und Vokabeln, ohne Kopieren.</span></li>
+              <li>${LL.icon('material')}<span><b>KI-Werkstatt</b>: Aus Fotos, PDFs und Folien werden Themen mit Erklärungen und geprüfte Aufgaben.</span></li>
+              <li>${LL.icon('film')}<span><b>Lernvideos</b>: kurze Erklärvideos zu jedem Thema, mit Sprecher und Mini-Quiz.</span></li>
+              <li>${LL.icon('karte')}<span><b>Vokabeln aus Material</b>: wichtige Wörter mit Bedeutung und Beispielsatz als Set.</span></li>
               <li>${LL.icon('pruefung')}<span><b>Übungs${LL.t('arbeiten', 'klausuren')}</b> schreiben und ein zweites Mal prüfen lassen.</span></li>
               <li>${LL.icon('lupe')}<span><b>Fragen an dein Material</b>: Die Antwort kommt nur aus deinen Dateien.</span></li>
               <li>${LL.icon('stift')}<span><b>Rückmeldung</b> zu deinen eigenen Antworten, ohne Note.</span></li>

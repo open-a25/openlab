@@ -74,13 +74,15 @@
   const seitenText = q => { const m = q && LL.d.material.find(x => x.id === q.m); if (!m) return ''; const s = m.seiten[q.s] || m.seiten.find(x => x.nr === q.s); return s && s.text ? String(s.text).trim() : ''; };
   const examPaket = p => {
     const kapitel = p.themen.map(t => {
-      const text = (t.quellen || []).map(seitenText).filter(Boolean).join('\n\n').slice(0, 12000);
-      return {id: t.id, titel: t.titel || 'Ohne Titel', einfach: zeilenMd(t.stichpunkte), ausfuehrlich: text};
+      const text = (t.quellen || []).map(seitenText).filter(Boolean).join('\n\n').slice(0, 12000); const e = t.erklaerung || {};
+      const zusatz = [(t.begriffe || []).length ? '### Fachbegriffe\n' + t.begriffe.map(b => `- **${b.wort}**: ${b.bedeutung}`).join('\n') : '', (t.fehler || []).length ? '### Typische Fehler\n' + zeilenMd(t.fehler) : ''].filter(Boolean).join('\n\n');
+      return {id: t.id, titel: t.titel || 'Ohne Titel', kurz: e.kurz || '', einfach: e.einfach ? e.einfach + (t.stichpunkte && t.stichpunkte.length ? '\n\n' + zeilenMd(t.stichpunkte) : '') : zeilenMd(t.stichpunkte),
+        ausfuehrlich: e.ausfuehrlich ? [e.ausfuehrlich, zusatz].filter(Boolean).join('\n\n') : [text, zusatz].filter(Boolean).join('\n\n'), schritte: (t.schritte || []).filter(s => s && s.t)};
     });
-    const ziele = p.themen.flatMap(t => [{id: t.id, kapitel: t.id, text: t.titel || 'Ohne Titel'}, ...(t.checkliste || []).filter(x => String(x.t || x || '').trim()).map((x, i) => ({id: t.id + ':' + i, kapitel: t.id, text: String(x.t || x)}))]);
+    const ziele = p.themen.flatMap(t => [{id: t.id, kapitel: t.id, text: t.titel || 'Ohne Titel'}, ...(t.checkliste || []).map(x => String((x && typeof x === 'object' ? x.text || x.t : x) || '').trim()).filter(Boolean).map((x, i) => ({id: t.id + ':' + i, kapitel: t.id, text: x}))]);
     const bild = s => s && /^data:image\/(jpeg|png|webp);base64,/.test(s.bild || '') ? s.bild : '';
     const aufgaben = LL.ex.eintraege(p).map(({a}) => {
-      const g = {id: a.id, ziel: a.thema, punkte: 2};
+      const g = {id: a.id, ziel: a.thema, punkte: 2, ...(a.afb ? {afb: a.afb} : {})};
       if (a.typ === 'mc') return {...g, typ: 'mc', frage: a.frage, optionen: (a.optionen || []).filter(o => o.t).map(o => ({t: o.t, ok: !!o.richtig})), erkl: a.erklaerung || ''};
       if (a.typ === 'reihenfolge') return {...g, typ: 'sortieren', frage: a.frage || 'Bring die Schritte in die richtige Reihenfolge.', folge: a.schritte.filter(x => String(x).trim())};
       if (a.typ === 'sortieren') return {...g, typ: 'zuordnen', frage: a.frage || 'Ordne die Begriffe den Gruppen zu.', paare: a.gruppen.flatMap(gr => gr.begriffe.map(b => [b, gr.name]))};
@@ -88,7 +90,7 @@
       if (a.typ === 'offen') return {...g, typ: 'frei', punkte: 4, frage: a.frage, loesung: zeilenMd(a.stichpunkte) || 'Vergleiche mit deinen Unterlagen.', kriterien: (a.stichpunkte || []).filter(Boolean)};
       if (a.typ === 'karte') return {...g, typ: 'frei', frage: (a.vorne && a.vorne.text) || 'Was gehört auf die Rückseite?', bild: bild(a.vorne), loesung: (a.hinten && a.hinten.text) || '(Zeichnung auf der Rückseite)', kriterien: []};
       return null;
-    }).filter(Boolean);
+    }).filter(Boolean).map(x => { const a = p.aufgaben.find(y => y.id === x.id); if (!a) return x; const q = a.quelle ? LL.ex.quelleText(a.quelle, true) : ''; const e = [x.erkl || (a.typ !== 'mc' && a.typ !== 'fehler' ? a.erklaerung : '') || '', q ? 'Fundstelle: ' + q : ''].filter(Boolean).join('\n\n'); return e ? {...x, erkl: e} : x; });
     return {id: 'e:' + p.id, titel: p.titel, art: 'exam', farbe: '#5b4bff', beschreibung: p.bereich ? `${p.bereich}: deine Vorbereitung` : 'Deine Vorbereitung',
       inhalt: {kapitel, ziele, aufgaben, pruefung: aufgaben.length >= 3 ? {zeit: 45} : null}, einst: {termin: p.datum || ''}};
   };
@@ -115,9 +117,15 @@
         menue: pruefMenue(p),
         kacheln: [
           spiele && ['karten', 'karte', 3, 'Karteikarten-Spiele', 'Paare finden und Blitzrunde', () => LL.gehe(`spiel/p~${p.id}/paare`)],
+          ['simulation', 'gluehbirne', 1, 'KI-Werkstatt', LL.claude ? 'Claude macht aus deinem Material Themen und geprüfte Aufgaben' : 'Mit Claude: Material wird zu Lernstoff', () => LL.werkstatt.pruefung(p)],
           ['zettel', 'liste', 2, 'Themen und Aufgaben', `${LL.u.mehrzahl(LL.ex.eintraege(p).length, 'Aufgabe', 'Aufgaben')}, Material, neue Aufgaben`, () => LL.gehe('pruefung-inhalt/' + p.id)]
         ].filter(Boolean),
-        gemerkt: (a, r) => LL.wh.werte(`e:${p.id}:${a.id}`, ERG[r.ok] || 'falsch', {pid: p.id, aid: a.id})
+        gemerkt: (a, r) => LL.wh.werte(`e:${p.id}:${a.id}`, ERG[r.ok] || 'falsch', {pid: p.id, aid: a.id}),
+        video: {
+          holen: kid => { const v = (p.videos || {})[kid]; return v && window.LA ? LA.videoPruefen(v) : null; },
+          machen: (kid, mitKi) => { const t = LL.ex.thema(p, kid); return t ? LL.werkstatt.video(p, t, mitKi) : Promise.resolve(null); },
+          kannKi: () => true
+        }
       });
       return w;
     }

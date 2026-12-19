@@ -65,6 +65,7 @@
           <p class="hinweis-klein">${LL.icon('schloss')} ${LL.t('Alles wird auf deinem Gerät gelesen. Nichts wird hochgeladen.', 'Verarbeitung lokal im Browser. Nichts wird hochgeladen.')}</p>
           <div id="schlange" aria-live="polite"></div>
         </section>
+        ${LL.werkstatt ? LL.werkstatt.materialKnopf() : ''}
         <section class="karte"><h2>Dein Material</h2><div id="material-liste"></div></section>`;
       el.querySelector('[data-kamera]').onclick = async () => dazu(await LL.waehleDatei('image/*', false, true));
       el.querySelector('[data-dateien]').onclick = async () => dazu(await LL.waehleDatei(LL.ARTEN, true));

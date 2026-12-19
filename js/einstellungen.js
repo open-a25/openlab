@@ -67,7 +67,7 @@
         </section>`}
         <section class="karte">
           <h2>Über OpenLab</h2>
-          <p class="leise klein">Fassung 2.4.0 (19.12.2026): Vokabeln in vielen Sprachen, Prüfungen, Lerncode, Klausurgenerator, KI über die Claude-Version (freiwillig), Spiele und Zusatzwerkzeuge. Neu: 18 Lernspiele in jedem Set, Lernmagazin, Lernzielcheck, Lernplan und Probearbeit in ExamLab, neues Design und Logo, Handschrift geht jetzt auch auf dem Handy.</p>
+          <p class="leise klein">Fassung 2.5.0 (19.12.2026): Vokabeln in vielen Sprachen, Prüfungen, Lerncode, Klausurgenerator, 18 Lernspiele, Lernmagazin, Lernzielcheck, Lernplan und Probearbeit. Neu: Lernvideos in ExamLab und in der Claude-Fassung die KI-Werkstatt (Material wird zu Themen und geprüften Aufgaben).</p>
           <p class="leise klein">Hinweis: OpenLab verarbeitet deine Daten auf dem Gerät. Ob die Nutzung in deiner Schule oder Hochschule erlaubt ist und Datenschutzregeln erfüllt, kann die App nicht pauschal zusagen.</p>
           <a class="kn" href="#/lizenzen">Lizenzen der Bibliotheken</a>
         </section>`;

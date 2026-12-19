@@ -47,6 +47,8 @@ OpenLab works completely **without AI**. You choose one of three ways:
 | **Cost** | Free | Free in OpenLab; the AI app has its own free tier or subscription | Free in OpenLab; counts toward your Claude plan |
 | **Your data** | Stays on your device | Goes to your AI app | Requests go to Claude; study data stays in the browser |
 
+**Only in the Claude version:** the *AI workshop* turns your photos, PDFs and slides into topics with explanations (short, simple, detailed), key terms and checklists, plus practice questions that Claude checks a second time against your material (corrected or removed). *Learning videos* in ExamLab: a short animated explainer per topic with narration, subtitles and a mini quiz (without AI the app builds a simpler video from your key points). The web app and the APK point to the Claude version where these features live.
+
 What AI does for you: turns long notes into flashcards and questions in minutes, writes practice exams and checks them a second time, answers questions from your own material and gives feedback on open answers (no grades). AI can be wrong – check what matters.
 
 **Who gets the money?** OpenLab is and stays free: no subscription, no in-app purchases, no ads. OpenLab earns nothing from AI. In Claude it counts toward your own Claude plan; with the learning code your AI app has its own rules.
@@ -87,7 +89,7 @@ The app is written in German. `js/sprache-en.js` and `js/sprache-fr.js` map Germ
 
 ## What is tested
 
-Phone, iPad and PC sizes in Chromium (light and dark, all three languages), offline mode and the update button in Chrome, backup and restore, the APK build and signature. **Not yet tested:** real iPhones/iPads with Safari, the APK on a real Android device, saving to iCloud/Google Drive on real devices. The Claude version was tried once in Chrome with a real Claude answer (owner account); not yet with other accounts or on phones.
+Phone, iPad and PC sizes in Chromium (light and dark, all three languages), offline mode and the update button in Chrome, backup and restore, the APK build and signature. **Not yet tested:** real iPhones/iPads with Safari, the APK on a real Android device, saving to iCloud/Google Drive on real devices. The Claude version was tried once in Chrome with a real Claude answer (owner account); not yet with other accounts or on phones. The AI workshop and AI-written learning videos (2.5.0) were tested only with simulated Claude answers so far.
 
 ## License
 
@@ -134,6 +136,8 @@ OpenLab geht komplett **ohne KI**. Du hast drei Wege:
 - **Ohne KI:** Karten und Aufgaben selbst anlegen. Kostenlos, alles bleibt auf dem Gerät.
 - **Lerncode:** OpenLab schreibt einen Prompt, du fügst ihn in deine eigene KI-App ein (ChatGPT, Gemini, Claude …) und die Antwort zurück in OpenLab. Kostet in OpenLab nichts; die KI-App hat ihre eigene Gratis-Stufe oder ein Abo.
 - **In Claude öffnen:** OpenLab läuft in Claude, die KI-Knöpfe nutzen dein Claude-Konto. Kostet in OpenLab nichts, zählt zu deinem Claude-Plan.
+
+**Nur in der Claude-Fassung:** Die *KI-Werkstatt* macht aus Fotos, PDFs und Folien Themen mit Erklärungen (kurz, einfach, ausführlich), Fachbegriffen und Checkliste – dazu Aufgaben, die Claude ein zweites Mal mit deinem Material abgleicht (berichtigt oder gestrichen). *Lernvideos* in ExamLab: zu jedem Thema ein kurzes animiertes Erklärvideo mit Sprecher, Untertiteln und Mini-Quiz (ohne KI baut die App ein einfacheres Video aus deinen Stichpunkten). Web-App und APK weisen auf die Claude-Fassung hin.
 
 Was die KI dir abnimmt: aus langen Skripten in Minuten Karten und Fragen machen, Übungsarbeiten schreiben und prüfen lassen, Fragen an dein Material, Rückmeldung zu offenen Antworten (ohne Note). KI kann sich irren – Wichtiges prüfen.
 

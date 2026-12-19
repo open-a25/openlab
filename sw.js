@@ -1,13 +1,13 @@
 /* OpenLab – Offline-Unterstützung. Speichert die App-Dateien auf dem Gerät.
    Texterkennung, Sprachdaten, Formel-Schriften und das Anki-Leseprogramm werden beim ersten Gebrauch gespeichert und gehen danach auch offline.
    Bei jeder neuen Fassung VERSION erhöhen. */
-const VERSION = 'openlab-2-4-0';
+const VERSION = 'openlab-2-5-0';
 const EXTRA = 'openlab-extra';
 const DATEIEN = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/lernwelt.css',
   'js/kern.js', 'js/sprache-en.js', 'js/sprache-fr.js', 'js/sprache.js', 'js/speicher.js', 'js/hilfe.js', 'js/wiederholung.js', 'js/zeichnen.js', 'js/darstellung.js', 'js/lesen.js', 'js/vocab-paare.js',
   'js/start.js', 'js/startseite.js', 'js/material.js', 'js/vocab.js', 'js/vocab-ueben.js', 'js/vocab-hand.js', 'js/spiele.js', 'js/exam.js',
-  'js/exam-aufgaben.js', 'js/exam-ueben.js', 'js/lw-kern.js', 'js/lw-bild.js', 'js/lw-vocab.js', 'js/lw-exam.js', 'js/lernwelt.js', 'js/lerncode.js', 'js/lerncode-seiten.js', 'js/klausur.js', 'js/ki.js', 'js/sicherung.js', 'js/installieren.js', 'js/kichat.js', 'js/einstellungen.js', 'js/werkzeuge.js',
+  'js/exam-aufgaben.js', 'js/exam-ueben.js', 'js/lw-kern.js', 'js/lw-bild.js', 'js/lw-vocab.js', 'js/lw-exam.js', 'js/lw-video.js', 'js/lernwelt.js', 'js/lerncode.js', 'js/lerncode-seiten.js', 'js/klausur.js', 'js/ki.js', 'js/ki-werkstatt.js', 'js/sicherung.js', 'js/installieren.js', 'js/kichat.js', 'js/einstellungen.js', 'js/werkzeuge.js',
   'js/anleitungen.js', 'js/extras.js', 'js/anki.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/pdfjs/pdf.min.js', 'vendor/pdfjs/pdf.worker.min.js', 'vendor/jszip/jszip.min.js',
