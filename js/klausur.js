@@ -291,7 +291,7 @@ ${LL.lc.schreibeKlausur(kl, {fach: p.bereich})}${mt ? `\n\nMATERIAL-ANFANG\n${mt
   const klVon = (pid, kid) => { const p = ex().von(pid); const k = p && (p.klausuren || []).find(x => x.id === kid); return [p, k]; };
   LL.seite('kl-schreiben/', {
     vollbild: true, titel: () => LL.t('Übungsarbeit schreiben', 'Klausur schreiben'), zurueck: a => 'klausur/' + a[0], hilfe: 'klSchreiben',
-    vorZurueck: () => !document.querySelector('[data-laeuft]') || confirm('Abbrechen? Deine Antworten bleiben gespeichert, die Zeit läuft aber nicht weiter.'),
+    vorZurueck: () => !document.querySelector('[data-laeuft]') || LL.frage('Abbrechen? Deine Antworten bleiben gespeichert, die Zeit läuft aber nicht weiter.'),
     zeige: (el, [pid, kid]) => {
       const [p, k] = klVon(pid, kid); if (!k) { LL.gehe('pruefungen', true); return; }
       k.versuche = k.versuche || []; let v = k.versuche.find(x => !x.fertig);

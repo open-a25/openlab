@@ -16,10 +16,13 @@
   };
 
   LL.einfuehrung = () => LL.schritte('Willkommen bei OpenLab', [
-    ['geraet', LL.t('Alles, was du hier machst, bleibt auf deinem Gerät. Du brauchst kein Konto.', 'Alle Daten bleiben lokal auf dem Gerät. Kein Konto, kein Tracking, keine Werbung.')],
+    LL.claude ? ['geraet', LL.t('Deine Lerndaten bleiben in diesem Browser. OpenLab selbst sieht nichts davon.', 'Lerndaten bleiben lokal in diesem Browser. Kein Tracking, keine Werbung.')] : ['geraet', LL.t('Alles, was du hier machst, bleibt auf deinem Gerät. Du brauchst kein Konto.', 'Alle Daten bleiben lokal auf dem Gerät. Kein Konto, kein Tracking, keine Werbung.')],
     ['eingeben', LL.t('Bring deine Vokabeln in die App: tippen, einfügen, aus einer Datei oder mit einem Foto.', 'Inhalte per Tastatur, Datei oder Foto einlesen: PDF, Word, PowerPoint, Excel.')],
     ['abstand', LL.t('Üben mit Abstand: Was du gut kannst, kommt seltener. Was schwer ist, kommt öfter.', 'Wiederholung in wachsenden Abständen, Fehlerheft und Probetest.')],
-    ['ohneKi', LL.t('Du brauchst keine KI. Alles Wichtige geht auch ohne. Nutzt du KI, zahlst du den KI-Anbieter – OpenLab bleibt kostenlos.', 'KI ist optional. Alle Kernfunktionen laufen ohne. KI-Kosten zahlst du direkt beim Anbieter, nie an OpenLab.')]
+    ['lampe', LL.t('Mach jeden Tag eine Lektion (10 Aufgaben). Dann leuchtet deine Lernlampe heller. Ein Tag Pause ist erlaubt.', 'Lernlampe: jeden Tag eine Lektion (10 Aufgaben), dann leuchtet sie heller. Ein Tag Pause ist erlaubt.')],
+    ['ohneKi', LL.t('Du brauchst keine KI. Alles Wichtige geht auch ohne. Nutzt du KI, zahlst du den KI-Anbieter – OpenLab bleibt kostenlos.', 'KI ist optional. Alle Kernfunktionen laufen ohne. KI-Kosten zahlst du direkt beim Anbieter, nie an OpenLab.')],
+    LL.claude ? ['claude', LL.t('Du nutzt OpenLab in Claude: Die KI-Knöpfe laufen über dein Claude-Konto, ohne Schlüssel. Deine Lerndaten bleiben in diesem Browser.', 'Claude-Version: Alle KI-Funktionen laufen über dein Claude-Konto, ohne API-Schlüssel. Lerndaten bleiben lokal im Browser.')]
+      : ['claude', LL.t('Du hast ein Claude-Konto? Öffne OpenLab in Claude. Dann laufen die KI-Knöpfe über dein Konto, ohne Schlüssel. Den Knopf findest du unter Mehr → KI. Ab 18.', 'Mit Claude-Konto: OpenLab in Claude öffnen, dann laufen alle KI-Funktionen über dein Konto, ohne API-Schlüssel. Link unter Mehr → KI.')]
   ]);
 
   LL.seite('willkommen', {

@@ -39,14 +39,14 @@
       else if (fh[k] && ergebnis === 'richtig') { fh[k].folge++; if (fh[k].folge >= 2) { delete fh[k]; LL.emit('fehler-raus', k); } }
       /* Verlauf für den sichtbaren Fortschritt */
       const t = tagIso(); const v = LL.d.verlauf[t] = LL.d.verlauf[t] || {n: 0, r: 0}; v.n++; if (ergebnis === 'richtig') v.r++;
-      LL.merke('lernstand', 'fehlerheft', 'verlauf');
+      LL.merke('lernstand', 'fehlerheft', 'verlauf'); LL.emit('geuebt', v.n);
     },
 
     /* Wie viele Übungen pro Tag in den letzten 7 Tagen (echte Zahlen) */
     woche: () => { const a = []; for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * TAG); const v = LL.d.verlauf[tagIso(d)] || {n: 0, r: 0}; a.push({tag: d.toLocaleDateString(LL.loc(), {weekday: 'short'}).replace('.', ''), n: v.n, r: v.r, heute: i === 0}); } return a; },
 
     /* Übung ohne eigene Karte (z. B. Leeres Blatt) im Wochenverlauf mitzählen */
-    zaehle: richtig => { const t = tagIso(); const v = LL.d.verlauf[t] = LL.d.verlauf[t] || {n: 0, r: 0}; v.n++; if (richtig) v.r++; LL.merke('verlauf'); },
+    zaehle: richtig => { const t = tagIso(); const v = LL.d.verlauf[t] = LL.d.verlauf[t] || {n: 0, r: 0}; v.n++; if (richtig) v.r++; LL.merke('verlauf'); LL.emit('geuebt', v.n); },
 
     /* Schlüssel löschen, z. B. wenn ein Set gelöscht wird */
     vergiss: praefix => { let n = 0; for (const k of Object.keys(LL.d.lernstand)) if (k.startsWith(praefix)) { delete LL.d.lernstand[k]; n++; } for (const k of Object.keys(LL.d.fehlerheft)) if (k.startsWith(praefix)) delete LL.d.fehlerheft[k]; LL.merke('lernstand', 'fehlerheft'); return n; },

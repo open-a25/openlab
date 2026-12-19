@@ -7,12 +7,17 @@
 'use strict';
 {
   const LL = window.LL;
+  /* In der Claude-Version liegen die Bibliotheken nicht bei der Seite, sondern kommen von jsDelivr (dort erlaubt). Texterkennung macht dort Claude. */
+  const CDN = {'jszip/jszip.min.js': 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', 'pdfjs/pdf.min.js': 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+    'pdfjs/pdf.worker.min.js': 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js', 'pdfjs/cmaps/': 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
+    'katex/katex.min.js': 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js', 'katex/katex.min.css': 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css'};
+  LL.lib = p => LL.claude && CDN[p] ? CDN[p] : 'vendor/' + p;
   const V = 'vendor/';
   const geladen = {};
-  const skript = src => geladen[src] = geladen[src] || new Promise((ok, nein) => {
+  const skript = s0 => { const src = s0.startsWith(V) ? LL.lib(s0.slice(V.length)) : s0; return geladen[src] = geladen[src] || new Promise((ok, nein) => {
     const s = document.createElement('script'); s.src = src; s.onload = ok;
     s.onerror = () => { delete geladen[src]; nein(new Error('LADEN')); }; document.head.appendChild(s);
-  });
+  }); };
   LL.skript = skript;
   class Fehler extends Error {}
   const F = t => new Fehler(t);
@@ -80,7 +85,16 @@
   };
   /* Leicht schief fotografiert: Neigung aus den Grundlinien bestimmen und herausrechnen */
   const gerade = (w, linien) => { const m = linien.map(z => z.baseline).filter(b => b && b.x1 - b.x0 > 60).map(b => (b.y1 - b.y0) / (b.x1 - b.x0)).filter(v => Math.abs(v) < .3).sort((a, b) => a - b); const n = m.length >= 3 ? m[m.length >> 1] : 0; if (Math.abs(n) > .002) w.forEach(a => { a.y -= n * (a.x + a.xe) / 2; }); return w; };
+  const claudeBild = async (q, b, h, melde) => {
+    melde && melde('Claude liest das Bild', null);
+    const g = Math.min(1, 2000 / Math.max(b, h, 1)); const c = document.createElement('canvas'); c.width = Math.round(b * g); c.height = Math.round(h * g);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(q, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .85));
+    let text; try { text = await LL.ki.bildText(blob); } catch (e) { throw F(e.message); }
+    return {zeilen: text.split(/\n+/).map(z => z.trim()).filter(Boolean).map(z => [{t: z, x: 0, xe: 1000, c: 95, w: [{t: z, x: 0}]}]), unsicher: 0};
+  };
   const bildLesen = async (q, b, h, sprachen, melde, psm = '3') => {
+    if (LL.claude) return claudeBild(q, b, h, melde);
     const w = await ocrStart(sprachen, melde); ocr.melde = melde ? p => melde('Der Text wird erkannt', p) : null;
     await w.setParameters({tessedit_pageseg_mode: psm, preserve_interword_spaces: '1'});
     const r = await w.recognize(vorbereiten(q, b, h));
@@ -190,8 +204,9 @@
   /* PDF: Text je Seite; Seiten ohne Text (Scans) per Texterkennung */
   const pdf = async (f, melde, hinweise, opt, sig) => {
     try { await skript(V + 'pdfjs/pdf.min.js'); } catch (e) { throw F('Das PDF-Leseprogramm ließ sich nicht laden. Öffne die App einmal mit Internet.'); }
-    const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = V + 'pdfjs/pdf.worker.min.js';
-    let doc; try { doc = await lib.getDocument({data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, cMapUrl: V + 'pdfjs/cmaps/', cMapPacked: true, disableFontFace: true}).promise; }
+    if (LL.claude) { try { await skript(V + 'pdfjs/pdf.worker.min.js'); } catch (e) { /* dann ohne */ } }
+    const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = LL.lib('pdfjs/pdf.worker.min.js');
+    let doc; try { doc = await lib.getDocument({data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, cMapUrl: LL.lib('pdfjs/cmaps/'), cMapPacked: true, disableFontFace: true}).promise; }
     catch (e) { throw F(/password/i.test(e && e.name || '') ? 'Das PDF ist mit einem Passwort geschützt. Öffne es und speichere es ohne Passwort.' : 'Das PDF ließ sich nicht öffnen. Vielleicht ist es beschädigt.'); }
     const seiten = []; let ocrSeiten = 0; const max = opt.maxSeiten || 800; const n = Math.min(doc.numPages, max);
     if (doc.numPages > max) hinweise.push(`Das PDF hat ${doc.numPages} Seiten. Gelesen wurden die ersten ${max}.`);
@@ -246,7 +261,7 @@
       art = 'Bild'; const b = await alsBild(f); const r = await bildLesen(b, b.width, b.height, sprachen, melde, opt.psm);
       if (b.close) b.close();
       seiten = [{nr: 1, art: 'Bild', zeilen: r.zeilen, ueber: [], ocr: true, unsicher: r.unsicher}];
-      hinweise.push('Der Text wurde mit Texterkennung gelesen. Prüfe ihn, Fehler sind möglich.');
+      hinweise.push(LL.claude ? 'Claude hat den Text gelesen. Prüfe ihn, Fehler sind möglich.' : 'Der Text wurde mit Texterkennung gelesen. Prüfe ihn, Fehler sind möglich.');
       if (r.unsicher > .3) hinweise.push('Viele Stellen waren schwer zu lesen. Ein schärferes, gerades Foto bei gutem Licht hilft.');
     }
     else if (ext === 'pdf' || f.type === 'application/pdf') { art = 'PDF'; seiten = await pdf(f, melde, hinweise, {...opt, sprachen}, sig); }

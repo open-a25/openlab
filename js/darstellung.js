@@ -6,8 +6,8 @@
   const LL = window.LL, {esc} = LL.u;
   let katex = null, laedt = null;
   const katexLaden = () => laedt = laedt || new Promise(ok => {
-    if (!document.querySelector('link[data-katex]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/katex/katex.min.css'; l.dataset.katex = '1'; document.head.appendChild(l); }
-    const s = document.createElement('script'); s.src = 'vendor/katex/katex.min.js'; s.onload = () => { katex = window.katex; ok(true); LL.emit('formeln'); }; s.onerror = () => ok(false); document.head.appendChild(s);
+    if (!document.querySelector('link[data-katex]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LL.lib('katex/katex.min.css'); l.dataset.katex = '1'; document.head.appendChild(l); }
+    const s = document.createElement('script'); s.src = LL.lib('katex/katex.min.js'); s.onload = () => { katex = window.katex; ok(true); LL.emit('formeln'); }; s.onerror = () => ok(false); document.head.appendChild(s);
   });
   const hatFormel = t => /\$[^$\n]+\$/.test(t) || /\\\(|\\\[/.test(t);
   const formel = (f, block) => {

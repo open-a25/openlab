@@ -37,6 +37,7 @@
 
   /* ---------- Paket (.apkg / .colpkg) ---------- */
   const ausPaket = async datei => {
+    if (LL.claude) throw new Error('Anki-Pakete (.apkg) gehen in der Claude-Version nicht. Exportiere den Stapel in Anki als Text (Datei → Exportieren → Notizen als Text) – das geht hier.');
     await LL.skript(V + 'jszip/jszip.min.js');
     const zip = await window.JSZip.loadAsync(datei);
     let roh = null, neu = false;

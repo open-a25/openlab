@@ -24,7 +24,7 @@
     };
     setTimeout(async () => { if (await LL.update.suchen() === 'neu') LL.meldung('Eine neue Fassung von OpenLab ist da.', '', {text: 'Laden', tun: () => LL.update.installieren()}); }, 4000);
   }
-  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !LL.apk) {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !LL.apk && !LL.claude) {
     try {
       const reg = await navigator.serviceWorker.register('sw.js');
       /* Update-Knopf: neue Fassung suchen und mit einem Tipp installieren */

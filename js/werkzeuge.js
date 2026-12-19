@@ -6,7 +6,7 @@
   /* Nur Werkzeuge, die es wirklich gibt: Jede Seite wird geprüft, bevor sie in der Liste steht. */
   LL.WERKZEUGE = [
     {ziel: 'lerncode', name: 'Lerncode (eigene KI)', icon: 'einfuegen'},
-    {ziel: 'ki', name: 'KI mit eigenem Schlüssel', icon: 'schloss'},
+    {ziel: 'ki', get name() { return LL.claude ? 'KI über dein Claude-Konto' : 'KI: eigener Schlüssel oder Claude'; }, icon: 'schloss'},
     {ziel: 'fokus', name: 'Fokus-Timer', icon: 'uhr'},
     {ziel: 'duell', name: 'Lernduell', icon: 'spiel', nur: () => LL.schule() || LL.d.profil.spiele !== false},
     {ziel: 'anki', name: 'Anki: Karten laden und mitnehmen', icon: 'laden'},

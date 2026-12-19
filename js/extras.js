@@ -65,7 +65,7 @@
   /* ---------- Lernduell auf einem Gerät ---------- */
   LL.seite('duell', {
     titel: 'Lernduell', bereich: 'mehr', zurueck: 'mehr', vollbild: true, hilfe: 'duell',
-    vorZurueck: () => !document.querySelector('[data-duell-laeuft]') || confirm('Duell beenden?'),
+    vorZurueck: () => !document.querySelector('[data-duell-laeuft]') || LL.frage('Duell beenden?'),
     zeige: el => {
       const liste = quellen(4); let q = liste[0]; let sp = null;
       const start = () => {
@@ -120,7 +120,7 @@
   const begriffeVon = q => q.karten.filter(x => x.karte.a.length <= 40 && x.karte.b.length >= 3).map(x => ({begriff: x.karte.a, verboten: verboten(x.karte.a, x.karte.b), loesung: x.karte.b}));
   LL.seite('begriffe', {
     titel: 'Begriffe erklären', bereich: 'mehr', zurueck: 'mehr', vollbild: true, hilfe: 'begriffe',
-    vorZurueck: () => !document.querySelector('[data-runde-laeuft]') || confirm('Spiel beenden?'),
+    vorZurueck: () => !document.querySelector('[data-runde-laeuft]') || LL.frage('Spiel beenden?'),
     zeige: (el, args) => {
       const liste = quellen(6).filter(q => begriffeVon(q).length >= 6); let q = liste.find(x => x.id === args[0]) || liste[0]; let uhr = null; let sp = null;
       const start = () => {

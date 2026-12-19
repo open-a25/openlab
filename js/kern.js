@@ -192,7 +192,20 @@ window.LL = (() => {
   LL.androidGespeichert = (ok, gewaehlt) => { if (apkWarten) { apkWarten(ok); apkWarten = null; } if (gewaehlt && !ok) LL.meldung('Speichern hat nicht geklappt.', 'warn'); };
   if (LL.apk) window.print = () => window.OpenLabAndroid.drucken();
   const zuBase64 = async inhalt => { const blob = inhalt instanceof Blob ? inhalt : new Blob([inhalt]); const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }); return String(url).split(',')[1] || ''; };
+  /* Claude-Version: OpenLab läuft als Claude-Seite (Artifact). Dort gibt es window.claude.use, die KI läuft über das Claude-Konto der Person.
+     Gesperrt sind dort Downloads ohne Erlaubnis, Bestätigungsfenster, Service Worker und Anfragen an fremde Server. */
+  Object.defineProperty(LL, 'claude', {get: () => !!(window.claude && typeof window.claude.use === 'function')});
+  LL.CLAUDE_LINK = 'https://claude.ai/artifact/FzmEwgTJ9WVje3YxFf3mZP';
+  LL.claudeNutzen = n => LL.claude ? Promise.resolve().then(() => window.claude.use(n)).catch(() => null) : Promise.resolve(null);
+  LL.frage = t => LL.claude ? true : confirm(t);
+  const claudeSpeichern = async (name, inhalt, typ) => {
+    const d = await LL.claudeNutzen('downloads');
+    if (d) { try { await d.save({filename: name, data: inhalt instanceof Blob ? inhalt : new Blob([inhalt], {type: typ})}); return true; } catch (e) { if (e && e.code === 'declined') return false; } }
+    if (typeof inhalt === 'string' && inhalt.length < 3e6) { try { await navigator.clipboard.writeText(inhalt); LL.meldung('Dateien speichern geht in Claude nicht. Der Inhalt ist kopiert: Füg ihn in eine Notiz oder Textdatei ein.', '', {dauer: 8000}); return false; } catch (e) { /* weiter unten */ } }
+    LL.meldung('In der Claude-Version kann OpenLab keine Dateien speichern. Öffne OpenLab dafür im Browser.', 'warn'); return false;
+  };
   LL.speichereDatei = (name, inhalt, typ = 'application/json') => {
+    if (LL.claude) return claudeSpeichern(name, inhalt, typ);
     if (LL.apk) return zuBase64(inhalt).then(b => new Promise(ok => { apkWarten = ok; window.OpenLabAndroid.speichern(name, typ, b); }));
     const url = URL.createObjectURL(new Blob([inhalt], {type: typ})); const a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -205,7 +218,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.2.1';
+  LL.VERSION = '2.3.0';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };

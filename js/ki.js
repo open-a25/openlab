@@ -43,8 +43,13 @@
   const kosten = (m, ein, aus) => (ein * m.ein + aus * m.aus) / 1e6;
 
   LL.ki = {ANBIETER, geld, tokens, kosten};
-  LL.ki.bereit = () => { const e = einst(); return erlaubt(e.anbieter) && !!schluessel(e.anbieter); };
-  LL.ki.name = () => { const e = einst(); return ANBIETER[e.anbieter].name; };
+  /* In der Claude-Version fragt OpenLab Claude über das Konto der Person (Fähigkeit „sample“), ohne Schlüssel */
+  let claudeKi = null, claudeKiP = null;
+  const claudeKiHolen = () => claudeKi ? Promise.resolve(claudeKi) : (claudeKiP = claudeKiP || LL.claudeNutzen('sample').then(s => { claudeKi = s; if (!s) claudeKiP = null; return s; }));
+  setTimeout(() => { if (LL.claude) claudeKiHolen(); }, 0);
+  LL.ki.claudeKonto = () => LL.claude && !!claudeKi;
+  LL.ki.bereit = () => { if (LL.claude) { claudeKiHolen(); return !!claudeKi; } const e = einst(); return erlaubt(e.anbieter) && !!schluessel(e.anbieter); };
+  LL.ki.name = () => { if (LL.claude) return 'Claude'; const e = einst(); return ANBIETER[e.anbieter].name; };
 
   /* ---------- Anfrage an den Anbieter ---------- */
   const anfrage = async (a, key, modell, prompt, maxAus, signal) => {
@@ -95,7 +100,48 @@
 
   /* ---------- Senden mit Zustimmung, Kostenschätzung und Limit ---------- */
   let laeuft = null;
+  const claudeZustimmung = async () => {
+    const e = einst(); if (e.zugestimmt.konto) return true;
+    const ok = await LL.dialog({titel: 'Text geht an Claude', html: `<div class="ki-fluss">${LL.icon('datei')}<span>→</span><b>Claude</b></div>
+      <p>Der Text deiner Anfrage (Aufgabe, Material oder Foto) geht an Claude in <b>deinem eigenen Claude-Konto</b>. Das zählt zu deinem Claude-Kontingent. OpenLab bekommt nichts und kostet nichts.</p>
+      <p><b>Schick keine Namen und keine privaten Daten</b> – auch nicht von anderen, z. B. aus Mitschriften.</p><p class="leise klein">Beim ersten Mal fragt Claude selbst noch, ob OpenLab Claude benutzen darf. Claude ist laut Anthropic ab 18 Jahren.</p>`, knoepfe: [{text: 'Abbrechen', wert: false}, {text: 'Verstanden, senden', art: 'haupt', wert: true}]});
+    if (!ok) return false; e.zugestimmt.konto = Date.now(); sichern(e); return true;
+  };
+  /* Claude-Version: Fotos und Scans liest Claude selbst (statt der Texterkennung auf dem Gerät) */
+  LL.ki.bildText = async blob => {
+    const s = await claudeKiHolen();
+    if (!s) throw new Error('Claude antwortet gerade nicht. Lade die Seite neu und prüf, ob du bei Claude angemeldet bist.');
+    let lim = {}; try { lim = (await s.limits()) || {}; } catch (x) { /* unbekannt */ }
+    if (!lim.images) throw new Error('Fotos kann Claude hier gerade nicht lesen. Tipp den Text ab oder nimm eine PDF- oder Word-Datei.');
+    if (!await claudeZustimmung()) throw new Error('Abgebrochen.');
+    try {
+      const r = await s('Schreib den gesamten Text auf diesem Bild genau ab, Zeile für Zeile, in der Originalsprache. Tabellenspalten trennst du mit „ – “. Keine Erklärungen, keine Überschrift, nichts hinzufügen. Wenn kein Text zu sehen ist, antworte nur: KEIN TEXT', {images: [blob], modelTier: 'default', cache: false});
+      const t = String((r && r.text) || '').trim(); return /^KEIN TEXT$/i.test(t) ? '' : t;
+    } catch (x) { throw new Error(x && x.code === 'rate_limited' ? 'Dein Claude-Kontingent ist gerade ausgeschöpft. Versuch es später noch einmal.' : x && x.code === 'not_granted' ? 'Claude darf für OpenLab gerade nicht antworten. Versuch es noch einmal und erlaube es, wenn Claude fragt.' : 'Claude konnte das Foto nicht lesen. Versuch es noch einmal.'); }
+  };
+  const claudeSenden = async (prompt, leise) => {
+    const s = await claudeKiHolen();
+    if (!s) { LL.dialog({titel: 'Claude antwortet gerade nicht', text: 'Lade die Seite neu und prüf, ob du bei Claude angemeldet bist. Ohne KI geht alles andere genauso, zum Beispiel mit dem Lerncode.'}); return null; }
+    if (!await claudeZustimmung()) return null;
+    if (laeuft) { LL.meldung('Es läuft schon eine Anfrage.'); return null; }
+    const ctrl = new AbortController(); laeuft = ctrl;
+    const warte = leise ? new Promise(() => {}) : LL.dialog({titel: 'Claude arbeitet …', html: '<p class="leise">Über dein Claude-Konto</p><div class="lade-balken"><span></span></div><p class="leise klein">Das kann bei viel Material eine Minute dauern.</p>', knoepfe: [{text: 'Abbrechen', wert: 'abbruch'}]});
+    warte.then(w => { if (w === 'abbruch') ctrl.abort(); });
+    try {
+      const r = await s(prompt, {signal: ctrl.signal, modelTier: 'default', cache: false});
+      const text = r && typeof r.text === 'string' ? r.text : '';
+      if (!text.trim()) throw new Error('Claude hat eine leere Antwort geschickt. Versuch es noch einmal.');
+      if (r.truncated) LL.meldung('Die Antwort wurde wegen der Länge abgeschnitten.', 'warn');
+      return text;
+    } catch (x) {
+      if (ctrl.signal.aborted || (x && (x.name === 'AbortError' || x.code === 'aborted'))) { LL.meldung('Abgebrochen.'); return null; }
+      const c = x && x.code;
+      LL.dialog({titel: 'Das hat nicht geklappt', text: c === 'not_granted' ? 'Claude darf für OpenLab gerade nicht antworten. Tipp den Knopf noch einmal an und erlaube es, wenn Claude fragt.' : c === 'rate_limited' ? 'Dein Claude-Kontingent ist gerade ausgeschöpft. Versuch es später noch einmal oder nimm weniger Material auf einmal.' : (x && x.message) || 'Unerwarteter Fehler.'});
+      return null;
+    } finally { laeuft = null; document.querySelectorAll('.dialog-hg').forEach(d => { if (d.querySelector('.lade-balken')) d.remove(); }); }
+  };
   LL.ki.senden = async (prompt, {zweck = 'Anfrage', ausgabe = 4000, leise = false} = {}) => {
+    if (LL.claude) return claudeSenden(prompt, leise);
     const e = einst(); const a = e.anbieter; const an = ANBIETER[a];
     if (!erlaubt(a)) { LL.dialog({titel: 'Nicht verfügbar', text: an.alter}); return null; }
     const key = schluessel(a); if (!key) { if (await LL.bestaetigen('Keine KI eingerichtet', 'Dafür brauchst du einen API-Schlüssel. Ohne KI geht alles andere genauso, zum Beispiel mit dem Lerncode.', 'Einrichten')) LL.gehe('ki'); return null; }
@@ -163,11 +209,39 @@ MUSTERLÖSUNG: ${a.loesung || '(keine)'}
 ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
 
   /* ---------- Einstellungen und Anleitung ---------- */
+  /* KI-Seite in der Claude-Version: kein Schlüssel, keine Kosten bei OpenLab */
+  const claudeSeite = () => `
+          <section class="ki-kopf">
+            <span class="ki-kopf-ic">${LL.icon('gluehbirne')}</span>
+            <div><h2>KI über dein Claude-Konto</h2><p>Du nutzt OpenLab in Claude. Die KI-Knöpfe fragen Claude direkt – ohne Schlüssel und ohne Kopieren. OpenLab kostet nichts, die Anfragen zählen zu deinem Claude-Kontingent.</p></div>
+          </section>
+          ${claudeKi ? `<p class="ki-ok">${LL.icon('haken')} Claude ist bereit. Du kannst loslegen.</p>` : `<p class="warn-box klein">${LL.icon('gluehbirne')} <span>Claude meldet sich noch nicht. Lade die Seite neu und prüf, ob du bei Claude angemeldet bist. Ohne KI geht alles andere genauso.</span></p>`}
+          <section class="karte"><h2>Was die KI für dich macht</h2>
+            <ul class="ki-kann">
+              <li>${LL.icon('karte')}<span><b>Lernstoff aus deinen Dateien</b> – Karteikarten, Fragen und Vokabeln, ohne Kopieren.</span></li>
+              <li>${LL.icon('pruefung')}<span><b>Übungs${LL.t('arbeiten', 'klausuren')}</b> schreiben und ein zweites Mal prüfen lassen.</span></li>
+              <li>${LL.icon('lupe')}<span><b>Fragen an dein Material</b> – die Antwort kommt nur aus deinen Dateien.</span></li>
+              <li>${LL.icon('stift')}<span><b>Rückmeldung</b> zu deinen eigenen Antworten – ohne Note.</span></li>
+            </ul></section>
+          <section class="karte"><h2>Gut zu wissen</h2>
+            <ul class="anl-liste">
+              <li>Beim ersten KI-Knopf fragt Claude, ob OpenLab Claude benutzen darf.</li>
+              <li>Im kostenlosen Claude-Plan gibt es nur wenige Anfragen. Nimm viel Material lieber in Teilen.</li>
+              <li>Deine Lerndaten bleiben in diesem Browser. An Claude geht nur der Text einer KI-Anfrage. Keine Namen, nichts Privates.</li>
+              <li>Die Claude-Version hat eigene Daten, getrennt von der OpenLab-Webseite und der App.</li>
+              <li>Claude ist laut Anthropic ab 18 Jahren.</li>
+            </ul></section>
+          <section class="karte"><h2>${LL.icon('gluehbirne')} KI-Helfer im Chat</h2><p class="leise">In VocabLab, ExamLab und Material gibt es unten rechts den Knopf <b>KI-Helfer</b>: Material rein, fragen, Karten übernehmen.</p>
+            <label class="schalter"><input type="checkbox" data-kichat ${LL.d.profil.kiChat !== false ? 'checked' : ''}><span>Knopf „KI-Helfer“ zeigen</span></label></section>
+          <a class="kn breit" href="#/anleitung/mitohne">${LL.icon('gluehbirne')} Mit KI oder ohne? So läuft das</a>`;
+
   LL.seite('ki', {
-    titel: 'KI über API', bereich: 'mehr', zurueck: 'mehr', hilfe: 'ki', hilfeLeise: true,
+    titel: () => LL.claude ? 'KI über Claude' : 'KI über API', bereich: 'mehr', zurueck: 'mehr', hilfe: 'ki', hilfeLeise: true,
     zeige: el => {
       let zeigen = false;
+      if (LL.claude && !claudeKi) claudeKiHolen().then(() => { if (el.isConnected) zeichne(); });
       const zeichne = () => {
+        if (LL.claude) { el.innerHTML = claudeSeite(); return; }
         const e = einst(); const a = e.anbieter; const an = ANBIETER[a]; const k = schluessel(a); const v = verbrauch(e); const m = modellVon(e);
         const ok = !!(e.getestet || {})[a] && !!k;
         const bsp = kosten(m, tokens('x'.repeat(30000)), tokens('x'.repeat(10000)));
@@ -175,12 +249,13 @@ ANTWORT DER PERSON: ${antwort}`, {zweck: 'Rückmeldung', ausgabe: 600});
         el.innerHTML = `
           <section class="ki-kopf">
             <span class="ki-kopf-ic">${LL.icon('gluehbirne')}</span>
-            <div><h2>KI ist freiwillig</h2><p>OpenLab geht komplett ohne KI. Wenn du willst, nimmt sie dir Arbeit ab. Du hast drei Wege:</p></div>
+            <div><h2>KI ist freiwillig</h2><p>OpenLab geht komplett ohne KI. Wenn du willst, nimmt sie dir Arbeit ab. Du hast diese Wege:</p></div>
           </section>
           <div class="ki-wege">
             <a class="ki-weg" href="#/pruefungen">${LL.icon('hand')}<b>Ohne KI</b><span>Karten und Fragen legst du selbst an.</span><em>kostenlos</em></a>
             <a class="ki-weg" href="#/lerncode">${LL.icon('einfuegen')}<b>Lerncode</b><span>Prompt kopieren, in ChatGPT, Gemini oder Claude einfügen, Antwort zurück in die App.</span><em>kostenlos mit deiner KI-App</em></a>
             <div class="ki-weg an">${LL.icon('schloss')}<b>Eigener Schlüssel</b><span>OpenLab fragt die KI direkt. Kein Kopieren mehr.</span><em>kostet pro Anfrage etwas</em></div>
+            ${LL.CLAUDE_LINK ? `<a class="ki-weg" href="${LL.CLAUDE_LINK}" target="_blank" rel="noopener">${LL.icon('link')}<b>In Claude öffnen</b><span>Mit deinem Claude-Konto: Die KI-Knöpfe laufen dort direkt, ohne Schlüssel und ohne Kopieren.</span><em>ab 18 · zählt zu deinem Claude-Plan</em></a>` : ''}
           </div>
           <section class="karte"><h2>Was die KI dann für dich macht</h2>
             <ul class="ki-kann">
