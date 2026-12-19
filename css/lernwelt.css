@@ -343,3 +343,30 @@
 @media (max-width:560px){.la .v-karte{flex-direction:column;align-items:stretch}.la .v-vorschau{width:100%;aspect-ratio:16/6}.la .v-vgl{grid-template-columns:1fr;gap:6px}.la .v-vs{display:none}.la .v-szene{font-size:calc(var(--fz,1) * 13px);padding-left:14px;padding-top:12px}.la .v-p li{padding:.3em .6em .3em .35em}.la .v-karten.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.la .vm{width:17%}.la .v-buehne.gross .vm{width:21%}
   .la .v-leiste{gap:6px}.la .v-leiste .chip{padding:6px 9px;font-size:13px}.la .v-leiste .chip span{display:none}.la .v-play{width:50px;height:50px}.la .v-leiste .rund{width:38px;height:38px}.la .v-buehne{border-radius:16px;aspect-ratio:1/1;max-height:62vh}.la .v-deko{display:none}.la .v-szene,.la .v-buehne.gross .v-szene{padding:14px 14px 60px}.la .v-leiste{justify-content:center;row-gap:8px}.la .v-luft{flex-basis:100%;height:0}}
 @media (prefers-reduced-motion:reduce){.la .v-buehne::before,.la .v-fz,.la .v-sym,.la .v-ring,.la .vm,.la .vm *,.la .vid.wartet *{animation:none!important}.la .v-szene.rein{animation:none}.la .tk,.la .v-fi{transition:none}}
+/* Design „Aurora“ (css/aurora.css): die Lernwelt liegt im Shadow DOM, deshalb hier. Der Halter trägt data-au. */
+:host([data-au]) .la{--f:#6a4cff;--bg:transparent;--karte:var(--flaeche);--ink:var(--text);--leise:var(--au-leise);--rand:var(--linie);--ft:var(--haupt);--fs:var(--held);font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
+:host([data-au]) .la .held{background:linear-gradient(125deg,#6a4cff 0%,#9346e8 48%,#d0408f 100%);box-shadow:0 22px 50px -20px rgba(160,60,220,.85)}
+:host([data-au]) .la .vs{position:relative;overflow:hidden;--t1:#7c5cff;--t2:#d0408f;box-shadow:0 14px 30px -14px var(--t2),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+:host([data-au]) .la .vs:nth-child(4n+2){--t1:#12b5aa;--t2:#3d7bff}
+:host([data-au]) .la .vs:nth-child(4n+3){--t1:#ff7a59;--t2:#f0428a}
+:host([data-au]) .la .vs:nth-child(4n+4){--t1:#3d8bff;--t2:#7c5cff}
+:host([data-au]) .la .vs::after{content:"";position:absolute;width:130px;height:130px;right:-46px;top:-52px;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none;transition:transform .6s cubic-bezier(.22,1,.36,1)}
+:host([data-au]) .la .vs:hover{transform:translateY(-5px) rotate(-.6deg) scale(1.02)}
+:host([data-au]) .la .vs:hover::after{transform:scale(1.6)}
+:host([data-au]) .la .vs .b{filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+:host([data-au]) .la .kachel,:host([data-au]) .la .spiel,:host([data-au]) .la .lz,:host([data-au]) .la .box{background:var(--flaeche);border:1px solid var(--linie);border-radius:24px;box-shadow:var(--schatten),inset 0 1px 0 var(--au-glanz)}
+:host([data-au]) .la .ptk{background:linear-gradient(125deg,#ffd45e,#ff9a5b);box-shadow:0 16px 34px -16px rgba(255,140,60,.9)}
+:host([data-au]) .la .ring{--rb:var(--au-fest)}
+:host([data-au]) .la .held .ring{--rb:#7a4ff0}
+:host([data-au]) .la .rein-l > *,:host([data-au]) .la .vsp > *{animation:au-rein-l .55s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--d,0s)}
+@keyframes au-rein-l{from{opacity:0;transform:translateY(14px) scale(.92)}}
+@media(prefers-reduced-motion:reduce){:host([data-au]) .la .vsp > *{animation:none}}
+:host([data-au][data-wenig]) .la *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+:host([data-au]) .la .k{border-radius:999px;background:var(--flaeche);border:1px solid var(--linie);box-shadow:var(--schatten),inset 0 1px 0 var(--au-glanz);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+:host([data-au]) .la .k.pri{position:relative;overflow:hidden;background:linear-gradient(120deg,#6a4cff,#9346e8 50%,#c2338f);color:#fff;border:0;box-shadow:0 12px 26px -10px rgba(150,60,220,.8)}
+:host([data-au]) .la .k.pri::after{content:"";position:absolute;inset:0 auto 0 -60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:au-schimmer 4.5s ease-in-out 1.2s infinite;pointer-events:none}
+@keyframes au-schimmer{0%,70%{left:-60%}100%{left:130%}}
+:host([data-au]) .la .k:hover{transform:translateY(-2px)}
+:host([data-au]) .la .chip{border-radius:999px;background:var(--flaeche);border:1px solid var(--linie)}
+:host([data-au]) .la .chip[aria-pressed=true],:host([data-au]) .la .chip.an{background:linear-gradient(120deg,#6a4cff,#c2338f);color:#fff;border-color:transparent}
+:host([data-au]) .la .sprech{background:var(--au-fest);border:1px solid var(--linie);border-radius:24px 24px 24px 8px;box-shadow:var(--schatten)}

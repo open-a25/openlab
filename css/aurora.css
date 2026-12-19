@@ -1,0 +1,268 @@
+/* =====================================================================
+   OpenLab – Design „Aurora“ (siehe Masterprompt Design Aurora)
+   Polarlicht-Himmel, Glas, leuchtende Symbol-Kapseln, viel Bewegung –
+   aber Ruhe beim Lernen. Alles gilt nur unter :root[data-design="aurora"].
+   ===================================================================== */
+@property --au-w { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+/* ---------- Farben: hell = Morgenhimmel, dunkel = Nachthimmel ---------- */
+:root[data-design="aurora"] body {
+  --au-violett: #7c5cff; --au-tuerkis: #19d3c5; --au-pink: #ff5fa2; --au-blau: #3d8bff; --au-sonne: #ffc53d;
+  --au-knopf: linear-gradient(120deg, #6a4cff 0%, #9346e8 50%, #c2338f 100%);
+  --au-vocab: linear-gradient(135deg, #7c5cff, #e0479e); --au-exam: linear-gradient(135deg, #12b5aa, #3d7bff);
+  --hg: #f4f2ff; --flaeche: rgba(255, 255, 255, .78); --flaeche2: rgba(241, 238, 255, .92); --au-fest: #fbfaff;
+  --text: #15142b; --leise: #57557a; --linie: rgba(60, 40, 160, .13); --rand: var(--linie); --schwarz: #15142b; --kopf-farbe: #f4f2ff;
+  --haupt: #6a4cff; --haupt-text: #fff; --akzent: #ffc53d; --held: rgba(124, 92, 255, .14); --getoent: rgba(124, 92, 255, .1);
+  --gut: #0e8a5f; --gut-hg: #d9f7ea; --schlecht: #d6334a; --schlecht-hg: #ffe3e7; --mittel: #a65a00; --mittel-hg: #fff0d4;
+  --schatten: 0 1px 1px rgba(40, 20, 120, .04), 0 10px 30px -8px rgba(60, 30, 160, .16);
+  --schatten-hoch: 0 2px 4px rgba(40, 20, 120, .06), 0 22px 44px -12px rgba(80, 40, 190, .28);
+  --au-leise: var(--leise); --au-glanz: rgba(255, 255, 255, .9); --au-zahl: var(--au-knopf); --au-wolke: .55; --au-symbol: .16;
+  --au-feder: cubic-bezier(.34, 1.56, .64, 1); --au-sanft: cubic-bezier(.22, 1, .36, 1);
+  font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root[data-design="aurora"][data-thema="auto"] body {
+  --hg: #090b1a; --flaeche: rgba(24, 26, 60, .82); --flaeche2: rgba(44, 46, 92, .78); --au-fest: #15173a;
+  --text: #f3f4ff; --leise: #b8bbdd; --linie: rgba(255, 255, 255, .12); --rand: var(--linie); --schwarz: #f3f4ff; --kopf-farbe: #090b1a;
+  --haupt: #a593ff; --haupt-text: #0b0a1f; --held: rgba(165, 147, 255, .18); --getoent: rgba(165, 147, 255, .12);
+  --gut: #4fe0a8; --gut-hg: rgba(34, 201, 138, .16); --schlecht: #ff8a98; --schlecht-hg: rgba(255, 92, 108, .16); --mittel: #ffc86b; --mittel-hg: rgba(255, 178, 61, .16);
+  --schatten: 0 1px 1px rgba(0, 0, 0, .3), 0 12px 32px -10px rgba(0, 0, 0, .6); --schatten-hoch: 0 2px 4px rgba(0, 0, 0, .3), 0 24px 48px -12px rgba(0, 0, 0, .7);
+  --au-glanz: rgba(255, 255, 255, .14); --au-zahl: linear-gradient(120deg, #c4b5ff, #ff9ccb); --au-wolke: .5; --au-symbol: .2; color-scheme: dark; } }
+:root[data-design="aurora"][data-thema="dunkel"] body {
+  --hg: #090b1a; --flaeche: rgba(24, 26, 60, .82); --flaeche2: rgba(44, 46, 92, .78); --au-fest: #15173a;
+  --text: #f3f4ff; --leise: #b8bbdd; --linie: rgba(255, 255, 255, .12); --rand: var(--linie); --schwarz: #f3f4ff; --kopf-farbe: #090b1a;
+  --haupt: #a593ff; --haupt-text: #0b0a1f; --held: rgba(165, 147, 255, .18); --getoent: rgba(165, 147, 255, .12);
+  --gut: #4fe0a8; --gut-hg: rgba(34, 201, 138, .16); --schlecht: #ff8a98; --schlecht-hg: rgba(255, 92, 108, .16); --mittel: #ffc86b; --mittel-hg: rgba(255, 178, 61, .16);
+  --schatten: 0 1px 1px rgba(0, 0, 0, .3), 0 12px 32px -10px rgba(0, 0, 0, .6); --schatten-hoch: 0 2px 4px rgba(0, 0, 0, .3), 0 24px 48px -12px rgba(0, 0, 0, .7);
+  --au-glanz: rgba(255, 255, 255, .14); --au-zahl: linear-gradient(120deg, #c4b5ff, #ff9ccb); --au-wolke: .5; --au-symbol: .2; color-scheme: dark; }
+:root[data-design="aurora"] body.schule { --r: 24px; --r-klein: 16px; }
+:root[data-design="aurora"] body.studium { --r: 16px; --r-klein: 12px; --au-symbol: .11; }
+
+/* ---------- Himmel ---------- */
+.au-himmel { display: none; }
+:root[data-design="aurora"] .au-himmel { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.au-wolke { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; opacity: var(--au-wolke); will-change: transform; }
+.au-wolke.w1 { background: radial-gradient(circle, var(--au-violett) 0%, transparent 62%); left: -25vmax; top: -30vmax; animation: au-treiben1 46s ease-in-out infinite alternate; }
+.au-wolke.w2 { background: radial-gradient(circle, var(--au-tuerkis) 0%, transparent 60%); right: -30vmax; top: 10vh; animation: au-treiben2 58s ease-in-out infinite alternate; }
+.au-wolke.w3 { background: radial-gradient(circle, var(--au-pink) 0%, transparent 60%); left: 10vw; bottom: -40vmax; animation: au-treiben3 52s ease-in-out infinite alternate; }
+@keyframes au-treiben1 { to { transform: translate(18vw, 22vh) scale(1.15); } }
+@keyframes au-treiben2 { to { transform: translate(-22vw, 18vh) scale(.9); } }
+@keyframes au-treiben3 { to { transform: translate(14vw, -26vh) scale(1.1); } }
+.au-schwebt { position: absolute; bottom: -60px; font-size: var(--g); width: var(--g); height: var(--g); display: grid; place-items: center; color: var(--haupt); opacity: var(--au-symbol);
+  font-weight: 800; font-style: normal; animation: au-steigen var(--d) linear var(--s) infinite; will-change: transform; }
+.au-schwebt .ic { width: 100%; height: 100%; }
+.au-schwebt span { font-size: .9em; line-height: 1; }
+@keyframes au-steigen { from { transform: translateY(0) rotate(0); } to { transform: translateY(calc(-100vh - 120px)) rotate(calc(var(--r) * 200deg)); } }
+/* Ruhe beim Lernen: keine Symbole, Himmel steht still */
+:root[data-design="aurora"] body.au-voll .au-schwebt { display: none; }
+:root[data-design="aurora"] body.au-voll .au-wolke, :root.au-pause .au-himmel * { animation-play-state: paused; }
+
+/* ---------- Grund ---------- */
+:root[data-design="aurora"] body { background: var(--hg); }
+:root[data-design="aurora"] h1, :root[data-design="aurora"] h2 { letter-spacing: -.015em; font-weight: 800; }
+:root[data-design="aurora"] ::selection { background: color-mix(in srgb, var(--au-pink) 35%, transparent); }
+
+/* ---------- Kopf: großer Titel mit Lichtschrift und Lichtstrich ---------- */
+:root[data-design="aurora"] .kopf { background: color-mix(in srgb, var(--hg) 55%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border-bottom: 1px solid transparent; }
+:root[data-design="aurora"] .kopf h1 { font-size: 1.45em; background: linear-gradient(100deg, var(--text) 30%, var(--haupt) 70%, var(--au-pink)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 6px; position: relative; }
+:root[data-design="aurora"] .kopf-titel h1 { align-self: flex-start; max-width: 100%; }
+:root[data-design="aurora"] .kopf-titel h1::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; max-width: 160px; height: 7px; pointer-events: none;
+  background: no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 8'%3E%3Cpath d='M2 5.5C30 1.5 60 1.5 85 4S130 7 148 2.5' fill='none' stroke='%23ff5fa2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  clip-path: inset(0 100% 0 0); animation: au-strich .9s var(--au-sanft) .15s forwards; }
+:root[data-design="aurora"] .kopf-titel small { order: 2; margin-top: 4px; }
+@keyframes au-strich { to { clip-path: inset(0 0 0 0); } }
+:root[data-design="aurora"] .kn-icon { background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--schatten); }
+:root[data-design="aurora"] .kopf-marke .logo { width: 34px; height: 34px; filter: drop-shadow(0 4px 10px rgba(124, 92, 255, .45)); }
+
+/* ---------- Menü: Glas-Insel mit Komet ---------- */
+@media (max-width: 899px) {
+  :root[data-design="aurora"] .rahmen { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
+  :root[data-design="aurora"] .leiste { left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 7px; border-radius: 30px; border: 1px solid var(--linie);
+    background: color-mix(in srgb, var(--au-fest) 72%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); box-shadow: var(--schatten-hoch); }
+  :root[data-design="aurora"] .leiste::before { top: 7px; bottom: 7px; left: 7px; width: calc((100% - 14px) / 5); border: 0; border-radius: 24px; background: var(--au-knopf);
+    box-shadow: 0 8px 22px -6px rgba(150, 70, 230, .7); transition: transform .55s var(--au-feder), opacity .2s; }
+  /* Kometenschweif */
+  :root[data-design="aurora"] .leiste::after { content: ""; position: absolute; top: 50%; left: 7px; width: calc((100% - 14px) / 5); height: 6px; margin-top: -3px; border-radius: 6px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 95, 162, .55)); transform: translateX(calc(var(--an, 0) * 100% - 55%)) scaleX(.6); opacity: .0; transition: transform .55s var(--au-sanft), opacity .5s; }
+  :root[data-design="aurora"] .leiste.fliegt::after { opacity: 1; }
+  :root[data-design="aurora"] .leiste a { border-radius: 24px; color: var(--leise); }
+  :root[data-design="aurora"] .leiste a.an { color: #fff; }
+  :root[data-design="aurora"] .unten-fest { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 900px) {
+  :root[data-design="aurora"] .leiste { width: 232px; margin: 14px; height: calc(100vh - 28px); border-radius: 28px; border: 1px solid var(--linie);
+    background: color-mix(in srgb, var(--au-fest) 70%, transparent); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: var(--schatten-hoch); }
+  :root[data-design="aurora"] .leiste a { border: 0; border-radius: 18px; color: var(--text); }
+  :root[data-design="aurora"] .leiste a .ic { box-sizing: content-box; padding: 7px; border-radius: 12px; background: var(--held); color: var(--haupt); transition: transform .3s var(--au-feder); }
+  :root[data-design="aurora"] .leiste a:hover { background: var(--held); transform: translateX(4px); }
+  :root[data-design="aurora"] .leiste a.an { background: var(--au-knopf); color: #fff; box-shadow: 0 10px 24px -8px rgba(150, 70, 230, .7); }
+  :root[data-design="aurora"] .leiste a.an .ic { background: rgba(255, 255, 255, .22); color: #fff; }
+  :root[data-design="aurora"] .rahmen:not(.voll) { margin-left: max(262px, calc(50vw - 420px + 130px)); max-width: 840px; }
+}
+/* Das aktive Menü-Symbol hüpft beim Wechsel */
+:root[data-design="aurora"] .leiste a.an .ic { animation: au-huepf .6s var(--au-feder); }
+@keyframes au-huepf { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-7px) scale(1.18) rotate(-8deg); } 70% { transform: translateY(1px) scale(.96); } 100% { transform: none; } }
+
+/* ---------- Karten aus Glas ---------- */
+:root[data-design="aurora"] .karte { background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--schatten), inset 0 1px 0 var(--au-glanz); }
+:root[data-design="aurora"] a.karte:hover, :root[data-design="aurora"] .set-karte:hover { transform: translateY(-4px) rotate(-.3deg); box-shadow: var(--schatten-hoch), inset 0 1px 0 var(--au-glanz); }
+:root[data-design="aurora"] .karte h2 { font-size: 1.2em; }
+:root[data-design="aurora"] .dialog { background: var(--au-fest); border: 1px solid var(--linie); border-radius: 28px; box-shadow: var(--schatten-hoch); }
+:root[data-design="aurora"] .dialog-hg { background: rgba(9, 8, 30, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root[data-design="aurora"] .meldung { background: var(--au-fest); color: var(--text); border: 1px solid var(--linie); border-radius: 20px; box-shadow: var(--schatten-hoch); }
+:root[data-design="aurora"] .meldung.gut { background: linear-gradient(120deg, #0e9f6e, #12b5aa); color: #fff; border-color: transparent; }
+
+/* „Heute dran“: rotierender Lichtrand */
+:root[data-design="aurora"] .karte.heute { position: relative; color: var(--text); border: 2px solid transparent; overflow: visible;
+  background: linear-gradient(var(--au-fest), var(--au-fest)) padding-box, conic-gradient(from var(--au-w), var(--au-violett), var(--au-tuerkis), var(--au-pink), var(--au-sonne), var(--au-violett)) border-box;
+  animation: au-drehen 7s linear infinite; box-shadow: 0 18px 50px -18px rgba(124, 92, 255, .55); }
+:root[data-design="aurora"] .karte.heute::before, :root[data-design="aurora"] .karte.heute::after { display: none; }
+:root[data-design="aurora"] .karte.heute .leise, :root[data-design="aurora"] .karte.heute .klein { color: var(--leise); }
+:root[data-design="aurora"] .karte.heute .zeile-link { color: var(--text); }
+:root[data-design="aurora"] .karte.heute .gross-zahl { font-size: 2.3em; font-weight: 900; letter-spacing: -.03em; background: var(--au-zahl); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: .1em; }
+@keyframes au-drehen { to { --au-w: 360deg; } }
+
+/* ---------- Knöpfe ---------- */
+:root[data-design="aurora"] .kn { position: relative; overflow: hidden; border-radius: 22px; background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--schatten), inset 0 1px 0 var(--au-glanz); transition: transform .3s var(--au-feder), box-shadow .25s; }
+:root[data-design="aurora"] .kn:hover { transform: translateY(-2px); background: var(--flaeche2); }
+:root[data-design="aurora"] .kn:active:not(:disabled) { transform: scale(.95); }
+:root[data-design="aurora"] .kn.haupt, :root[data-design="aurora"] .karte.heute .kn.haupt { background: var(--au-knopf); color: #fff; border: 0; box-shadow: 0 12px 26px -10px rgba(150, 60, 220, .8); font-weight: 800; }
+:root[data-design="aurora"] .kn.haupt:hover { background: var(--au-knopf); filter: brightness(1.08); box-shadow: 0 16px 32px -10px rgba(150, 60, 220, .9); }
+:root[data-design="aurora"] .kn.haupt::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent); transform: skewX(-20deg); animation: au-schimmer 4.5s ease-in-out 1.2s infinite; }
+@keyframes au-schimmer { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+:root[data-design="aurora"] .kn.haupt .ic { color: #fff; }
+:root[data-design="aurora"] .chip { border-radius: 999px; background: var(--flaeche); border: 1px solid var(--linie); position: relative; overflow: hidden; }
+:root[data-design="aurora"] .chip[aria-pressed="true"], :root[data-design="aurora"] .chip.an { background: var(--au-knopf); color: #fff; border-color: transparent; box-shadow: 0 8px 18px -8px rgba(150, 60, 220, .8); }
+:root[data-design="aurora"] .chip[aria-pressed="true"]::before { color: #fff; }
+:root[data-design="aurora"] .au-welle { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 60%);
+  transform: scale(0); animation: au-welle .65s var(--au-sanft) forwards; }
+@keyframes au-welle { to { transform: scale(1); opacity: 0; } }
+:root[data-design="aurora"] .feld input, :root[data-design="aurora"] .feld select, :root[data-design="aurora"] textarea { background: var(--au-fest); border-radius: 16px; }
+
+/* ---------- Symbol-Kapseln: leuchtend, jede mit eigener Bewegung ---------- */
+:root[data-design="aurora"] .uebung, :root[data-design="aurora"] .wahl, :root[data-design="aurora"] .ki-weg { position: relative; overflow: hidden; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); box-shadow: var(--schatten), inset 0 1px 0 var(--au-glanz); transition: transform .35s var(--au-feder), box-shadow .3s; }
+:root[data-design="aurora"] .uebung:hover, :root[data-design="aurora"] .wahl:hover, :root[data-design="aurora"] a.ki-weg:hover { transform: translateY(-5px) scale(1.02); box-shadow: var(--schatten-hoch); }
+:root[data-design="aurora"] .uebung .ic, :root[data-design="aurora"] .wahl .ic, :root[data-design="aurora"] .ki-weg .ic, :root[data-design="aurora"] .ki-kann .ic, :root[data-design="aurora"] .sich-link > .ic:first-child, :root[data-design="aurora"] .zeile-link > .ic:first-child {
+  box-sizing: content-box; padding: 10px; border-radius: 18px; color: #fff; border: 0; background: var(--au-ton, var(--au-knopf)); box-shadow: 0 8px 18px -8px var(--au-schein, rgba(124, 92, 255, .9)); }
+:root[data-design="aurora"] .zeile-link > .ic:first-child { padding: 7px; border-radius: 12px; }
+:root[data-design="aurora"] .uebung:nth-child(4n+1), :root[data-design="aurora"] .wahl:nth-child(1) { --au-ton: var(--au-vocab); --au-schein: rgba(224, 71, 158, .8); }
+:root[data-design="aurora"] .uebung:nth-child(4n+2), :root[data-design="aurora"] .wahl:nth-child(2) { --au-ton: var(--au-exam); --au-schein: rgba(30, 150, 220, .8); }
+:root[data-design="aurora"] .uebung:nth-child(4n+3) { --au-ton: linear-gradient(135deg, #ff7a59, #ffb23d); --au-schein: rgba(255, 140, 60, .8); }
+:root[data-design="aurora"] .uebung:nth-child(4n+4) { --au-ton: linear-gradient(135deg, #7c5cff, #3d8bff); --au-schein: rgba(90, 110, 255, .8); }
+:root[data-design="aurora"] .wahl .ic { width: 2em; height: 2em; padding: 14px; border-radius: 22px; }
+:root[data-design="aurora"] .wahl { padding: 24px; }
+/* Glanz hinter der Kapsel */
+:root[data-design="aurora"] .wahl::before, :root[data-design="aurora"] .uebung::before { content: ""; position: absolute; width: 140px; height: 140px; right: -50px; top: -60px; border-radius: 50%;
+  background: var(--au-ton, var(--au-knopf)); opacity: .14; pointer-events: none; transition: transform .6s var(--au-sanft); }
+:root[data-design="aurora"] .wahl:hover::before, :root[data-design="aurora"] .uebung:hover::before { transform: scale(1.5); }
+
+/* Eigene Bewegungen der Symbole: ruhig im Stand (alle paar Sekunden), deutlich bei Berührung */
+:root[data-design="aurora"] .uebung .ic, :root[data-design="aurora"] .wahl .ic, :root[data-design="aurora"] .sich-link > .ic:first-child, :root[data-design="aurora"] .ki-weg .ic { animation: var(--au-anim, au-wippen) var(--au-dauer, 5s) ease-in-out infinite; }
+:root[data-design="aurora"] .uebung:nth-child(3n+2) .ic { animation-delay: -1.6s; } :root[data-design="aurora"] .uebung:nth-child(3n) .ic { animation-delay: -3.1s; }
+:root[data-design="aurora"] :is(.uebung, .wahl, .ki-weg, .kn, .leiste a, .sich-link, .zeile-link, .set-zeile):hover .ic { animation-duration: 1.1s; }
+:root[data-design="aurora"] .ic-stern { --au-anim: au-funkeln; }
+:root[data-design="aurora"] .ic-gluehbirne { --au-anim: au-flackern; }
+:root[data-design="aurora"] .ic-blitz { --au-anim: au-zucken; --au-dauer: 3.5s; }
+:root[data-design="aurora"] :is(.ic-vokabeln, .ic-heft, .ic-blatt, .ic-karte, .ic-material) { --au-anim: au-blaettern; }
+:root[data-design="aurora"] :is(.ic-uhr, .ic-wiederholen, .ic-mehr) { --au-anim: au-drehen-ic; --au-dauer: 6s; }
+:root[data-design="aurora"] :is(.ic-lupe, .ic-auge) { --au-anim: au-kreisen; }
+:root[data-design="aurora"] :is(.ic-weiter, .ic-zurueck) { --au-anim: au-stupsen; --au-dauer: 2.4s; }
+:root[data-design="aurora"] :is(.ic-hoeren, .ic-film) { --au-anim: au-pochen; --au-dauer: 2.6s; }
+:root[data-design="aurora"] :is(.ic-stift, .ic-hand, .ic-tippen, .ic-bearbeiten) { --au-anim: au-schreiben; --au-dauer: 3.2s; }
+:root[data-design="aurora"] :is(.ic-ziel, .ic-pruefung, .ic-test) { --au-anim: au-treffer; }
+:root[data-design="aurora"] :is(.ic-kalender, .ic-schloss) { --au-anim: au-klappen; }
+:root[data-design="aurora"] :is(.ic-paare, .ic-zuordnen, .ic-sortieren, .ic-reihenfolge, .ic-luecke) { --au-anim: au-tauschen; }
+@keyframes au-wippen { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes au-funkeln { 0%, 80%, 100% { transform: scale(1) rotate(0); } 86% { transform: scale(1.25) rotate(20deg); filter: drop-shadow(0 0 6px #fff6b0); } 93% { transform: scale(.95) rotate(-8deg); } }
+@keyframes au-flackern { 0%, 100% { filter: none; transform: none; } 45% { filter: drop-shadow(0 0 7px #ffe066) brightness(1.25); transform: translateY(-2px); } 50% { filter: none; } 55% { filter: drop-shadow(0 0 9px #ffe066) brightness(1.3); } }
+@keyframes au-zucken { 0%, 84%, 100% { transform: none; } 88% { transform: translateX(-2px) rotate(-12deg) scale(1.15); } 92% { transform: translateX(2px) rotate(10deg); } 96% { transform: rotate(-4deg); } }
+@keyframes au-blaettern { 0%, 70%, 100% { transform: perspective(80px) rotateY(0); } 80% { transform: perspective(80px) rotateY(-35deg); } 90% { transform: perspective(80px) rotateY(12deg); } }
+@keyframes au-drehen-ic { 0%, 60% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+@keyframes au-kreisen { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -2px); } 50% { transform: translate(0, -4px); } 75% { transform: translate(-3px, -2px); } }
+@keyframes au-stupsen { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(4px); } 85% { transform: translateX(-1px); } }
+@keyframes au-pochen { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.14); } 40% { transform: scale(1); } 60% { transform: scale(1.08); } }
+@keyframes au-schreiben { 0%, 100% { transform: rotate(0) translate(0, 0); } 25% { transform: rotate(-10deg) translate(-2px, 1px); } 50% { transform: rotate(4deg) translate(2px, -1px); } 75% { transform: rotate(-6deg) translate(1px, 1px); } }
+@keyframes au-treffer { 0%, 75%, 100% { transform: scale(1); } 82% { transform: scale(.85); } 90% { transform: scale(1.18); } }
+@keyframes au-klappen { 0%, 70%, 100% { transform: rotateX(0); } 82% { transform: perspective(60px) rotateX(40deg); } 92% { transform: perspective(60px) rotateX(-10deg); } }
+@keyframes au-tauschen { 0%, 70%, 100% { transform: translateX(0) rotate(0); } 80% { transform: translateX(-3px) rotate(-8deg); } 90% { transform: translateX(3px) rotate(8deg); } }
+
+/* ---------- Listen und Zeilen ---------- */
+:root[data-design="aurora"] .set-zeile { border-bottom: 1px solid var(--linie); border-radius: 14px; padding: 12px 8px; transition: background-color .2s, transform .3s var(--au-feder); }
+:root[data-design="aurora"] .set-zeile:hover { background: var(--held); transform: translateX(4px); }
+:root[data-design="aurora"] .set-gitter > * { border-radius: var(--r); }
+:root[data-design="aurora"] .sich-link { border-radius: var(--r); background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--schatten); }
+:root[data-design="aurora"] .tipp { background: linear-gradient(120deg, rgba(255, 197, 61, .16), rgba(255, 95, 162, .1)); border: 1px solid rgba(255, 170, 60, .35); border-radius: var(--r); }
+
+/* ---------- Startseite: Maskottchen, Bento-Raster ---------- */
+.au-gruss { display: none; }
+:root[data-design="aurora"] .au-gruss { display: flex; align-items: center; gap: 14px; margin: 4px 0 16px; }
+.au-maskottchen { flex: none; width: 64px; height: 64px; animation: au-schweben 4s ease-in-out infinite; filter: drop-shadow(0 10px 18px rgba(124, 92, 255, .55)); }
+.au-maskottchen .logo { width: 100%; height: 100%; display: block; }
+@keyframes au-schweben { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
+.au-blase { position: relative; margin: 0; display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 20px 20px 20px 6px; background: var(--au-fest); border: 1px solid var(--linie); box-shadow: var(--schatten);
+  font-size: 1.12em; animation: au-blase .6s var(--au-feder) .2s both; transform-origin: left bottom; }
+.au-blase b { font-weight: 800; }
+.au-gruss-ic .ic { color: var(--au-sonne); width: 1.4em; height: 1.4em; animation: au-drehen-ic 12s linear infinite; }
+@keyframes au-blase { from { transform: scale(.4); opacity: 0; } }
+:root[data-design="aurora"] body[data-seite="start"] .wer { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--held); color: var(--text); font-weight: 700; font-size: .86em; margin-bottom: 12px; }
+@media (min-width: 760px) {
+  :root[data-design="aurora"] body[data-seite="start"] .rahmen:not(.voll) { max-width: 980px; }
+  :root[data-design="aurora"] body[data-seite="start"] .inhalt { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+  :root[data-design="aurora"] body[data-seite="start"] .inhalt > :is(.au-gruss, .wer, .start-wahl, .sich-link, .hinweis-zeile, .tipp) { grid-column: 1 / -1; justify-self: start; }
+  :root[data-design="aurora"] body[data-seite="start"] .inhalt > :is(.start-wahl, .sich-link, .hinweis-zeile) { justify-self: stretch; }
+  :root[data-design="aurora"] body[data-seite="start"] .inhalt > .lampe-karte { align-self: stretch; margin: 0 0 14px; }
+}
+
+/* Lernlampe: leuchtet stärker */
+:root[data-design="aurora"] .lampe-karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); box-shadow: var(--schatten), inset 0 1px 0 var(--au-glanz); position: relative; overflow: hidden; }
+:root[data-design="aurora"] .lampe-karte::before { content: ""; position: absolute; left: -50px; top: calc(50% - 90px); width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 210, 60, .4), transparent 65%); pointer-events: none; animation: au-pochen 4s ease-in-out infinite; }
+
+/* „Deine Woche“ als Sternbild: jeder Tag ein Stern auf einem Lichtstrahl */
+:root[data-design="aurora"] .woche { height: 150px; gap: 4px; }
+:root[data-design="aurora"] .saeule { background: none; border: 0; overflow: visible; position: relative; max-width: none; }
+:root[data-design="aurora"] .saeule span { position: relative; width: 2px; margin: 0 auto; min-height: 4px; border-radius: 2px; background: linear-gradient(to top, transparent, color-mix(in srgb, var(--haupt) 70%, transparent)); animation: au-strahl .9s var(--au-sanft) both; transform-origin: bottom; }
+:root[data-design="aurora"] .saeule span::after { content: "★"; position: absolute; left: 50%; top: 0; transform: translate(-50%, -60%); font-size: 18px; line-height: 1; color: var(--au-sonne); text-shadow: 0 0 10px rgba(255, 200, 60, .9), 0 0 2px #fff; }
+:root[data-design="aurora"] .tag:nth-child(2) .saeule span { animation-delay: .06s; } :root[data-design="aurora"] .tag:nth-child(3) .saeule span { animation-delay: .12s; }
+:root[data-design="aurora"] .tag:nth-child(4) .saeule span { animation-delay: .18s; } :root[data-design="aurora"] .tag:nth-child(5) .saeule span { animation-delay: .24s; }
+:root[data-design="aurora"] .tag:nth-child(6) .saeule span { animation-delay: .3s; } :root[data-design="aurora"] .tag:nth-child(7) .saeule span { animation-delay: .36s; }
+:root[data-design="aurora"] .saeule span[style*="height:0%"]::after { content: "☆"; font-size: 14px; color: var(--leise); text-shadow: none; opacity: .7; }
+:root[data-design="aurora"] .tag.heute .saeule span::after { font-size: 26px; animation: au-funkeln 2.5s ease-in-out infinite; }
+:root[data-design="aurora"] .tag.heute, :root[data-design="aurora"] .tag.heute .saeule { background: none; border: 0; box-shadow: none; }
+:root[data-design="aurora"] .tag.heute .saeule span { background: linear-gradient(to top, transparent, var(--au-pink)); }
+:root[data-design="aurora"] .tag.heute small:last-child { color: var(--haupt); font-weight: 800; }
+@keyframes au-strahl { from { transform: scaleY(0); opacity: 0; } }
+
+/* ---------- Lernwelt-Seiten (Sets, Spiele) übernehmen Aurora-Farben ---------- */
+:root[data-design="aurora"] .la { --f: #6a4cff; --bg: transparent; --karte: var(--flaeche); --ink: var(--text); --leise: var(--au-leise); --rand: var(--linie); --ft: var(--haupt); --fs: var(--held); color-scheme: inherit; }
+:root[data-design="aurora"] .la .kachel, :root[data-design="aurora"] .la .spiel, :root[data-design="aurora"] .la .lz { box-shadow: var(--schatten), inset 0 1px 0 var(--au-glanz); border-radius: var(--r); }
+:root[data-design="aurora"] .la .kachel:hover, :root[data-design="aurora"] .la .spiel:hover { transform: translateY(-4px); box-shadow: var(--schatten-hoch); }
+
+/* ---------- Seitenwechsel: gestaffelt hereingleiten ---------- */
+:root[data-design="aurora"] .rein .inhalt > * { animation: au-rein .6s var(--au-sanft) both; }
+:root[data-design="aurora"] .rein .inhalt > :nth-child(2) { animation-delay: .05s; } :root[data-design="aurora"] .rein .inhalt > :nth-child(3) { animation-delay: .1s; }
+:root[data-design="aurora"] .rein .inhalt > :nth-child(4) { animation-delay: .15s; } :root[data-design="aurora"] .rein .inhalt > :nth-child(5) { animation-delay: .2s; }
+:root[data-design="aurora"] .rein .inhalt > :nth-child(n+6) { animation-delay: .25s; }
+:root[data-design="aurora"] .rein .uebung, :root[data-design="aurora"] .rein .set-gitter > * { animation: au-rein-klein .5s var(--au-feder) both; }
+@keyframes au-rein { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+@keyframes au-rein-klein { from { opacity: 0; transform: translateY(12px) scale(.9); } }
+
+/* ---------- Lernen (Vollbild): ruhig ---------- */
+:root[data-design="aurora"] body.au-voll .uebung .ic, :root[data-design="aurora"] body.au-voll .kn.haupt::after { animation: none; }
+
+/* Karteikarte und Fortschritt */
+:root[data-design="aurora"] .kk-vorne, :root[data-design="aurora"] .kk-hinten { border: 2px solid transparent; border-radius: 28px;
+  background: linear-gradient(var(--au-fest), var(--au-fest)) padding-box, linear-gradient(135deg, var(--au-violett), var(--au-tuerkis) 50%, var(--au-pink)) border-box;
+  box-shadow: 0 24px 50px -22px rgba(124, 92, 255, .7); }
+:root[data-design="aurora"] .kk-text { font-weight: 900; letter-spacing: -.02em; }
+:root[data-design="aurora"] .ueb-fortschritt { background: var(--flaeche2); border-radius: 99px; overflow: hidden; height: 10px; }
+:root[data-design="aurora"] .ueb-fortschritt span { background: linear-gradient(90deg, var(--au-violett), var(--au-pink), var(--au-sonne)); border-radius: 99px; box-shadow: 0 0 12px rgba(255, 95, 162, .7); }
+
+/* ---------- Weniger Bewegung ---------- */
+:root[data-bewegung="wenig"] *, :root[data-bewegung="wenig"] *::before, :root[data-bewegung="wenig"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+:root[data-bewegung="wenig"] .au-schwebt { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-design="aurora"] .au-schwebt { display: none; }
+  :root[data-design="aurora"] .kopf-titel h1::after { clip-path: none; }
+}
+:root[data-bewegung="wenig"] .kopf-titel h1::after { clip-path: none !important; }

@@ -75,6 +75,12 @@
           <div class="schalter-reihe" role="radiogroup" aria-label="Hell oder dunkel">
             ${[['auto', 'start'], ['hell', 'sonne'], ['dunkel', 'mond']].map(([k, i]) => `<button class="chip" role="radio" data-thema="${k}" aria-checked="${(p.darstellung || 'auto') === k}" aria-pressed="${(p.darstellung || 'auto') === k}">${LL.icon(i)} ${THEMA[k]}</button>`).join('')}
           </div>
+          <h3 style="margin:18px 0 8px">Design</h3>
+          <div class="schalter-reihe" role="radiogroup" aria-label="Design">
+            ${[['klassisch', 'karte', 'Klassisch'], ['aurora', 'stern', 'Aurora']].map(([k, i, t]) => `<button class="chip" role="radio" data-design="${k}" aria-checked="${LL.designName() === k}" aria-pressed="${LL.designName() === k}">${LL.icon(i)} ${t}</button>`).join('')}
+          </div>
+          <p class="leise klein">Aurora: Polarlicht, Glas und viel Bewegung. Beim Üben bleibt es ruhig.</p>
+          <label class="schalter"><input type="checkbox" data-wenig-bewegung ${p.wenigBewegung ? 'checked' : ''}><span>Weniger Bewegung</span></label>
         </section>
         <section class="karte">
           <h2>Erklärungen</h2>
@@ -136,6 +142,7 @@
       if (b.dataset.modus && b.dataset.modus !== p.modus) { p.modus = b.dataset.modus; if (!LL.d.sets.some(s => s.beispiel) && await LL.bestaetigen('Beispielset dazu?', 'Möchtest du ein Beispielset mit Vokabeln zum Ausprobieren?', 'Ja, gern')) { LL.d.sets.push(LL.beispielSet(p.modus)); LL.merke('sets'); } neu(); }
       if (b.dataset.fach) { const f = b.dataset.fach; p.faecher = (p.faecher || []).includes(f) ? p.faecher.filter(x => x !== f) : [...(p.faecher || []), f]; b.setAttribute('aria-pressed', p.faecher.includes(f)); LL.merke('profil'); }
       if (b.dataset.weg) { p.module.splice(+b.dataset.weg, 1); neu(); }
+      if (b.dataset.design) { p.design = b.dataset.design; LL.merke('profil'); LL.darstellung(); neu(); }
       if (b.dataset.thema) { p.darstellung = b.dataset.thema; LL.merke('profil'); LL.darstellung(); neu(); }
       if (b.hasAttribute('data-einfuehrung')) LL.einfuehrung();
       if (b.hasAttribute('data-hilfe-neu')) { LL.hilfe.zuruecksetzen(); LL.meldung('Die Erklärungen erscheinen wieder beim ersten Öffnen.', 'gut'); }
@@ -155,6 +162,7 @@
     el.addEventListener('change', e => {
       if (e.target.matches('[data-klasse]')) { p.klasse = e.target.value; LL.merke('profil'); }
       if (e.target.matches('[data-studiengang]')) { p.studiengang = e.target.value.trim(); LL.merke('profil'); }
+      if (e.target.matches('[data-wenig-bewegung]')) { p.wenigBewegung = e.target.checked; LL.merke('profil'); LL.darstellung(); }
       if (e.target.matches('[data-spiele]')) { p.spiele = e.target.checked; LL.merke('profil'); }
     });
     el.addEventListener('submit', e => {
