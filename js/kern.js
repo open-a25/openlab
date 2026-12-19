@@ -6,7 +6,7 @@
 (() => {
   const A = window.OpenLabAndroid; if (!A || typeof A.sprich !== 'function') return;
   const hoerer = {voiceschanged: new Set()}, offen = new Map(); let stimmen = [], n = 0;
-  const lies = () => { try { const t = A.stimmen(); if (t) stimmen = JSON.parse(t).map(l => ({name: 'Android ' + l, lang: l, localService: true, default: false, voiceURI: l})); } catch (e) { /* noch nicht bereit */ } return stimmen; };
+  const lies = () => { try { const t = A.stimmen(); if (t) stimmen = JSON.parse(t).map(x => typeof x === 'string' ? {lang: x} : x).map(x => ({name: x.name || 'Android ' + x.lang, lang: x.lang, q: x.q || 0, localService: true, default: false, voiceURI: x.name || x.lang, _android: x.name || ''})); } catch (e) { /* noch nicht bereit */ } return stimmen; };
   class Satz {
     constructor(text) { Object.assign(this, {text: text || '', lang: '', voice: null, rate: 1, pitch: 1, volume: 1, onstart: null, onend: null, onerror: null}); this._h = {}; }
     addEventListener(t, f) { (this._h[t] = this._h[t] || []).push(f); }
@@ -18,7 +18,7 @@
     getVoices: () => stimmen.length ? stimmen : lies(),
     speak(u) {
       const id = 'u' + (++n), lang = (u.voice && u.voice.lang) || u.lang || ''; offen.set(id, u);
-      let ok = false; try { ok = A.sprich(id, String(u.text), lang, +u.rate || 1, +u.pitch || 1); } catch (e) { ok = false; }
+      let ok = false; try { ok = A.sprich(id, String(u.text), lang, (u.voice && u.voice._android) || '', +u.rate || 1, +u.pitch || 1); } catch (e) { ok = false; }
       if (!ok) { offen.delete(id); setTimeout(() => u._feuer('error', {type: 'error', error: 'synthesis-failed', utterance: u}), 0); }
     },
     cancel() { offen.clear(); try { A.ttsStopp(); } catch (e) { /* egal */ } },
@@ -114,18 +114,42 @@ window.LL = (() => {
   LL.la = k => { const c = k === 'xx' ? '' : k === 'no' ? 'nb' : k; return `${c ? `lang="${c}"` : ''} dir="${LL.dir(k)}"`; };
 
   /* ---------- Vorlesen mit den Stimmen des Geräts (offline, wenn das Gerät sie hat) ---------- */
-  const stimmeFuer = k => {
-    if (!('speechSynthesis' in window)) return null;
-    const alle = speechSynthesis.getVoices(); const w = (LL.SPRACHEN[k] || {}).stimme || [];
-    for (const code of w) { const s = alle.find(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(code.toLowerCase())); if (s) return s; }
-    return null;
+  /* Gute Stimmen zuerst: Geräte bringen oft Spaß- und Roboterstimmen mit (Eddy, Grandpa, Zarvox …), die sonst zuerst in der Liste stehen.
+     Online-Stimmen (Text geht zu Google oder Microsoft) nimmt OpenLab nur, wenn man sie selbst auswählt. */
+  const SCHLECHT = /\b(eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|hysterical|deranged|pipe organ|novelty|espeak|compact)\b/i;
+  const GUT = /premium|enhanced|erweitert|améliorée|mejorada|neural|natural|wavenet|studio|siri/i;
+  const BEKANNT = /\b(anna|petra|markus|yannick|helena|martin|katja|conrad|hedda|stefan|amala|daniel|serena|kate|oliver|samantha|ava|zoe|evan|tom|allison|thomas|amelie|audrey|aurelie|marie|monica|paulina|jorge|alice|luca|federica|yelda|cem|milena|yuri|xander|ellen|claire)\b/i;
+  const sprachCode = v => String(v.lang || '').toLowerCase().replace('_', '-');
+  LL.stimmePunkte = (v, codes = []) => {
+    const n = String(v.name || '') + ' ' + String(v.voiceURI || ''); let p = 0;
+    if (SCHLECHT.test(n)) p -= 100;
+    if (GUT.test(n)) p += 40;
+    if (BEKANNT.test(n)) p += 15;
+    if (v.q) p += Math.min(30, v.q / 15); /* Android: Qualität 100–500 */
+    if (codes[0] && sprachCode(v) === codes[0].toLowerCase()) p += 6;
+    if (v.default) p += 3;
+    if (v.localService === false) p -= 60;
+    return p;
   };
+  LL.stimmenFuer = k => {
+    if (!('speechSynthesis' in window)) return [];
+    const w = (LL.SPRACHEN[k] || {}).stimme || []; if (!w.length) return [];
+    const kurz = w[w.length - 1].toLowerCase();
+    return (speechSynthesis.getVoices() || []).filter(v => v.lang && sprachCode(v).startsWith(kurz)).sort((a, b) => LL.stimmePunkte(b, w) - LL.stimmePunkte(a, w));
+  };
+  const stimmeFuer = k => {
+    const alle = LL.stimmenFuer(k); if (!alle.length) return null;
+    const wahl = LL.d && LL.d.profil && LL.d.profil.stimmen && LL.d.profil.stimmen[k];
+    if (wahl) { const s = alle.find(v => (v.voiceURI || v.name) === wahl); if (s) return s; }
+    return alle.find(v => v.localService !== false) || null;
+  };
+  LL.stimmeWaehlen = (k, v) => { if (!LL.d.profil) return; LL.d.profil.stimmen = Object.assign({}, LL.d.profil.stimmen, {[k]: v ? (v.voiceURI || v.name) : undefined}); LL.merke('profil'); };
   LL.kannHoeren = k => !!stimmeFuer(k);
   LL.stimme = k => stimmeFuer(k);
   LL.sprich = (text, k, langsam) => {
     const s = stimmeFuer(k); if (!s) return false;
     speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).replace(/\(.*?\)/g, ''));
-    u.voice = s; u.lang = s.lang; u.rate = langsam ? .6 : .92; speechSynthesis.speak(u); return true;
+    u.voice = s; u.lang = s.lang; u.rate = langsam ? .6 : .95; speechSynthesis.speak(u); return true;
   };
   if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => LL.emit('stimmen')); }
 
@@ -253,7 +277,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.5.1';
+  LL.VERSION = '2.5.2';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };

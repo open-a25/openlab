@@ -272,10 +272,20 @@ MATERIAL-ENDE`, fertig: v => mehrzahl(Array.isArray(v && v.vokabeln) ? v.vokabel
     if (kern.length < 2 && !erk.kurz && !erk.einfach) return null;
     const sz = [{typ: 'hook', titel: `${t.titel}`, text: 'Worum geht es hier eigentlich?', sprecher: `Heute geht es um ${t.titel}. In ein paar Minuten weißt du, worauf es ankommt.`}];
     if (erk.kurz) sz.push({typ: 'erklaerung', titel: 'Kurz gesagt', text: erk.kurz, sprecher: erk.kurz, bild: 'idee'});
-    for (let i = 0; i < kern.length && i < 9; i += 3) { const g = kern.slice(i, i + 3); sz.push({typ: 'liste', titel: i ? 'Und weiter' : 'Das Wichtigste', punkte: g, sprecher: g.join(' ')}); }
+    for (let i = 0; i < kern.length && i < 9; i += 3) { const g = kern.slice(i, i + 3); sz.push({typ: 'liste', titel: i ? 'Und weiter' : 'Das Wichtigste', punkte: g, sprecher: g.map(x => String(x).trim().replace(/[.!?…]?$/, '.')).join(' ')}); }
     if ((t.schritte || []).length >= 2) sz.push({typ: 'schritte', titel: 'Schritt für Schritt', punkte: t.schritte.map(s => s.t), sprecher: t.schritte.map(s => `${s.t}. ${s.x || ''}`).join(' ')});
-    if ((t.begriffe || []).length) { const b = t.begriffe.slice(0, 3); sz.push({typ: 'liste', titel: 'Fachbegriffe', punkte: b.map(x => `${x.wort}: ${x.bedeutung}`), sprecher: b.map(x => `${x.wort} heißt: ${x.bedeutung}`).join(' ')}); }
+    let bg = (t.begriffe || []).filter(x => x && x.wort && x.bedeutung);
+    if (bg.length < 2) { const aus = kern.map(x => String(x).match(/^([^:]{2,40}):\s*(.{3,})$/)).filter(Boolean).map(m => ({wort: m[1].trim(), bedeutung: m[2].trim()})); if (aus.length >= 2) bg = aus; } /* „Begriff: Erklärung“ aus den Stichpunkten */
+    if (bg.length >= 2) sz.push({typ: 'aufdecken', titel: 'Fachbegriffe aufdecken', karten: bg.slice(0, 4).map(x => ({vorne: x.wort, hinten: x.bedeutung})), sprecher: 'Jetzt bist du dran! Hier sind ein paar Fachbegriffe. Tipp auf jede Karte und schau, was dahinter steckt.'});
+    else if (bg.length) sz.push({typ: 'liste', titel: 'Fachbegriff', punkte: bg.map(x => `${x.wort}: ${x.bedeutung}`), sprecher: bg.map(x => `${x.wort} heißt: ${x.bedeutung}`).join(' ')});
     const merk = erk.kurz ? String(erk.kurz).split(/(?<=[.!?])\s/)[0] : kern[0]; sz.push({typ: 'merke', titel: t.titel, text: merk, sprecher: 'Merk dir: ' + merk});
+    /* Lücke: ein Fachbegriff aus dem Merksatz fehlt, die anderen sind die falschen Antworten */
+    const wortRx = w => new RegExp('(^|[^\\p{L}])(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![\\p{L}])', 'iu');
+    const lw = !/^[^:]{2,40}:/.test(merk) && bg.find(x => x.wort.length > 2 && wortRx(x.wort).test(merk)); /* nicht, wenn der Merksatz nur eine Karte wiederholt */
+    if (lw && bg.length >= 3) { const opt = [lw.wort, ...bg.filter(x => x !== lw).slice(0, 2).map(x => x.wort)].sort(() => Math.random() - .5); sz.push({typ: 'luecke', satz: merk.replace(wortRx(lw.wort), '$1___'), optionen: opt, richtig: opt.indexOf(lw.wort), sprecher: 'Welches Wort fehlt in diesem Satz?'}); }
+    /* Ordnen: Schritte des Themas oder eine Reihenfolge-Aufgabe */
+    const ord = (t.schritte || []).length >= 3 ? t.schritte.map(s => s.t) : ((p.aufgaben.find(x => x.thema === t.id && x.typ === 'reihenfolge' && (x.schritte || []).length >= 3) || {}).schritte || []);
+    if (ord.length >= 3) sz.push({typ: 'ordnen', titel: 'Bring es in die richtige Reihenfolge', punkte: ord.slice(0, 5), sprecher: 'Jetzt bist du dran! Tipp die Schritte in der richtigen Reihenfolge an.'});
     const a = p.aufgaben.find(x => x.thema === t.id && x.typ === 'mc' && LL.ex.brauchbar(x) && x.optionen.filter(o => o.richtig).length === 1 && x.optionen.length <= 4) || p.aufgaben.find(x => x.thema === t.id && x.typ === 'fehler' && LL.ex.brauchbar(x));
     if (a && a.typ === 'mc') sz.push({typ: 'quiz', sprecher: 'Kurzer Check. ' + a.frage, quiz: {frage: a.frage, optionen: a.optionen.map(o => o.t), richtig: a.optionen.findIndex(o => o.richtig), erklaerung: a.erklaerung || ''}});
     else if (a) sz.push({typ: 'quiz', sprecher: 'Kurzer Check. Stimmt das? ' + a.aussage, quiz: {frage: 'Stimmt das? ' + a.aussage, optionen: ['Stimmt', 'Stimmt nicht'], richtig: a.stimmt ? 0 : 1, erklaerung: a.stimmt ? (a.erklaerung || 'Die Aussage stimmt.') : 'Die richtige Aussage: ' + a.korrektur}});
@@ -283,20 +293,27 @@ MATERIAL-ENDE`, fertig: v => mehrzahl(Array.isArray(v && v.vokabeln) ? v.vokabel
     return LA.videoPruefen({titel: t.titel, szenen: sz, ki: false});
   };
   /* Mit Claude: Drehbuch aus Material und Thema */
+  const ICONS = 'sonne, wasser, blatt, zelle, dna, atom, kolben, mikroskop, magnet, blitz, feuer, wolke, berg, welt, ort, buch, stift, rechner, diagramm, waage, uhr, kalender, herz, gehirn, auge, person, gruppe, haus, fabrik, geld, auto, flagge, krone, saeule, schule, musik, sprache, pfeil, ziel, idee, frage, haken, stern, puzzle, schluessel, schloss, rakete, zahnrad, keim, tier, baum, lupe, warnung';
   const promptVideo = (p, t, mt) => `Du schreibst das Drehbuch für ein kurzes, lockeres Lernvideo (1 bis 2 Minuten) zum Thema „${t.titel}“ für die ${LL.ex.wort()} „${p.titel}“. Stil: wie gute YouTube-Erklärvideos für Lernende – schnell, klar, freundlich, mit Alltagsbezug und einem Augenzwinkern, nie albern.
 ${zielgruppe()}
 ${REGELN}
 
-Aufbau mit 7 bis 10 Szenen:
+Eine freundliche Glühbirne spricht den Text. Die Lernenden schauen nicht nur zu: In Mitmach-Szenen tippen sie selbst, das Video wartet so lange.
+
+Aufbau mit 8 bis 11 Szenen:
 1. "hook": eine Alltagsfrage oder Situation, die neugierig macht
 2. "titel": worum es geht, in einem Satz
-3. bis 7. erklären, je Szene genau EIN Gedanke. Typen: "erklaerung" (mit "bild"), "liste" (2 bis 4 "punkte", gern „Begriff: Erklärung“), "vergleich" ("links" und "rechts" je {"titel","punkte"}), "schritte" (3 bis 5 "punkte" in Reihenfolge), "formel" ("formel" als Klartext, z. B. „v = s / t“), "beispiel" (Alltagsbeispiel in "text")
-8. "merke": der eine Satz, der hängen bleiben soll
-9. "quiz": {"frage","optionen":[3 Antworten],"richtig": Index 0 bis 2,"erklaerung"} – eindeutig, aus dem Material
-10. "ende": 3 Kernpunkte in "punkte"
-Jede Szene: "typ", "titel" (kurz, höchstens 7 Wörter), "text" (Bildschirmtext, höchstens 20 Wörter), "sprecher" (gesprochener Text, du-Ansprache, höchstens 35 Wörter, kurze Sätze, natürlich gesprochen, keine Abkürzungen, Zahlen ausschreiben wo es klingt), "bild" (eines von "idee","pfeil","kreis","stufen","waage","kette","person","gruppe","buch","haus","frage","zeit","welt","text","blitz","herz","ziel","lupe","zahn").
+3. danach erklären, je Szene genau EIN Gedanke. Typen: "erklaerung", "liste" (2 bis 4 "punkte", gern „Begriff: Erklärung“), "vergleich" ("links" und "rechts" je {"titel","punkte"}), "schritte" (3 bis 5 "punkte" in Reihenfolge), "formel" ("formel" als Klartext, z. B. „v = s / t“), "beispiel" (Alltagsbeispiel in "text")
+4. zwischen den Erklärungen mindestens ZWEI Mitmach-Szenen verschiedener Art:
+   - "aufdecken": "karten": 2 bis 4 × {"vorne": Begriff oder Frage, "hinten": kurze Erklärung oder Antwort}
+   - "ordnen": "punkte": 3 bis 5 Schritte in der RICHTIGEN Reihenfolge (die App mischt sie)
+   - "luecke": "satz" mit genau einer Lücke ___, "optionen": 3 Wörter, "richtig": Index, "erklaerung": ein Satz
+5. "merke": der eine Satz, der hängen bleiben soll
+6. "quiz": {"frage","optionen":[3 Antworten],"richtig": Index 0 bis 2,"erklaerung"} – eindeutig, aus dem Material
+7. "ende": 3 Kernpunkte in "punkte"
+Jede Szene: "typ", "titel" (kurz, höchstens 7 Wörter), "text" (Bildschirmtext, höchstens 20 Wörter), "sprecher" (gesprochener Text, du-Ansprache, höchstens 35 Wörter; kurze Sätze wie im Gespräch, keine Klammern, keine Abkürzungen, keine Emojis, Zahlen ausschreiben wo es klingt; in Mitmach-Szenen sagt er, was zu tun ist), "icon" (das passendste Symbol aus: ${ICONS}).
 
-Format: {"titel":"","szenen":[{"typ":"hook","titel":"","text":"","sprecher":"","bild":"frage"}]}
+Format: {"titel":"","szenen":[{"typ":"hook","titel":"","text":"","sprecher":"","icon":"frage"}]}
 
 THEMA
 ${t.titel}

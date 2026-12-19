@@ -12,6 +12,7 @@ import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -64,13 +65,20 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.5.1");
+        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.5.2");
         web.addJavascriptInterface(new Bruecke(), "OpenLabAndroid");
         tts = new TextToSpeech(this, st -> {
             if (st != TextToSpeech.SUCCESS) return;
+            /* nur Stimmen, die ohne Internet sprechen: der Text bleibt auf dem Gerät */
             JSONArray l = new JSONArray();
-            try { Set<Locale> alle = tts.getAvailableLanguages(); if (alle != null) for (Locale x : alle) l.put(x.toLanguageTag()); } catch (Exception e) { /* manche Geräte melden nichts */ }
-            if (l.length() == 0) { Locale d = Locale.getDefault(); l.put(d.toLanguageTag()); }
+            try {
+                Set<Voice> alle = tts.getVoices();
+                if (alle != null) for (Voice v : alle) {
+                    if (v.isNetworkConnectionRequired() || v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                    JSONObject o = new JSONObject(); o.put("name", v.getName()); o.put("lang", v.getLocale().toLanguageTag()); o.put("q", v.getQuality()); l.put(o);
+                }
+            } catch (Exception e) { /* manche Geräte melden nichts */ }
+            if (l.length() == 0) try { Set<Locale> alle = tts.getAvailableLanguages(); if (alle != null) for (Locale x : alle) { JSONObject o = new JSONObject(); o.put("name", ""); o.put("lang", x.toLanguageTag()); o.put("q", 300); l.put(o); } } catch (Exception e) { /* egal */ }
             ttsSprachen = l.toString(); ttsBereit = true;
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) { melde("start", id); }
@@ -174,14 +182,17 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
-        public String version() { return "2.5.1"; }
+        public String version() { return "2.5.2"; }
         @JavascriptInterface
         public String stimmen() { return ttsBereit ? ttsSprachen : ""; }
         @JavascriptInterface
-        public boolean sprich(String id, String text, String lang, float tempo, float hoehe) {
+        public boolean sprich(String id, String text, String lang, String stimme, float tempo, float hoehe) {
             if (!ttsBereit || tts == null) return false;
             try {
-                if (lang != null && !lang.isEmpty()) tts.setLanguage(Locale.forLanguageTag(lang));
+                Voice gewaehlt = null;
+                if (stimme != null && !stimme.isEmpty() && tts.getVoices() != null) for (Voice v : tts.getVoices()) if (stimme.equals(v.getName())) { gewaehlt = v; break; }
+                if (gewaehlt != null) tts.setVoice(gewaehlt);
+                else if (lang != null && !lang.isEmpty()) tts.setLanguage(Locale.forLanguageTag(lang));
                 tts.setSpeechRate(tempo > 0 ? tempo : 1f); tts.setPitch(hoehe > 0 ? hoehe : 1f);
                 return tts.speak(text, TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.SUCCESS;
             } catch (Exception e) { return false; }
