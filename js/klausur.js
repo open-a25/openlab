@@ -1,6 +1,6 @@
 /* OpenLab – Klausurgenerator (Schule: Übungs-Klassenarbeit).
    Schritt 1 Klausurprofil (aus Altklausuren oder selbst eingestellt), Schritt 2 Themenplan mit Gewichtung,
-   Schritt 3 neue Übungsklausur über Lerncode oder API, mit zweitem Prüfdurchgang.
+   Schritt 3 neue Übungsklausur über Lerncode oder Claude, mit zweitem Prüfdurchgang.
    Schreiben unter Zeit (tippen, mit der Hand, auf Papier mit Foto) oder als PDF drucken, Lösungen getrennt.
    Danach selbst mit dem Punkteschema auswerten – keine Note. Fehler wandern ins Fehlerheft.
    Altklausuren: nach Themen ordnen, unter Zeit üben, häufige Themen zeigen (keine Vorhersage). */

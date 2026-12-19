@@ -21,8 +21,8 @@
     ['abstand', LL.t('Üben mit Abstand: Was du gut kannst, kommt seltener. Was schwer ist, kommt öfter.', 'Wiederholung in wachsenden Abständen, Fehlerheft und Probetest.')],
     ['lampe', LL.t('Mach jeden Tag eine Lektion (10 Aufgaben). Dann leuchtet deine Lernlampe heller. Ein Tag Pause ist erlaubt.', 'Lernlampe: jeden Tag eine Lektion (10 Aufgaben), dann leuchtet sie heller. Ein Tag Pause ist erlaubt.')],
     ['ohneKi', LL.t('Du brauchst keine KI. Alles Wichtige geht auch ohne. Nutzt du KI, zahlst du den KI-Anbieter – OpenLab bleibt kostenlos.', 'KI ist optional. Alle Kernfunktionen laufen ohne. KI-Kosten zahlst du direkt beim Anbieter, nie an OpenLab.')],
-    LL.claude ? ['claude', LL.t('Du nutzt OpenLab in Claude: Die KI-Knöpfe laufen über dein Claude-Konto, ohne Schlüssel. Deine Lerndaten bleiben in diesem Browser.', 'Claude-Version: Alle KI-Funktionen laufen über dein Claude-Konto, ohne API-Schlüssel. Lerndaten bleiben lokal im Browser.')]
-      : ['claude', LL.t('Du hast ein Claude-Konto? Öffne OpenLab in Claude. Dann laufen die KI-Knöpfe über dein Konto, ohne Schlüssel. Den Knopf findest du unter Mehr → KI. Ab 18.', 'Mit Claude-Konto: OpenLab in Claude öffnen, dann laufen alle KI-Funktionen über dein Konto, ohne API-Schlüssel. Link unter Mehr → KI.')]
+    LL.claude ? ['claude', LL.t('Du nutzt OpenLab in Claude: Die KI-Knöpfe laufen über dein Claude-Konto. Deine Lerndaten bleiben in diesem Browser.', 'Claude-Version: Alle KI-Funktionen laufen über dein Claude-Konto. Lerndaten bleiben lokal im Browser.')]
+      : ['claude', LL.t('Du hast ein Claude-Konto? Öffne OpenLab in Claude. Dann laufen die KI-Knöpfe über dein Konto, ohne Kopieren. Den Knopf findest du unter Mehr → KI.', 'Mit Claude-Konto: OpenLab in Claude öffnen, dann laufen alle KI-Funktionen über dein Konto, ohne Kopieren. Link unter Mehr → KI.')]
   ]);
 
   LL.seite('willkommen', {

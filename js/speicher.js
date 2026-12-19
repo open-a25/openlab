@@ -1,10 +1,10 @@
 /* OpenLab – Speichern auf dem Gerät (IndexedDB), Sicherung als Datei, alles löschen.
-   Nichts davon verlässt das Gerät. Ein späterer API-Schlüssel liegt NICHT hier und ist nie Teil der Sicherung. */
+   Nichts davon verlässt das Gerät. */
 'use strict';
 {
   const LL = window.LL;
-  const SCHLUESSEL = ['profil', 'sets', 'lernstand', 'fehlerheft', 'material', 'verlauf', 'bestwerte', 'pruefungen', 'auftraege'];
-  const LEER = () => ({profil: null, sets: [], lernstand: {}, fehlerheft: {}, material: [], verlauf: {}, bestwerte: {}, pruefungen: [], auftraege: []});
+  const SCHLUESSEL = ['profil', 'sets', 'lernstand', 'fehlerheft', 'material', 'verlauf', 'bestwerte', 'pruefungen', 'auftraege', 'welt'];
+  const LEER = () => ({profil: null, sets: [], lernstand: {}, fehlerheft: {}, material: [], verlauf: {}, bestwerte: {}, pruefungen: [], auftraege: [], welt: {}});
   LL.d = LEER();
   let db = null, nurImSpeicher = false;
   const offen = () => new Promise((ok, nein) => {
@@ -56,7 +56,7 @@
     const d = j.daten, aus = LEER();
     if (d.profil && typeof d.profil === 'object') aus.profil = d.profil;
     if (Array.isArray(d.sets)) aus.sets = d.sets.filter(s => s && Array.isArray(s.karten));
-    ['lernstand', 'fehlerheft', 'verlauf', 'bestwerte'].forEach(k => { if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) aus[k] = d[k]; });
+    ['lernstand', 'fehlerheft', 'verlauf', 'bestwerte', 'welt'].forEach(k => { if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) aus[k] = d[k]; });
     if (Array.isArray(d.material)) aus.material = d.material.filter(m => m && Array.isArray(m.seiten));
     if (Array.isArray(d.pruefungen)) aus.pruefungen = d.pruefungen.filter(p => p && Array.isArray(p.themen) && Array.isArray(p.aufgaben));
     if (Array.isArray(d.auftraege)) aus.auftraege = d.auftraege.filter(x => x && Array.isArray(x.teile));

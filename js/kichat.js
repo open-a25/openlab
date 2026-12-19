@@ -1,7 +1,7 @@
 /* OpenLab – KI-Helfer: ein Chat in VocabLab, ExamLab und Material.
    Kennt die aktuelle Seite (Set, Arbeit, Thema, Material) und kann Material lesen, zusammenfassen und daraus Karten machen.
-   Mit eigenem Schlüssel geht die Frage direkt an den Anbieter (LL.ki.senden: Zustimmung, Kosten, Limit).
-   Ohne Schlüssel: Frage kopieren, in der eigenen KI-App stellen, Antwort einfügen.
+   In der Claude-Version geht die Frage direkt an Claude (über das Konto der Person).
+   Sonst: Frage kopieren, in der eigenen KI-App stellen, Antwort einfügen.
    Der Verlauf liegt nur im Arbeitsspeicher und ist nach dem Schließen der App weg. */
 'use strict';
 {
@@ -156,7 +156,7 @@ ${frage}`;
         <button type="button" class="kc-chip plus" data-mat-plus>${LL.icon('plus')}<span>${m.length ? 'Material' : 'Material dazunehmen'}</span></button>${g.lade ? `<div class="kc-lade"><b>${esc(g.lade.name)}</b> <span class="leise">${esc(g.lade.text)}${g.lade.p ? ` – ${Math.round(g.lade.p * 100)} %` : ''}</span><div class="lade-balken"><span></span></div></div>` : ''}`;
     };
     const zeichnen = () => {
-      const kopf = !mitKi ? `<div class="kc-info">${LL.icon('gluehbirne')}<p><b>Ohne eigenen Schlüssel:</b> Schreib deine Frage und tipp auf ${LL.icon('einfuegen')}. Die Frage wird mit allem Nötigen kopiert. Füg sie in deine KI-App ein (ChatGPT, Gemini, Claude …) und die Antwort hier wieder ein. <a href="#/ki" data-zu-link>Schlüssel einrichten</a>${LL.CLAUDE_LINK && !LL.claude ? ` · <a href="${LL.CLAUDE_LINK}" target="_blank" rel="noopener">In Claude öffnen</a> (mit Claude-Konto, ohne Schlüssel)` : ''}</p></div>`
+      const kopf = !mitKi ? `<div class="kc-info">${LL.icon('gluehbirne')}<p><b>So geht's:</b> Schreib deine Frage und tipp auf ${LL.icon('einfuegen')}. Die Frage wird mit allem Nötigen kopiert. Füg sie in deine KI-App ein (ChatGPT, Gemini, Claude …) und die Antwort hier wieder ein.${LL.CLAUDE_LINK && !LL.claude ? ` Ohne Kopieren: <a href="${LL.CLAUDE_LINK}" target="_blank" rel="noopener">In Claude öffnen</a> (mit deinem Claude-Konto).` : ''}</p></div>`
         : !g.nachrichten.length ? `<div class="kc-info">${LL.icon('gluehbirne')}<p>${k.ziel ? `Ich kenne ${esc(k.titel)}${g.matIds.length ? ' und dein Material' : ''}.` : g.matIds.length ? 'Ich kenne dein Material.' : 'Hallo!'} Frag mich etwas oder lass dir Karten machen. ${LL.claude ? 'Das läuft über dein Claude-Konto, OpenLab kostet nichts.' : `Kosten zahlst du direkt bei ${esc(LL.ki.name())}, nicht bei OpenLab.`} Keine Namen, nichts Privates.</p></div>` : '';
       liste.innerHTML = kopf + g.nachrichten.map((n, i) => {
         if (n.wer === 'ich') return `<div class="kc-msg ich">${esc(n.text).replace(/\n/g, '<br>')}</div>`;

@@ -79,8 +79,8 @@
       const liste = ex.liste().slice().sort((a, b) => (a.datum || '9999').localeCompare(b.datum || '9999'));
       el.innerHTML = `
         <div class="kn-reihe"><a class="kn haupt gross" href="#/pruefung-neu">${LL.icon('plus')} ${LL.t('Neue Arbeit', 'Neue Prüfung')}</a></div>
-        ${liste.length ? `<div class="set-gitter">${liste.map(p => { const r = ex.stand(p); const t = ex.tage(p); return `<a class="karte set-karte" href="#/pruefung/${p.id}">
-          <div class="set-karte-kopf"><b>${esc(p.titel)}</b>${p.beispiel ? '<span class="marke-klein">Beispiel</span>' : ''}</div>
+        ${liste.length ? `<div class="set-gitter">${liste.map((p, pi) => { const r = ex.stand(p); const t = ex.tage(p); return `<a class="karte set-karte" href="#/pruefung/${p.id}">
+          <div class="set-karte-kopf">${window.LA ? `<span class="ol-bild f${(pi + 1) % 4 + 1}">${LA.bild('ck')}</span>` : ''}<b translate="no">${esc(p.titel)}</b>${p.beispiel ? '<span class="marke-klein">Beispiel</span>' : ''}</div>
           <small class="leise">${[esc(p.bereich), p.datum ? `${ex.datumText(p)} · <b class="${t != null && t >= 0 && t <= 3 ? 'bald' : ''}">${ex.tageText(p)}</b>` : '', mehrzahl(p.themen.length, 'Thema', 'Themen')].filter(Boolean).join(' · ')}</small>
           ${ex.balken(r)}<small>${r.n ? `${r.sitzt} von ${r.n} ${r.n === 1 ? 'Aufgabe sitzt' : 'Aufgaben sitzen'}${r.faellig ? ` · <b>${r.faellig} dran</b>` : ''}` : 'Noch keine Aufgaben'}</small></a>`; }).join('')}</div>`
         : `<section class="karte mitte">${LL.szene('pruefung')}<p>${LL.t('Hier bereitest du dich auf Klassenarbeiten und Tests vor.', 'Hier planst du Prüfungen und übst gezielt dafür.')}</p>
@@ -160,8 +160,8 @@
   });
 
   /* ---------- Eine Prüfung mit Lückenkarte ---------- */
-  LL.seite('pruefung/', {
-    titel: 'Prüfung', bereich: 'pruefungen', zurueck: 'pruefungen', hilfe: 'pruefung',
+  LL.seite('pruefung-inhalt/', {
+    titel: 'Themen und Aufgaben', bereich: 'pruefungen', zurueck: a => 'pruefung/' + a[0], hilfe: 'pruefung',
     zeige: (el, [id]) => {
       const p = ex.von(id); if (!p) { el.innerHTML = `<div class="karte"><p>Diese ${ex.wort()} gibt es nicht mehr.</p><a class="kn" href="#/pruefungen">Zur Übersicht</a></div>`; return; }
       $('.kopf h1').textContent = p.titel;

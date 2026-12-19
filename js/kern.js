@@ -218,7 +218,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.3.0';
+  LL.VERSION = '2.4.0';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };
@@ -258,7 +258,7 @@ window.LL = (() => {
   };
   /* Seitenwechsel ohne View Transition: die macht vorher ein Bild der ganzen Seite und ruckelt auf Handys. Das sanfte Hereingleiten kommt aus dem CSS (.rein). */
   LL.wechsel = () => LL.zeigen();
-  LL.logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="logo-schein-v"><stop offset="0" stop-color="#fff7b8" stop-opacity=".95"/><stop offset=".55" stop-color="#ffe066" stop-opacity=".35"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></radialGradient></defs><rect width="32" height="32" rx="9" fill="var(--haupt)"/><circle class="logo-schein" cx="16" cy="13" r="12" fill="url(#logo-schein-v)"/><path class="logo-strahlen" d="M16 2.4v1.8M7.2 5.8l1.3 1.3M24.8 5.8l-1.3 1.3M4 13.5h1.8M26.2 13.5H28" stroke="#fff7b8" stroke-width="1.6" stroke-linecap="round"/><path class="logo-birne" d="M16 6.5a7 7 0 0 0-4.4 12.4c.9.8 1.2 1.6 1.2 2.6h6.4c0-1 .3-1.8 1.2-2.6A7 7 0 0 0 16 6.5z" fill="var(--akzent)"/><path d="M13.2 24h5.6M14 26.5h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  LL.logo = () => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="logo-schein-v"><stop offset="0" stop-color="#fff7b8" stop-opacity=".95"/><stop offset=".55" stop-color="#ffe066" stop-opacity=".35"/><stop offset="1" stop-color="#ffe066" stop-opacity="0"/></radialGradient></defs><rect width="32" height="32" rx="9" fill="var(--haupt)"/><circle class="logo-schein" cx="16" cy="13.500" r="12" fill="url(#logo-schein-v)"/><path class="logo-strahlen" d="M16 1.800v2M6.600 5.400l1.400 1.400M25.400 5.400L24 6.800M3.400 13.500h2M26.600 13.500h2" stroke="#ffd12e" stroke-width="1.700" stroke-linecap="round"/><g class="logo-birne"><path d="M16 5.600c-4.300 0-7.400 3.100-7.400 7.100 0 2.800 1.500 4.400 2.800 5.900.8 1 1 2 1 3h7.200c0-1 .2-2 1-3 1.300-1.500 2.800-3.100 2.800-5.900 0-4-3.100-7.100-7.400-7.100z" fill="#ffd12e"/><path d="M11.700 10.300c.8-1.300 1.800-1.900 3-2.100" stroke="#fff" stroke-width="1.100" stroke-linecap="round" opacity=".85"/><circle class="logo-auge" cx="13.400" cy="12.600" r="1.150" fill="#141b33"/><circle class="logo-auge" cx="18.600" cy="12.600" r="1.150" fill="#141b33"/><path d="M13.600 15.300q2.400 2.400 4.800 0" stroke="#141b33" stroke-width="1" fill="none" stroke-linecap="round"/></g><rect x="12.600" y="22.700" width="6.800" height="1.900" rx=".95" fill="#c9d2ea"/><rect x="13.600" y="25.300" width="4.800" height="1.900" rx=".95" fill="#c9d2ea"/></svg>`;
 
   return LL;
 })();

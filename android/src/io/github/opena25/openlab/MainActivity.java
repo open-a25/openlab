@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.3.0");
+        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.4.0");
         web.addJavascriptInterface(new Bruecke(), "OpenLabAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override

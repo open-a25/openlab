@@ -753,7 +753,9 @@ body.schule .tag.heute { border: 0; }
 .willkommen-logo .logo-strahlen { animation: logo-an 1.4s ease-out both, logo-strahlen 3.4s 1.4s ease-in-out infinite; }
 @keyframes logo-an { 0% { opacity: .2; } 12% { opacity: 1; } 18% { opacity: .3; } 30% { opacity: 1; } 36% { opacity: .5; } 50%, 100% { opacity: 1; } }
 .marke:hover .logo-birne, .kopf-marke:hover .logo-birne { animation: logo-an .9s ease-out; }
-@media (prefers-reduced-motion: reduce) { .logo-schein, .logo-strahlen { animation: none !important; opacity: .8; } }
+.logo-auge { transform-box: fill-box; transform-origin: center; animation: logo-blinzeln 4.5s infinite; }
+@keyframes logo-blinzeln { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) { .logo-schein, .logo-strahlen, .logo-auge { animation: none !important; opacity: .8; } }
 /* KI-Helfer: Knopf und Chat */
 .kc-knopf { position: fixed; z-index: 20; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 7px; padding: 10px 16px 10px 12px; border-radius: 999px; border: var(--dicke) solid var(--rand); background: var(--schwarz); color: #fff; font: 800 .95em var(--rund); box-shadow: 3px 3px 0 var(--held); cursor: pointer; animation: kc-knopf-rein .35s .15s var(--weich) both; transition: transform .12s var(--weich), box-shadow .12s var(--weich); }
 .kc-knopf .ic { width: 22px; height: 22px; color: var(--held); }
@@ -834,3 +836,159 @@ body.schule .tag.heute { border: 0; }
 @keyframes lampe-flacker { 0%, 100%, 40% { opacity: 1; } 45% { opacity: .55; } 50% { opacity: 1; } 55% { opacity: .7; } }
 .lampe-dialog { display: grid; justify-items: center; gap: 6px; text-align: center; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .lampe-schein, .lampe-strahlen, .lampe-glas { animation: none !important; } }
+
+/* ---------- Lernwelt (Spiele und Lernbereiche) ---------- */
+.lw-rahmen { padding: 0 !important; max-width: none !important; }
+.lw-halter { display: block; min-height: 100%; }
+.lw-menue { display: grid; gap: 10px; margin-top: 4px; }
+.lw-menue .kn { justify-content: flex-start; }
+/* Farben und Linien der App an die Lernwelt weitergeben (eigene Namen, weil die Lernwelt --rand usw. selbst nutzt) */
+.lw-halter { --ol-haupt: var(--h-hell, #3355ff); --ol-rand: var(--rand, #14141f); --ol-hart: var(--hart, #14141f); --ol-dicke: var(--dicke, 2px); --ol-versatz: var(--versatz, 4px); --ol-held: var(--held, #c6f135); --ol-hg: var(--hg); --ol-schrift: var(--rund); }
+
+/* Bunte Symbole der Lernwelt auch in den Übersichten */
+.ol-bild .b{--yy:#ffd12e;width:60px;height:60px;flex:none;stroke:none;overflow:visible}.ol-bild .b .w{fill:#fff}.ol-bild .b .g{fill:var(--yy)}.ol-bild .b .s{fill:#ffffff8c}.ol-bild .b .d{fill:#141b33}.ol-bild .b .hl{fill:none;stroke:#fff;stroke-width:3.500}.ol-bild .b .gl{stroke:var(--yy)}.ol-bild .b .sl{stroke:#ffffff80;stroke-width:3}.ol-bild .b .dl{stroke:#141b33;stroke-width:3}.ol-bild .b .hl{stroke:var(--t,var(--f));stroke-width:3}.ol-bild .b text{text-anchor:middle;font-family:var(--ui);font-weight:800}.ol-bild .b .z2{--z:.18s}.ol-bild .b .z3{--z:.36s}
+.ol-bild { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--t, #3355ff); border: var(--dicke, 2px) solid var(--rand, #14141f); }
+.ol-bild .b { width: 38px; height: 38px; }
+.ol-bild.f1 { --t: #3355ff; } .ol-bild.f2 { --t: #e4572e; } .ol-bild.f3 { --t: #12876f; } .ol-bild.f4 { --t: #7346e6; }
+.set-karte-kopf:has(.ol-bild) { display: flex; align-items: center; gap: 12px; }
+.set-karte-kopf .ol-bild + b { flex: 1; }
+
+
+/* =====================================================================
+   Design 2.4 „Indigo“ (siehe Masterprompt Design): eine Farbfamilie –
+   Indigo, Sonne und vier Verläufe –, feine Linien, weiche Schatten,
+   federnde kleine Bewegungen. Überschreibt die Schicht „Laborheft“ oben.
+   ===================================================================== */
+body {
+  --indigo: #5b4bff; --violett: #8b5cf6; --himmelblau: #2f9bff; --tuerkis: #0ea5a4; --koralle: #ff6b5b; --sonne: #ffc53d;
+  --lime: var(--indigo); --pink: var(--violett); --himmel: var(--himmelblau); --orange: var(--koralle); --lila: var(--violett); --minze: var(--tuerkis);
+  --hg: #f5f6fb; --flaeche: #ffffff; --flaeche2: #f0f2f8; --text: #161a2e; --leise: #616a82; --linie: #e3e6ef; --schwarz: #161a2e; --kopf-farbe: #f5f6fb;
+  --gut: #15803d; --gut-hg: #dcfce7; --schlecht: #d93a40; --schlecht-hg: #fee4e5; --mittel: #b45309; --mittel-hg: #fef3c7;
+  --rand: var(--linie); --hart: transparent; --dicke: 1px; --versatz: 0px;
+  --schatten: 0 1px 2px rgba(22, 26, 46, .05), 0 8px 24px rgba(22, 26, 46, .07);
+  --schatten-hoch: 0 2px 4px rgba(22, 26, 46, .06), 0 16px 34px rgba(22, 26, 46, .11);
+  --held: #eeecff; --getoent: #eeecff; --verlauf: linear-gradient(135deg, #5b4bff 0%, #7a56fb 55%, #8b5cf6 100%);
+}
+body.schule, body.studium { --h-hell: #5b4bff; --h-dunkel: #a59dff; --a-hell: #ffc53d; --a-dunkel: #ffd166; --held: #eeecff; }
+body.schule { --r: 20px; --r-klein: 14px; }
+body.studium { --r: 14px; --r-klein: 10px; --dicke: 1px; --versatz: 0px; }
+@media (prefers-color-scheme: dark) { :root[data-thema="auto"] body { --hg: #0e1018; --flaeche: #171a26; --flaeche2: #1e2231; --text: #eef0f7; --leise: #a3aac0; --linie: #2a2f40; --rand: var(--linie); --kopf-farbe: #0e1018; --held: #262347; --getoent: #262347; --schwarz: #eef0f7;
+  --gut: #6ee7a0; --gut-hg: #14301f; --schlecht: #ff9a9e; --schlecht-hg: #3d1d22; --mittel: #fcd34d; --mittel-hg: #3a2e12; --schatten: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .25); --schatten-hoch: 0 2px 4px rgba(0, 0, 0, .4), 0 16px 34px rgba(0, 0, 0, .35); } }
+:root[data-thema="dunkel"] body { --hg: #0e1018; --flaeche: #171a26; --flaeche2: #1e2231; --text: #eef0f7; --leise: #a3aac0; --linie: #2a2f40; --rand: var(--linie); --kopf-farbe: #0e1018; --held: #262347; --getoent: #262347; --schwarz: #eef0f7;
+  --gut: #6ee7a0; --gut-hg: #14301f; --schlecht: #ff9a9e; --schlecht-hg: #3d1d22; --mittel: #fcd34d; --mittel-hg: #3a2e12; --schatten: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .25); --schatten-hoch: 0 2px 4px rgba(0, 0, 0, .4), 0 16px 34px rgba(0, 0, 0, .35); }
+body::before { display: none; }
+::selection { background: color-mix(in srgb, var(--haupt) 25%, transparent); }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--haupt) 70%, transparent); outline-offset: 2px; }
+
+/* Karten */
+.karte { border: 1px solid var(--linie); box-shadow: var(--schatten); transition: transform .2s var(--feder), box-shadow .2s var(--weich); }
+a.karte:hover, .set-karte:hover { transform: translateY(-2px); box-shadow: var(--schatten-hoch); }
+a.karte:active, .set-karte:active { transform: scale(.985); box-shadow: var(--schatten); }
+
+/* Knöpfe */
+.kn { border: 1px solid var(--linie); border-radius: 14px; background: var(--flaeche); box-shadow: 0 1px 2px rgba(22, 26, 46, .06); transition: transform .14s var(--feder), box-shadow .2s, background-color .2s, border-color .2s; }
+body.studium .kn { border-radius: var(--r-klein); box-shadow: 0 1px 2px rgba(22, 26, 46, .06); }
+.kn:hover { background: var(--flaeche2); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(22, 26, 46, .08); }
+.kn:active:not(:disabled) { transform: scale(.97); box-shadow: none; }
+.kn.haupt { background: var(--haupt); color: var(--haupt-text); border-color: transparent; box-shadow: 0 8px 18px -8px var(--haupt); }
+.kn.haupt:hover { background: color-mix(in srgb, var(--haupt) 88%, #fff); box-shadow: 0 12px 24px -10px var(--haupt); }
+.kn.klein { box-shadow: none; }
+.kn.gefahr { border-color: color-mix(in srgb, var(--schlecht) 35%, var(--linie)); }
+.chip { border: 1px solid var(--linie); background: var(--flaeche); transition: transform .14s var(--feder), background-color .2s, color .2s; }
+.chip:active { transform: scale(.95); }
+.chip[aria-pressed="true"], .chip.an { background: var(--haupt); color: var(--haupt-text); border-color: transparent; box-shadow: 0 6px 14px -8px var(--haupt); }
+.chip[aria-pressed="true"]::before { color: var(--haupt-text); }
+.feld input, .feld select, textarea, .zeile-eingabe input { border: 1px solid var(--linie); border-radius: var(--r-klein); }
+.feld input:focus, .feld select:focus, textarea:focus, .zeile-eingabe input:focus { outline: none; transform: none; border-color: var(--haupt); box-shadow: 0 0 0 4px color-mix(in srgb, var(--haupt) 18%, transparent); }
+.tipp { border: 1px solid color-mix(in srgb, var(--haupt) 20%, var(--linie)); background: var(--getoent); }
+.tipp > .ic { color: var(--haupt); }
+
+/* Navigation */
+@media (max-width: 899px) {
+  .leiste { border: 1px solid var(--linie); border-radius: 24px; background: color-mix(in srgb, var(--flaeche) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: var(--schatten-hoch); }
+  .leiste::before { background: var(--getoent); border: 0; }
+  .leiste a.an { color: var(--haupt); }
+}
+@media (min-width: 900px) {
+  .leiste { border-right: 1px solid var(--linie); background: var(--flaeche); }
+  .leiste a { border: 0; }
+  .leiste a:hover { background: var(--flaeche2); transform: translateX(2px); }
+  .leiste a.an { background: var(--getoent); color: var(--haupt); box-shadow: none; }
+}
+.leiste a.an .ic { color: var(--haupt); }
+.kopf { background: color-mix(in srgb, var(--hg) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+/* Dialoge und Meldungen */
+.dialog { border: 1px solid var(--linie); border-radius: 24px; box-shadow: 0 24px 60px rgba(22, 26, 46, .22); animation: dialog-rein2 .28s var(--feder); }
+@keyframes dialog-rein2 { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+.meldung { border: 1px solid var(--linie); border-radius: 16px; box-shadow: var(--schatten-hoch); }
+
+/* Startseite: Heute-Karte im Indigo-Verlauf */
+.karte.heute, body.schule .karte.heute, body .karte.heute { background: var(--verlauf); color: #fff; border: 0; box-shadow: 0 18px 40px -18px #5b4bff; }
+.karte.heute::after { border: 2px dashed rgba(255, 255, 255, .28); }
+.karte.heute::before { background: rgba(255, 255, 255, .18); }
+.karte.heute .leise, .karte.heute .klein { color: rgba(255, 255, 255, .82); }
+.karte.heute .kn { background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .35); box-shadow: none; }
+.karte.heute .kn:hover { background: rgba(255, 255, 255, .26); }
+.karte.heute .kn.haupt { background: #fff; color: #3b2fd9; border-color: transparent; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .35); }
+.karte.heute .zeile-link, .karte.heute .zeile-link .ic { color: #fff; }
+.saeule { border: 1px solid var(--linie); }
+.saeule span { background: linear-gradient(180deg, #8b5cf6, #5b4bff); }
+.tag.heute .saeule { border-color: var(--haupt); } .tag.heute .saeule span { background: linear-gradient(180deg, #ffd166, #ffc53d); }
+
+/* Symbole: getöntes Quadrat statt Sticker */
+.uebung, .wahl, .ki-weg { border: 1px solid var(--linie); box-shadow: var(--schatten); transition: transform .2s var(--feder), box-shadow .2s; }
+.uebung:hover, .wahl:hover, a.ki-weg:hover { transform: translateY(-2px); box-shadow: var(--schatten-hoch); border-color: var(--linie); }
+.uebung:active, .wahl:active, a.ki-weg:active { transform: scale(.98); box-shadow: var(--schatten); }
+.uebung .ic, .wahl .ic, .ki-weg .ic, .ki-kann .ic, .sich-link > .ic:first-child { border: 0; color: var(--ton, var(--indigo)); background: color-mix(in srgb, var(--ton, var(--indigo)) 14%, var(--flaeche)); }
+.uebung:hover .ic, .wahl:hover .ic, a.ki-weg:hover .ic { transform: rotate(-6deg) scale(1.08); }
+
+/* KI-Seite, Sicherung, Hinweise */
+.ki-kopf, .sich-kopf, .inst-kopf { color: var(--text); background: var(--getoent); border: 1px solid color-mix(in srgb, var(--haupt) 18%, var(--linie)); box-shadow: none; }
+.sich-kopf.gut { background: var(--gut-hg); border-color: color-mix(in srgb, var(--gut) 25%, var(--linie)); } .sich-kopf.offen { background: var(--mittel-hg); border-color: color-mix(in srgb, var(--mittel) 25%, var(--linie)); }
+.ki-kopf-ic, .sich-ic { background: var(--flaeche); border: 0; color: var(--haupt); transform: none; box-shadow: var(--schatten); }
+.ki-weg.an { background: var(--getoent); border-color: color-mix(in srgb, var(--haupt) 40%, var(--linie)); }
+.ki-nr { border: 1px solid var(--linie); } .ki-schritt.fertig .ki-nr { background: var(--haupt); color: var(--haupt-text); transform: none; }
+.ki-mehr summary::after, .ki-fragen summary::after { border: 1px solid var(--linie); }
+.ki-mehr[open] summary::after, .ki-fragen details[open] summary::after { background: var(--haupt); color: var(--haupt-text); }
+.sich-link { border: 1px solid var(--linie); box-shadow: var(--schatten); }
+.sich-link:hover { transform: translateY(-1px); box-shadow: var(--schatten-hoch); } .sich-link:active { transform: scale(.98); box-shadow: var(--schatten); }
+.sich-link.offen { background: var(--mittel-hg); }
+.inst-sym { border: 1px solid var(--linie); }
+.inst-ergebnis, .anl-plus, .kc-info { border: 1px solid color-mix(in srgb, var(--haupt) 18%, var(--linie)); background: var(--getoent); }
+.anl-plus { background: var(--gut-hg); border-color: color-mix(in srgb, var(--gut) 22%, var(--linie)); }
+.anl-geld { border: 1px solid var(--linie); background: color-mix(in srgb, var(--sonne) 18%, var(--flaeche)); box-shadow: none; }
+.anl-tabelle { border: 1px solid var(--linie); }
+
+/* KI-Helfer */
+.kc-knopf { background: var(--verlauf); color: #fff; border: 0; box-shadow: 0 12px 26px -10px #5b4bff; transition: transform .16s var(--feder); }
+.kc-knopf .ic { color: var(--sonne); }
+.kc-knopf:hover { transform: translateY(-2px); } .kc-knopf:active { transform: scale(.95); box-shadow: 0 6px 14px -8px #5b4bff; }
+.kc-blatt { border: 1px solid var(--linie); border-bottom: 0; box-shadow: 0 -12px 40px rgba(22, 26, 46, .16); }
+@media (min-width: 900px) { .kc-blatt { border-bottom: 1px solid var(--linie); box-shadow: 0 24px 60px rgba(22, 26, 46, .22); } }
+.kc-ic { background: var(--getoent); border: 0; color: var(--haupt); }
+.kc-chip { border: 1px solid var(--linie); }
+.kc-msg.ich { background: var(--haupt); color: #fff; }
+.kc-karten { border: 1px solid var(--linie); } .kc-start { border: 1px dashed var(--linie); }
+
+/* Lernlampe */
+.lampe-karte { border: 1px solid var(--linie); box-shadow: var(--schatten); transition: transform .16s var(--feder); }
+.lampe-karte:active { transform: scale(.98); box-shadow: var(--schatten); }
+.lampe-balken { border: 0; background: var(--flaeche2); }
+.lampe-balken span { background: linear-gradient(90deg, #ffd166, #ffc53d); }
+.lampe-glas { stroke: var(--leise); } .lampe-sockel { fill: var(--leise); }
+
+/* Lernwelt-Farben weitergeben; bunte Symbole in den Übersichten */
+.lw-halter { --ol-haupt: #5b4bff; --ol-schrift: var(--rund); }
+.ol-bild { border: 0; background: linear-gradient(135deg, var(--t1), var(--t2)); box-shadow: 0 8px 16px -8px var(--t2); }
+.ol-bild.f1 { --t1: #5b4bff; --t2: #8b5cf6; } .ol-bild.f2 { --t1: #2f9bff; --t2: #5b4bff; } .ol-bild.f3 { --t1: #0ea5a4; --t2: #2f9bff; } .ol-bild.f4 { --t1: #ff6b5b; --t2: #ffa43d; }
+
+/* Kleine Auftritte: Karten und Kacheln erscheinen nacheinander */
+.rein .inhalt > .karte, .rein .set-gitter > *, .rein .uebung { animation: hoch .38s var(--weich) both; }
+.rein .inhalt > .karte:nth-child(2), .rein .set-gitter > :nth-child(2) { animation-delay: .04s; }
+.rein .inhalt > .karte:nth-child(3), .rein .set-gitter > :nth-child(3) { animation-delay: .08s; }
+.rein .inhalt > .karte:nth-child(4), .rein .set-gitter > :nth-child(4) { animation-delay: .12s; }
+.rein .inhalt > .karte:nth-child(n+5), .rein .set-gitter > :nth-child(n+5) { animation-delay: .16s; }
+@media (prefers-reduced-motion: reduce) { .rein .inhalt > .karte, .rein .set-gitter > *, .rein .uebung, .dialog, .kc-knopf { animation: none !important; transition: none !important; } }
+/* In Spielen und Lernbereichen auf dem Handy verdeckt der KI-Knopf sonst Antwortknöpfe */
+@media (max-width: 899px) { body:has(.lw-halter) .kc-knopf { display: none; } }

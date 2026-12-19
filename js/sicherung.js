@@ -2,7 +2,7 @@
    Handy und iPad: Teilen-Menü (In Dateien sichern → iCloud Drive, oder die Drive-App).
    Mac und PC mit Chrome oder Edge: einen Speicherort einmal wählen (z. B. den iCloud-Drive- oder Google-Drive-Ordner),
    danach mit einem Tipp überschreiben oder von dort laden.
-   OpenLab meldet sich dabei nirgends an. Die Datei geht über das Gerät dorthin; der API-Schlüssel ist nie enthalten. */
+   OpenLab meldet sich dabei nirgends an. Die Datei geht über das Gerät dorthin */
 'use strict';
 {
   const LL = window.LL, {esc, mehrzahl} = LL.u;

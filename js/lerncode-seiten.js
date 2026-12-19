@@ -1,6 +1,6 @@
 /* OpenLab – Lerncode-Seiten: Prompt bauen und kopieren, Antwort einfügen, prüfen, Vorschau zum Ändern und Löschen, speichern.
    Viele Dateien: ein „Auftrag“ führt Teil für Teil durch („4 von 12 fertig“), führt alles zusammen und entfernt Doppeltes.
-   Andere Teile (Klausurgenerator, KI über API) hängen sich über LL.lcArten und LL.ki an. */
+   Andere Teile (Klausurgenerator, KI in der Claude-Version) hängen sich über LL.lcArten und LL.ki an. */
 'use strict';
 {
   const LL = window.LL, {esc, neueId, mehrzahl, glatt, $, $$} = LL.u;
@@ -75,14 +75,14 @@
       const liste = auftraege().slice().reverse();
       el.innerHTML = `
         <section class="karte lc-intro">
-          <h2>${LL.t('Eigene KI nutzen – ohne Schlüssel', 'Eigene KI nutzen, ohne API')}</h2>
+          <h2>Mit deiner eigenen KI-App</h2>
           <ol class="lc-schritte">
             <li>${LL.icon('einfuegen')}<span><b>Prompt kopieren.</b> ${LL.t('Die App schreibt ihn für dich.', 'Passend zu Ziel, Fach und Material.')}</span></li>
             <li>${LL.icon('datei')}<span><b>In deine KI geben,</b> ${LL.t('mit deinen Dateien.', 'zusammen mit den Dateien.')}</span></li>
             <li>${LL.icon('laden')}<span><b>Antwort hier einfügen.</b> ${LL.t('Die App prüft alles. Du schaust drüber und speicherst.', 'Prüfen, Vorschau, speichern.')}</span></li>
           </ol>
           <div class="kn-reihe"><a class="kn haupt gross" href="#/lerncode-neu">${LL.icon('plus')} Neuer Auftrag</a><a class="kn" href="#/lerncode-einfuegen">${LL.icon('einfuegen')} Lerncode einfügen</a></div>
-          <p class="leise klein">${LL.t('Das geht mit jeder KI, auch mit kostenlosen. Frag deine Eltern, ob du den KI-Dienst nutzen darfst – viele sind erst ab 13, 16 oder 18 Jahren erlaubt. Ohne KI lernst du genauso gut weiter.', 'Funktioniert mit jedem Chat-Programm. Bitte keine Namen oder privaten Daten in die KI geben.')}</p>
+          <p class="leise klein">${LL.t('Das geht mit jeder KI, auch mit kostenlosen. Bitte keine Namen oder privaten Daten in die KI geben. Ohne KI lernst du genauso gut weiter.', 'Funktioniert mit jedem Chat-Programm. Bitte keine Namen oder privaten Daten in die KI geben.')}</p>
           <div class="kn-reihe"><a class="kn klein" href="#/lerncode-einfuegen/beispiel">${LL.icon('gluehbirne')} Beispiel ausprobieren</a><a class="kn klein" href="#/anleitung/lerncode">${LL.icon('frage')} Anleitung mit Bildern</a></div>
         </section>
         ${liste.length ? `<h2 class="abschnitt">Deine Aufträge</h2>${liste.map(a => `<a class="karte zeile-link" href="#/auftrag/${a.id}">${LL.icon(a.art === 'vokabeln' ? 'vokabeln' : a.art === 'klausur' ? 'test' : 'pruefung')}<span><b>${esc(a.titel || 'Auftrag')}</b><small class="leise">${fertig(a)} von ${a.teile.length} fertig · ${mehrzahl(offeneEintraege(a).filter(e => e.ok).length, 'Eintrag', 'Einträge')} noch nicht gespeichert</small></span>${LL.icon('weiter')}</a>`).join('')}` : ''}`;

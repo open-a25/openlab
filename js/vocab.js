@@ -68,8 +68,8 @@
       el.innerHTML = `
         <div class="kn-reihe"><a class="kn haupt gross" href="#/neu">${LL.icon('plus')} ${LL.t('Neues Set', 'Neues Set')}</a><button class="kn gross" data-laden>${LL.icon('laden')} Set-Datei laden</button></div>
         ${fh ? `<a class="karte zeile-link" href="#/fehlerheft">${LL.icon('heft')}<span><b>Fehlerheft</b><small class="leise">${mehrzahl(fh, 'Eintrag', 'Einträge')} zum Wiederholen</small></span>${LL.icon('weiter')}</a>` : ''}
-        <div class="set-gitter">${LL.d.sets.slice().reverse().map(s => { const f = LL.fortschrittBalken(s); const dran = s.karten.filter(k => LL.wh.faellig(`v:${s.id}:${k.id}`)).length; return `<a class="karte set-karte" href="#/set/${s.id}">
-          <div class="set-karte-kopf"><b>${esc(s.titel)}</b>${s.beispiel ? '<span class="marke-klein">Beispiel</span>' : ''}</div>
+        <div class="set-gitter">${LL.d.sets.slice().reverse().map((s, si) => { const f = LL.fortschrittBalken(s); const dran = s.karten.filter(k => LL.wh.faellig(`v:${s.id}:${k.id}`)).length; return `<a class="karte set-karte" href="#/set/${s.id}">
+          <div class="set-karte-kopf">${window.LA ? `<span class="ol-bild f${si % 4 + 1}">${LA.bild(LL.istFach && LL.istFach(s) ? 'mag' : 'karten')}</span>` : ''}<b translate="no">${esc(s.titel)}</b>${s.beispiel ? '<span class="marke-klein">Beispiel</span>' : ''}</div>
           <small class="leise">${esc(LL.setSprachen(s))}${s.bereich && s.bereich !== LL.nameVon(s, 'a') ? ' · ' + esc(s.bereich) : ''} · ${mehrzahl(s.karten.length, 'Karte', 'Karten')}</small>
           ${f.html}<small>${f.sitzt} sitzen${dran ? ` · <b>${dran} dran</b>` : ''}</small></a>`; }).join('') || `<p class="leise">${LL.t('Noch keine Sets. Leg oben dein erstes an.', 'Keine Sets vorhanden.')}</p>`}</div>`;
       el.querySelector('[data-laden]').onclick = async () => { const [f] = await LL.waehleDatei('.json,application/json'); if (f) setLaden(await f.text()); };
@@ -100,7 +100,7 @@
     titel: 'Geteiltes Set', vollbild: true, zurueck: 'vokabeln',
     zeige: (el, [d]) => { el.innerHTML = '<p class="leise">Wird gelesen …</p>'; entpacken(d || '').then(j => vorschau(pruefeSet(j))).catch(e => { el.innerHTML = `<div class="karte"><p>${esc(e.message && / /.test(e.message) && !/JSON|atob|token/i.test(e.message) ? e.message : 'Der Link ist unvollständig oder beschädigt.')}</p><a class="kn haupt" href="#/vokabeln">Zu den Vokabeln</a></div>`; }); }
   });
-  const teilen = async s => {
+  const teilen = LL.setTeilen = async s => {
     const d = teilDaten(s); const code = await packen(d); const link = location.origin + location.pathname + '#/teilen/' + code; const lang = link.length > 6000;
     const w = await LL.dialog({titel: 'Set teilen', html: `<p class="leise">Geteilt werden nur Titel, Sprache und Wörter. Dein Lernstand und persönliche Daten bleiben hier.</p>${lang ? '<p class="klein">Das Set ist für einen Link zu groß. Teile es als Datei.</p>' : ''}${location.protocol === 'file:' || /localhost|127\.0\.0\.1/.test(location.host) ? '<p class="klein leise">Hinweis: Die App läuft gerade nur auf diesem Rechner. Ein Link funktioniert für andere erst, wenn die App im Internet steht.</p>' : ''}`, knoepfe: [{text: 'Als Datei speichern', wert: 'datei', art: lang ? 'haupt' : ''}, ...(lang ? [] : [{text: 'Link kopieren', wert: 'link', art: 'haupt'}]), {text: 'Schließen', wert: null}]});
     if (w === 'datei') LL.speichereDatei(s.titel.replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-') + '.openlab.json', JSON.stringify(d, null, 1));

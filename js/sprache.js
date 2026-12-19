@@ -11,7 +11,7 @@
   const erste = () => { const n = (navigator.languages || [navigator.language || 'de']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => SPRACHEN[x]); return n || 'de'; };
   let spr = 'de'; try { spr = localStorage.getItem(SCHLUESSEL) || erste(); } catch (e) { spr = erste(); }
   if (!SPRACHEN[spr]) spr = 'de';
-  LL.SPRACHEN = SPRACHEN;
+  LL.UI_SPRACHEN = SPRACHEN; /* nicht LL.SPRACHEN: das ist die Liste der Lernsprachen (kern.js) */
   LL.sprache = spr;
   LL.loc = () => SPRACHEN[LL.sprache].loc;
   LL.setzeSprache = s => { if (!SPRACHEN[s]) return; try { localStorage.setItem(SCHLUESSEL, s); } catch (e) { /* egal */ } location.reload(); };
@@ -64,6 +64,7 @@
     const r = kern(innen, 0);
     return r === innen ? str : m[1] + r + m[3];
   };
+  LL.beobachteSprache = () => {};
   if (spr === 'de') return;
 
   /* ---------- Bildschirm übersetzen ---------- */
@@ -71,7 +72,10 @@
   const ATTR = ['placeholder', 'aria-label', 'title', 'alt'];
   /* Klassen, in denen eigene Lerninhalte stehen (Karten, Fragen, Antworten, Wortlisten) */
   const INHALT = ['frage-text', 'kk-text', 'kk-vorne', 'kk-hinten', 'option', 'antwort', 'loesung-text', 'aufg-text', 'seite-text', 'lc-text', 'wortliste', 'kachel', 'z-karte', 'stich-liste', 'begriff'];
-  const istInhalt = e => e.classList && INHALT.some(k => e.classList.contains(k));
+  /* nur in der Lernwelt (Shadow-DOM): dort heißen Inhaltsbereiche so; in der App gibt es gleichnamige Bedienklassen */
+  const INHALT_LW = ['opts', 'bahn', 'vorrat', 'paare', 'gross', 'lsg', 'lkarte', 'vliste', 'memo', 'pt-l', 'pt-s', 'stell', 'lt', 'zo', 'so', 'lese', 'begr', 'zl', 'thl', 'mag', 'merk', 'acht'];
+  /* In der Lernwelt sind Kacheln Bedienung (Inhalte sind dort einzeln mit translate="no" geschützt) */
+  const istInhalt = e => { if (!e.classList) return false; const la = e.closest && e.closest('.la'); return INHALT.some(k => e.classList.contains(k) && !(k === 'kachel' && la)) || (!!la && INHALT_LW.some(k => e.classList.contains(k))); };
   const frei = el => { for (let e = el; e && e.nodeType === 1; e = e.parentNode) { if (NIE.has(e.tagName) || e.isContentEditable || e.getAttribute('translate') === 'no' || istInhalt(e) || (e.classList && (e.classList.contains('katex') || e.classList.contains('formel-roh')))) return false; } return true; };
   const textKnoten = n => {
     const d = n.data; if (n.__ol === d || !/[A-Za-zÄÖÜäöüß]/.test(d)) return;
@@ -97,6 +101,8 @@
       else m.addedNodes.forEach(bereich);
     }
   });
+  /* Bereiche in einem Shadow-Root (Lernwelt) beobachten */
+  LL.beobachteSprache = root => { bereich(root); beobachter.observe(root, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR}); };
   const los = () => {
     bereich(document.body);
     beobachter.observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR});
