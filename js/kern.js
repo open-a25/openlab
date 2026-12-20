@@ -163,8 +163,10 @@ window.LL = (() => {
   if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', () => LL.emit('stimmen')); }
   /* Claude-Stimme: In der Claude-Version liest Claude die Lernvideos mit einer natürlichen Stimme vor (Fähigkeit „tts“).
      Ohne Claude oder wenn die Person das Vorlesen dort ausschaltet, bleibt es bei der Gerätestimme. */
-  let claudeTts = null, claudeTtsAus = false;
-  setTimeout(() => { if (LL.claude) LL.claudeNutzen('tts').then(t => { claudeTts = t || null; if (t) LL.emit('stimmen'); }); }, 0);
+  let claudeTts = null, claudeTtsAus = false, claudeTtsGeprueft = false;
+  setTimeout(() => { if (LL.claude) LL.claudeNutzen('tts').then(t => { claudeTts = t || null; claudeTtsGeprueft = true; LL.emit('stimmen'); }); }, 0);
+  /* Claude bietet in dieser Ansicht keine eigene Stimme an (zum Beispiel in manchen Apps): dann ehrlich darauf hinweisen */
+  LL.claudeStimmeFehltHier = () => !!LL.claude && claudeTtsGeprueft && !claudeTts;
   LL.claudeStimme = () => claudeTts && !claudeTtsAus ? claudeTts : null;
   LL.claudeStimmeAn = () => !!LL.claudeStimme() && !(LL.d && LL.d.profil && LL.d.profil.stimmen && LL.d.profil.stimmen.claude === 'aus');
   LL.claudeStimmeSetzen = an => { if (!LL.d.profil) return; LL.d.profil.stimmen = Object.assign({}, LL.d.profil.stimmen, {claude: an ? undefined : 'aus'}); LL.merke('profil'); };
@@ -296,7 +298,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.12.0';
+  LL.VERSION = '2.12.1';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };

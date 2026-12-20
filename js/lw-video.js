@@ -288,6 +288,7 @@
           <button class="chip an" data-a="ut" aria-pressed="true" aria-label="Untertitel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h4M13 12h4M7 15.5h7"/></svg><span> Untertitel</span></button>
           <button class="rund" data-a="voll" aria-label="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
+        <div class="v-angebot" hidden></div>
         <p class="leise klein v-hinweis"${stimme || kiT() || nT() ? ' hidden' : ''}>Dein Gerät hat keine passende Vorlese-Stimme. Das Video läuft mit Untertiteln im Lesetempo. Unter „Stimme“ kannst du eine natürliche Stimme laden.</p>
       </div>`, {titel: titel || v.titel, zurueck: () => { stopp(); (zurueck || (() => {}))(); }, breit: true});
     const root = m.querySelector('.vid'), buehne = m.querySelector('.v-buehne'), szene = m.querySelector('.v-szene'), utEl = m.querySelector('.v-ut'), mod = m.querySelector('.vm');
@@ -453,7 +454,7 @@
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
       if (a === 'play') play();
       if (a === 'zur') geh(i - 1); if (a === 'vor') geh(i + 1);
-      if (a === 'stimme') { if (laeuft) { laeuft = false; stopp(); zeigeKnopf(); } LA.stimmeDialog(L, () => { stimme = null; nPause = false; stimmeHolen(); }); }
+      if (a === 'stimme') { if (laeuft) { laeuft = false; stopp(); zeigeKnopf(); } LA.stimmeDialog(L, () => { stimme = null; nPause = false; stimmeHolen(); angebotZeigen(); }); }
       if (a === 'tempo') { try { if (window.LL && LL.neuStimme) LL.neuStimme.verwerfen(); } catch (e) { /* egal */ } tempo = tempo === 1 ? 1.25 : tempo === 1.25 ? 1.5 : 1; b.textContent = String(tempo).replace('.', ',') + '×'; if (laeuft) spiele(); }
       if (a === 'ut') { ut = !ut; b.classList.toggle('an', ut); b.setAttribute('aria-pressed', ut); if (!ut) utEl.classList.remove('an'); }
       if (a === 'voll') { const d = document; const el = buehne.closest('.vid'); try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (x) { root.classList.toggle('gross'); } }
@@ -462,6 +463,36 @@
     m.querySelector('[data-skip]').onclick = e => { e.stopPropagation(); geh(i + 1, true); };
     buehne.onclick = e => { if (!e.target.closest('button,[data-sag]')) play(); };
     root.onkeydown = e => { if (e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return; if (e.key === ' ' || e.key === 'k') { e.preventDefault(); play(); } if (e.key === 'ArrowRight') geh(i + 1); if (e.key === 'ArrowLeft') geh(i - 1); };
+    /* Unter dem Video: auf die bessere Stimme aufmerksam machen, statt sie im Dialog zu verstecken */
+    const angebot = m.querySelector('.v-angebot');
+    const angebotZeigen = () => {
+      if (!angebot || !angebot.isConnected || angebot.dataset.laedt) return;
+      const NS = window.LL && LL.neuStimme && LL.neuStimme.unterstuetzt() && LL.neuStimme.sprache(L) ? LL.neuStimme : null;
+      const pr = (LL.d && LL.d.profil && LL.d.profil.stimmen) || {};
+      if (kiT() || kiPause) { angebot.hidden = true; return; }
+      if (LL.claudeStimmeFehltHier && LL.claudeStimmeFehltHier()) {
+        angebot.innerHTML = '<p class="lz v-angebot-t"><b>Hier gibt es keine Claude-Stimme.</b> Claude bietet seine eigene Stimme in dieser Ansicht nicht an. Darum spricht das Video mit der Stimme deines Geräts. Mit Claude im Browser am Computer liest Claude die Videos mit natürlicher Stimme vor.</p>';
+        angebot.hidden = false; return;
+      }
+      if (!NS || NS.da() || pr.neuFrage === 'nein') { angebot.hidden = true; return; }
+      angebot.innerHTML = `<div class="lz"><b>Klingt die Stimme nach Computer?</b><p class="v-angebot-t">Lade einmal die natürliche Stimme. Sie klingt fast wie ein Mensch und läuft ohne KI auf deinem Gerät, danach auch offline. Etwa 115 MB, am besten im WLAN.</p>
+        <div class="reihe"><button class="k pri" data-neu-laden>Natürliche Stimme laden</button><button class="k" data-neu-nein>Nein danke</button></div>
+        <div class="ki-fortschritt" hidden><div class="ki-prozent">0 %</div><div class="ki-balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Natürliche Stimme wird geladen"><span style="width:0%"></span></div></div></div>`;
+      angebot.hidden = false;
+    };
+    if (angebot) angebot.onclick = e => {
+      const NS = LL.neuStimme;
+      if (e.target.closest('[data-neu-nein]')) { LL.d.profil.stimmen = Object.assign({}, LL.d.profil.stimmen, {neuFrage: 'nein'}); LL.merke('profil'); angebot.hidden = true; return; }
+      const ld = e.target.closest('[data-neu-laden]'); if (!ld || ld.disabled) return;
+      NS.wecken(); /* Ton freischalten, solange der Finger auf dem Knopf ist (iPhone) */
+      ld.disabled = true; ld.textContent = 'Wird geladen …'; angebot.dataset.laedt = '1'; const nein = angebot.querySelector('[data-neu-nein]'); if (nein) nein.hidden = true;
+      const f = angebot.querySelector('.ki-fortschritt'); if (f) f.hidden = false;
+      NS.laden(x => { if (!f || !f.isConnected) return; const pc = Math.round(x * 100); f.querySelector('.ki-prozent').textContent = pc + ' %'; f.querySelector('.ki-balken span').style.width = pc + '%'; f.querySelector('.ki-balken').setAttribute('aria-valuenow', pc); })
+        .then(() => { NS.setzen(true); nPause = false; delete angebot.dataset.laedt; angebot.hidden = true; stimmeHolen(); LL.meldung(laeuft ? 'Die natürliche Stimme ist bereit. Die Szene beginnt mit ihr noch einmal.' : 'Die natürliche Stimme ist bereit. Tipp auf Abspielen.');
+          if (laeuft && !root.classList.contains('wartet')) { stopp(); buehne.querySelectorAll('.tk').forEach(x => x.classList.remove('an')); spiele(); } })
+        .catch(x => { console.warn(x); delete angebot.dataset.laedt; LL.meldung('Laden hat nicht geklappt. Prüf die Internetverbindung und versuch es noch einmal.'); if (ld.isConnected) { ld.disabled = false; ld.textContent = 'Nochmal versuchen'; if (f) f.hidden = true; if (nein) nein.hidden = false; } });
+    };
+    angebotZeigen(); LL.on('stimmen', angebotZeigen);
     geh(0); root.focus({preventScroll: true});
     return {stopp};
   };

@@ -1,7 +1,7 @@
 /* OpenLab – Offline-Unterstützung. Speichert die App-Dateien auf dem Gerät.
    Texterkennung, Sprachdaten, Formel-Schriften und das Anki-Leseprogramm werden beim ersten Gebrauch gespeichert und gehen danach auch offline.
    Bei jeder neuen Fassung VERSION erhöhen. */
-const VERSION = 'openlab-2-12-0';
+const VERSION = 'openlab-2-12-1';
 const EXTRA = 'openlab-extra';
 const STIMME = 'openlab-stimme'; /* natürliche Stimme: bleibt bei Updates erhalten */
 const DATEIEN = [
