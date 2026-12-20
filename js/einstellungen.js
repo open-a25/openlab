@@ -188,7 +188,7 @@
         ['fzstd 0.1.1', 'Arjun Barrett', 'MIT', 'vendor/fzstd/LICENSE', 'Entpackt neuere Anki-Pakete.'],
         ['Supertonic 3 (int8)', 'Supertone, Inc. (int8-Fassung: soniqo)', 'OpenRAIL-M', 'vendor/stimme/LICENSE', 'Natürliche Stimme für Lernvideos. Wird nur auf Wunsch geladen und rechnet auf dem Gerät. Die Lizenz verbietet unter anderem, damit echte Personen nachzuahmen oder zu verschweigen, dass die Stimme maschinell erzeugt ist.'],
         ['onnxruntime-web', 'Microsoft', 'MIT', 'vendor/ort/LICENSE', 'Rechenkern für die natürliche Stimme.']
-      ];
+      ].filter(x => !LL.claude || !/^vendor\/(stimme|ort)\//.test(x[3])); /* in Claude spricht die Claude-Stimme */
       el.innerHTML = `<section class="karte"><p>OpenLab nutzt diese freien Bibliotheken. Sie sind in der App mitgeliefert oder liegen auf der OpenLab-Seite und werden nicht von fremden Servern geladen.</p>
         <ul class="lizenzen">${L.map(([n, w, l, d, z]) => `<li><b>${esc(n)}</b><br><span class="leise">${esc(w)} · ${esc(l)}</span><br><span class="klein">${esc(z)}</span>${d ? `<br><a href="${d}" target="_blank" rel="noopener">Lizenztext</a>` : ''}</li>`).join('')}</ul>
         <p class="leise klein">Schriften: OpenLab nutzt die Systemschrift des Geräts und liefert keine eigene Schrift mit. Symbole und Bilder sind für OpenLab selbst gezeichnet.</p></section>`;
