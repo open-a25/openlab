@@ -86,7 +86,7 @@
     const ctrl = new AbortController(); laeuft = ctrl;
     const html = `<div class="ki-fortschritt" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b class="ki-prozent">0 %</b><div class="ki-balken"><span></span></div></div>
       <ol class="ki-gang">${schritte.map((x, i) => `<li data-gang="${i}"><i></i><span>${esc(x.titel)}</span><small></small></li>`).join('')}</ol>
-      <p class="leise klein">Über dein Claude-Konto, mit dem stärksten Modell. Große Schritte schreibt Claude in zwei Teilen gleichzeitig.</p>`;
+      <p class="leise klein">${schritte.some(x => x.parallel) ? 'Über dein Claude-Konto, mit dem stärksten Modell. Große Schritte schreibt Claude in zwei Teilen gleichzeitig.' : 'Über dein Claude-Konto, mit dem stärksten Modell.'}</p>`;
     const warte = LL.dialog({titel, html, knoepfe: [{text: 'Abbrechen', wert: 'abbruch'}]}); warte.then(w => { if (w === 'abbruch') ctrl.abort(); });
     const dlg = () => [...document.querySelectorAll('.ki-gang')].pop();
     const markiere = (i, st, info) => { const li = dlg() && dlg().querySelector(`[data-gang="${i}"]`); if (!li) return; li.className = st; if (info != null) li.querySelector('small').textContent = info; };
@@ -108,10 +108,11 @@
         if (roh == null) { erg.push(null); markiere(i, 'fertig', 'übersprungen'); zeigeProzent(i + 1, 0); continue; }
         const prompts = Array.isArray(roh) ? roh.filter(Boolean) : [roh];
         const erwartet = Math.max(800, typeof x.erwartet === 'function' ? x.erwartet(erg) : x.erwartet || 6000);
-        const laengen = prompts.map(() => 0); const t0 = Date.now(); let n = 0;
-        /* Nachdenken: höchstens 15 % des Schritts, langsam ansteigend */
-        const denk = setInterval(() => { if (laengen.every(l => !l)) zeigeProzent(i, Math.min(.15, (Date.now() - t0) / 120000)); }, 700);
-        const neu = () => { const l = laengen.reduce((a, b) => a + b, 0); zeigeProzent(i, .15 + .85 * Math.min(1, l / erwartet)); const k = Math.round(l / 100) * 100; if (k !== n) { n = k; markiere(i, 'laeuft', prompts.length > 1 ? `schreibt in ${prompts.length} Teilen … ${n.toLocaleString(LL.loc())} Zeichen` : `schreibt … ${n.toLocaleString(LL.loc())} Zeichen`); } };
+        const laengen = prompts.map(() => 0); const t0 = Date.now(); let n = 0, basis = null;
+        /* Nachdenken: der Balken läuft gleichmäßig weiter, wird aber immer langsamer (höchstens 35 % des Schritts) */
+        const denkF = () => .35 * (1 - Math.exp(-(Date.now() - t0) / 45000));
+        const denk = setInterval(() => { if (laengen.every(l => !l)) zeigeProzent(i, denkF()); }, 500);
+        const neu = () => { const l = laengen.reduce((a, b) => a + b, 0); if (basis == null) basis = denkF(); zeigeProzent(i, basis + (1 - basis) * Math.min(1, l / erwartet)); const k = Math.round(l / 100) * 100; if (k !== n) { n = k; markiere(i, 'laeuft', prompts.length > 1 ? `schreibt in ${prompts.length} Teilen … ${n.toLocaleString(LL.loc())} Zeichen` : `schreibt … ${n.toLocaleString(LL.loc())} Zeichen`); } };
         let v;
         try {
           const teile = await Promise.all(prompts.map((pr, j) => s.json(pr + LL.sprachRegel(), {signal: ctrl.signal, modelTier: x.stufe || 'complex', cache: false, onText: ({text}) => { laengen[j] = text.length; neu(); }})));

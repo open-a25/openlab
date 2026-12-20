@@ -8,6 +8,7 @@ cd $P/..
 python3 werkzeuge/update-liste.py .
 cp -R index.html manifest.webmanifest update.json css js icons vendor $B/assets/www/
 rm -f $B/assets/www/sw.js
+rm -rf $B/assets/www/vendor/stimme   # natürliche Stimme: lädt die App auf Wunsch von der OpenLab-Seite
 $BT/aapt2 compile --dir $P/res -o $B/res.zip
 $BT/aapt2 link -I $JAR --manifest $P/AndroidManifest.xml -A $B/assets -o $B/roh.apk --java $B/gen --auto-add-overlay -0 wasm -0 traineddata $B/res.zip
 javac --release 11 -nowarn -classpath $JAR -d $B/klassen $(find $P/src $B/gen -name '*.java') 2>&1 | grep -v "^Note:" || true

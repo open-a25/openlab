@@ -14,6 +14,7 @@ for start in ['index.html', 'manifest.webmanifest', 'css', 'js', 'icons', 'vendo
     for f in sorted(liste):
         name = os.path.relpath(f, ROOT).replace(os.sep, '/')
         if os.path.basename(f).startswith('.'): continue
+        if name.startswith('vendor/stimme/'): continue  # natürliche Stimme: lädt die App nur auf Wunsch, nie beim Update
         dateien[name] = hashlib.sha256(open(f, 'rb').read()).hexdigest()
 json.dump({'version': version, 'nativ': nativ, 'dateien': dateien}, open(os.path.join(ROOT, 'update.json'), 'w'), indent=0, sort_keys=True)
 print('update.json:', version, 'nativ', nativ, len(dateien), 'Dateien')

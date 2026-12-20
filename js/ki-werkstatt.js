@@ -217,11 +217,11 @@ MATERIAL-ENDE`;
     let themenRoh = null, analyse = null;
     const erg = await LL.ki.jsonSchritte('Claude formt dein Material', [
       {titel: 'Material analysieren', gewicht: 4, erwartet: 9000 + Math.min(6000, mt.text.length / 6), prompt: promptAuswerten(mt, p), fertig: v => { themenRoh = (v && Array.isArray(v.themen) ? v.themen : []).map(x => themaAus(x, mt.marken)).filter(Boolean); analyse = analyseAus(v && v.analyse, themenRoh.length); return mehrzahl(themenRoh.length, 'Thema', 'Themen') + (analyse && analyse.lernziele.length ? ' · ' + mehrzahl(analyse.lernziele.length, 'Lernziel', 'Lernziele') : ''); }},
-      {titel: 'Aufgaben erstellen', gewicht: 3, erwartet: () => wahl.n * 520 / 2,
+      {titel: 'Aufgaben erstellen', parallel: true, gewicht: 3, erwartet: () => wahl.n * 520 / 2,
         prompt: () => { if (!wahl.aufgaben || !themenRoh.length) return null; const na = Math.ceil(wahl.n * .55); return [promptAufgaben(mt, themenRoh, na, analyse, wahl.neu, 'a'), promptAufgaben(mt, themenRoh, wahl.n - na, analyse, wahl.neu, 'b')]; },
         verbinde: t => ({aufgaben: t.flatMap((x, j) => (Array.isArray(x && x.aufgaben) ? x.aufgaben : []).filter(a => a && TEIL[j ? 'b' : 'a'].typen.includes(a.typ)))}),
         fertig: v => mehrzahl(Array.isArray(v && v.aufgaben) ? v.aufgaben.length : 0, 'Aufgabe', 'Aufgaben')},
-      {titel: 'Aufgaben prüfen', gewicht: 2, erwartet: e => (e[1] && e[1].aufgaben ? e[1].aufgaben.length : 10) * 160 / 2,
+      {titel: 'Aufgaben prüfen', parallel: true, gewicht: 2, erwartet: e => (e[1] && e[1].aufgaben ? e[1].aufgaben.length : 10) * 160 / 2,
         prompt: e => { const l = e[1] && Array.isArray(e[1].aufgaben) ? e[1].aufgaben : []; if (!l.length) return null; const h = Math.ceil(l.length / 2); return l.length < 6 ? promptPruefen(mt, l) : [promptPruefen(mt, l.slice(0, h)), promptPruefen(mt, l.slice(h), h)]; },
         verbinde: t => ({pruefung: t.flatMap(x => Array.isArray(x && x.pruefung) ? x.pruefung : [])}),
         fertig: v => { const l = Array.isArray(v && v.pruefung) ? v.pruefung : []; return `${l.filter(x => x.urteil === 'ok').length} ok, ${l.filter(x => x.urteil === 'berichtigt').length} berichtigt, ${l.filter(x => x.urteil === 'streichen').length} gestrichen`; }}

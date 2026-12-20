@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.11.0");
+        s.setUserAgentString(s.getUserAgentString() + " OpenLabApp/2.12.0");
         web.addJavascriptInterface(new Bruecke(), "OpenLabAndroid");
         tts = new TextToSpeech(this, st -> {
             if (st != TextToSpeech.SUCCESS) return;
@@ -116,6 +116,9 @@ public class MainActivity extends Activity {
                     Map<String, String> kopf = new HashMap<>();
                     kopf.put("Cache-Control", "no-cache");
                     kopf.put("Access-Control-Allow-Origin", "https://" + HOST);
+                    // abgeschottet: erlaubt der natürlichen Stimme mehrere Rechenkerne (SharedArrayBuffer)
+                    kopf.put("Cross-Origin-Opener-Policy", "same-origin");
+                    kopf.put("Cross-Origin-Embedder-Policy", "require-corp");
                     return new WebResourceResponse(typ(pfad), typ(pfad).startsWith("text/") || typ(pfad).contains("javascript") || typ(pfad).contains("json") ? "utf-8" : null, 200, "OK", kopf, in);
                 } catch (Exception e) {
                     return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String, String>(), null);
@@ -297,7 +300,7 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
-        public String version() { return "2.11.0"; }
+        public String version() { return "2.12.0"; }
         @JavascriptInterface
         public int nativ() { return NATIV; }
         @JavascriptInterface
