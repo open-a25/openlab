@@ -276,7 +276,7 @@
     const nOpt = () => ({lang: L, tempo});
     const pool = [...new Set(S.map(s => s.icon || symbolFuer(`${s.titel} ${s.text} ${s.punkte.join(' ')}`)).filter(Boolean).concat(['stern', 'idee', 'ziel']))];
     const m = ctx.schirm(`<div class="vid" tabindex="-1">
-        <div class="v-buehne" aria-live="off"><div class="v-szene"></div>${birne()}<button class="v-skip" data-skip>Weiter ${icon('weiter')}</button><div class="v-ut" aria-hidden="true"></div></div>
+        <div class="v-buehne" aria-live="off"><div class="v-szene"></div>${birne()}<button class="v-skip" data-skip>Weiter ${icon('weiter')}</button><div class="v-ut" aria-hidden="true"></div><div class="v-warte" hidden><span class="v-warte-p"></span> Stimme wird vorbereitet …</div></div>
         <div class="v-segs">${S.map((x, n) => `<button data-s="${n}" class="${MITMACHEN.has(x.typ) ? 'mit' : ''}" aria-label="Szene ${n + 1}"><i></i></button>`).join('')}</div>
         <div class="v-leiste">
           <button class="rund" data-a="zur" aria-label="Szene zurück">${icon('zurueck')}</button>
@@ -302,7 +302,15 @@
     const mundStart = () => { mod.classList.add('spricht'); clearInterval(mundUhr); mundUhr = setInterval(() => mod.classList.toggle('auf', Math.random() > .38), 115); };
     const mundStopp = () => { clearInterval(mundUhr); mundUhr = null; mod.classList.remove('spricht', 'auf'); };
     const geste = (k, ms = 1100) => { mod.classList.remove('zeigt', 'winkt', 'froh', 'hmm'); void mod.getBoundingClientRect(); mod.classList.add(k); clearTimeout(gesteUhr); gesteUhr = setTimeout(() => mod.classList.remove(k), ms); };
-    function stopp() { zug++; kiZeile = null; warteAuf(); ruhe(); mundStopp(); try { if (window.LL && LL.neuStimme) LL.neuStimme.verwerfen(); } catch (e) { /* egal */ } }
+    function stopp() { zug++; kiZeile = null; warteAuf(); ruhe(); mundStopp(); warteZeigen(false); }
+    /* Natürliche Stimme: das ganze Video gleich vorrechnen, ab der aktuellen Szene; beim Schließen Rest verwerfen */
+    const alleSaetze = () => S.flatMap(x => saetze(x.sprecher));
+    const vorrechnen = () => { const NS = nT(); if (!NS) return; alleSaetze().forEach(x => NS.vorbereiten(x, nOpt())); for (const n of [i + 1, i]) if (S[n]) saetze(S[n].sprecher).slice().reverse().forEach(x => NS.vorbereiten(x, nOpt(), true)); };
+    const warteEl = m.querySelector('.v-warte');
+    let warteUhr = null;
+    const warteZeigen = an => { clearTimeout(warteUhr); if (!warteEl) return; if (!an) { warteEl.hidden = true; return; }
+      const zeig = () => { const NS = nT(); if (!NS) return; const a = alleSaetze(), f = a.filter(x => NS.bereit(x, nOpt())).length; warteEl.querySelector('.v-warte-p').textContent = a.length ? Math.round(f / a.length * 100) + ' %' : ''; warteEl.hidden = false; warteUhr = setTimeout(zeig, 700); };
+      warteUhr = setTimeout(zeig, 350); };
     /* Die Person hat das Vorlesen in Claude angehalten (Stopp, Esc, Fenster verlassen): Video pausieren statt weiterreden */
     const kiGestoppt = e => {
       const c = e && e.code, g = e && e.reason;
@@ -320,7 +328,7 @@
       console.warn('Natürliche Stimme', e); nPause = true;
       const h = m.querySelector('.v-hinweis'); if (h) { h.textContent = 'Die natürliche Stimme konnte gerade nicht starten. Das Video spricht mit der Gerätestimme weiter.'; h.hidden = false; }
     };
-    ctx.spaeter(() => { stopp(); clearTimeout(gesteUhr); });
+    ctx.spaeter(() => { stopp(); clearTimeout(gesteUhr); try { if (window.LL && LL.neuStimme) LL.neuStimme.verwerfen(); } catch (e) { /* egal */ } });
     const neueStimmen = () => stimmeHolen();
     try { if (window.speechSynthesis && speechSynthesis.addEventListener) { speechSynthesis.addEventListener('voiceschanged', neueStimmen); ctx.spaeter(() => speechSynthesis.removeEventListener('voiceschanged', neueStimmen)); } } catch (e) { /* egal */ }
     const zeigeKnopf = () => { root.classList.toggle('spielt', laeuft); m.querySelector('[data-a="play"]').setAttribute('aria-label', laeuft ? 'Pause' : 'Abspielen'); };
@@ -340,10 +348,11 @@
       }
       const NS = t ? nT() : null;
       if (NS) {
-        wach = setTimeout(danach, lesezeit * 4 + 30000); /* falls das Gerät sehr langsam rechnet */
-        NS.sag(t, Object.assign(nOpt(), {beginn: () => { if (z === zug) mundStart(); }}))
+        /* keine Abbruch-Uhr: lieber kurz warten (mit Anzeige) als Sätze überspringen oder schlechter klingen */
+        if (!NS.bereit(t, nOpt())) warteZeigen(true);
+        NS.sag(t, Object.assign(nOpt(), {beginn: () => { warteZeigen(false); if (z === zug) mundStart(); }}))
           .then(ganz => { if (z === zug && ganz) danach(); })
-          .catch(e => { if (z !== zug) return; warteAuf(); mundStopp(); nFehler(e); sag(t, weiter, ohneUt); });
+          .catch(e => { if (z !== zug) return; warteAuf(); mundStopp(); warteZeigen(false); if (e && e.code === 'verworfen') return; nFehler(e); sag(t, weiter, ohneUt); });
         return;
       }
       if (t && stimmeHolen() && window.speechSynthesis) {
@@ -382,7 +391,7 @@
         return;
       }
       const NS = st.length ? nT() : null;
-      if (NS) { st.forEach(x => NS.vorbereiten(x, nOpt())); const nx = S[i + 1]; if (nx) saetze(nx.sprecher).forEach(x => NS.vorbereiten(x, nOpt())); }
+      if (NS) vorrechnen();
       naechster();
     };
     const weiterNach = (t, ok) => {
@@ -454,8 +463,8 @@
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
       if (a === 'play') play();
       if (a === 'zur') geh(i - 1); if (a === 'vor') geh(i + 1);
-      if (a === 'stimme') { if (laeuft) { laeuft = false; stopp(); zeigeKnopf(); } LA.stimmeDialog(L, () => { stimme = null; nPause = false; stimmeHolen(); angebotZeigen(); }); }
-      if (a === 'tempo') { try { if (window.LL && LL.neuStimme) LL.neuStimme.verwerfen(); } catch (e) { /* egal */ } tempo = tempo === 1 ? 1.25 : tempo === 1.25 ? 1.5 : 1; b.textContent = String(tempo).replace('.', ',') + '×'; if (laeuft) spiele(); }
+      if (a === 'stimme') { if (laeuft) { laeuft = false; stopp(); zeigeKnopf(); } LA.stimmeDialog(L, () => { stimme = null; nPause = false; stimmeHolen(); angebotZeigen(); vorrechnen(); }); }
+      if (a === 'tempo') { try { if (window.LL && LL.neuStimme) LL.neuStimme.verwerfen(); } catch (e) { /* egal */ } tempo = tempo === 1 ? 1.25 : tempo === 1.25 ? 1.5 : 1; b.textContent = String(tempo).replace('.', ',') + '×'; if (laeuft) spiele(); else vorrechnen(); }
       if (a === 'ut') { ut = !ut; b.classList.toggle('an', ut); b.setAttribute('aria-pressed', ut); if (!ut) utEl.classList.remove('an'); }
       if (a === 'voll') { const d = document; const el = buehne.closest('.vid'); try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (x) { root.classList.toggle('gross'); } }
     };
@@ -488,11 +497,11 @@
       ld.disabled = true; ld.textContent = 'Wird geladen …'; angebot.dataset.laedt = '1'; const nein = angebot.querySelector('[data-neu-nein]'); if (nein) nein.hidden = true;
       const f = angebot.querySelector('.ki-fortschritt'); if (f) f.hidden = false;
       NS.laden(x => { if (!f || !f.isConnected) return; const pc = Math.round(x * 100); f.querySelector('.ki-prozent').textContent = pc + ' %'; f.querySelector('.ki-balken span').style.width = pc + '%'; f.querySelector('.ki-balken').setAttribute('aria-valuenow', pc); })
-        .then(() => { NS.setzen(true); nPause = false; delete angebot.dataset.laedt; angebot.hidden = true; stimmeHolen(); LL.meldung(laeuft ? 'Die natürliche Stimme ist bereit. Die Szene beginnt mit ihr noch einmal.' : 'Die natürliche Stimme ist bereit. Tipp auf Abspielen.');
+        .then(() => { NS.setzen(true); nPause = false; delete angebot.dataset.laedt; angebot.hidden = true; stimmeHolen(); vorrechnen(); LL.meldung(laeuft ? 'Die natürliche Stimme ist bereit. Die Szene beginnt mit ihr noch einmal.' : 'Die natürliche Stimme ist bereit. Tipp auf Abspielen.');
           if (laeuft && !root.classList.contains('wartet')) { stopp(); buehne.querySelectorAll('.tk').forEach(x => x.classList.remove('an')); spiele(); } })
         .catch(x => { console.warn(x); delete angebot.dataset.laedt; LL.meldung('Laden hat nicht geklappt. Prüf die Internetverbindung und versuch es noch einmal.'); if (ld.isConnected) { ld.disabled = false; ld.textContent = 'Nochmal versuchen'; if (f) f.hidden = true; if (nein) nein.hidden = false; } });
     };
-    angebotZeigen(); LL.on('stimmen', angebotZeigen);
+    angebotZeigen(); LL.on('stimmen', angebotZeigen); vorrechnen();
     geh(0); root.focus({preventScroll: true});
     return {stopp};
   };

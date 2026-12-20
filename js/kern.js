@@ -168,8 +168,12 @@ window.LL = (() => {
   /* Claude bietet in dieser Ansicht keine eigene Stimme an (zum Beispiel in manchen Apps): dann ehrlich darauf hinweisen */
   LL.claudeStimmeFehltHier = () => !!LL.claude && claudeTtsGeprueft && !claudeTts;
   LL.claudeStimme = () => claudeTts && !claudeTtsAus ? claudeTts : null;
-  LL.claudeStimmeAn = () => !!LL.claudeStimme() && !(LL.d && LL.d.profil && LL.d.profil.stimmen && LL.d.profil.stimmen.claude === 'aus');
-  LL.claudeStimmeSetzen = an => { if (!LL.d.profil) return; LL.d.profil.stimmen = Object.assign({}, LL.d.profil.stimmen, {claude: an ? undefined : 'aus'}); LL.merke('profil'); };
+  /* In der Claude-Version spricht immer die Claude-Stimme, wo Claude sie anbietet. Wer im Dialog die Gerätestimme wählt,
+     behält sie nur bis zum nächsten Öffnen – so bleibt niemand aus Versehen dauerhaft bei der Computerstimme hängen. */
+  let claudeSitzungAus = false;
+  LL.claudeStimmeAn = () => !!LL.claudeStimme() && !claudeSitzungAus;
+  LL.claudeStimmeSetzen = an => { claudeSitzungAus = !an;
+    if (LL.d.profil && LL.d.profil.stimmen && LL.d.profil.stimmen.claude) { LL.d.profil.stimmen = Object.assign({}, LL.d.profil.stimmen, {claude: undefined}); LL.merke('profil'); } };
   LL.claudeStimmeFehlt = () => { claudeTtsAus = true; };
 
   /* ---------- Ereignisse zwischen den Teilen ---------- */
@@ -298,7 +302,7 @@ window.LL = (() => {
   /* ---------- Seiten und Seitenwechsel ---------- */
   const seiten = {};
   LL.seite = (name, def) => { seiten[name] = def; };
-  LL.VERSION = '2.12.1';
+  LL.VERSION = '2.12.2';
   LL.PRUEFUNG_EXTRAS = []; /* weitere Knöpfe für die Prüfungsseite, von den Modulen gefüllt */
   LL.gibtSeite = n => !!(seiten[n] || seiten[n + '/']);
   LL.gehe = (pfad, ersetzen) => { const h = '#/' + pfad.replace(/^#?\/?/, ''); if (ersetzen) history.replaceState(null, '', h); else if (location.hash !== h) { location.hash = h; return; } LL.zeigen(); };

@@ -3,12 +3,12 @@
    Alle Dateien kommen aus dem Gerätespeicher (Cache „openlab-stimme“), den js/stimme-neu.js beim Laden füllt. */
 'use strict';
 const STIMMEN = ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'];
-let langsam = .5, S = null, cfg = null, idx = null, stile = null, C = null, BASIS = '', SCHRITTE = 6;
+let S = null, cfg = null, idx = null, stile = null, C = null, BASIS = '', SCHRITTE = 8;
 
 const hole = async p => { const r = await C.match(new URL(p, BASIS).href); if (!r) throw new Error('Datei fehlt: ' + p); return r; };
 
 async function start(d) {
-  BASIS = d.basis; SCHRITTE = d.schritte || 6; C = await caches.open(d.cache);
+  BASIS = d.basis; SCHRITTE = d.schritte || 8; C = await caches.open(d.cache);
   /* Rechenkern über seine echte Adresse laden: offline liefert ihn der Service Worker aus dem Gerätespeicher, in der App liegt er bei.
      So können die Hilfs-Threads ihn selbst nachladen. */
   importScripts(new URL('vendor/ort/ort.wasm.min.js', BASIS).href); // legt das globale „ort“ an
@@ -41,7 +41,7 @@ const streu = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h 
 async function sprich({text, lang, stimme, tempo}) {
   const st = stile[stimme] || stile.F1, sr = cfg.ae.sample_rate;
   const chunk = cfg.ae.base_chunk_size * cfg.ttl.chunk_compress_factor, ldim = cfg.ttl.latent_dim * cfg.ttl.chunk_compress_factor;
-  const start = performance.now(), t = vorbereiten(text, lang || 'de');
+  const t = vorbereiten(text, lang || 'de');
   const ids = BigInt64Array.from([...t].map(z => { const c = z.codePointAt(0); const i = c < idx.length ? idx[c] : -1; return BigInt(i >= 0 ? i : 0); }));
   const L = ids.length, T = (typ, data, dims) => new ort.Tensor(typ, data, dims);
   const tIds = T('int64', ids, [1, L]), tm = T('float32', new Float32Array(L).fill(1), [1, 1, L]);
@@ -61,9 +61,6 @@ async function sprich({text, lang, stimme, tempo}) {
   const f = Math.min(.12 / Math.max(1e-4, Math.sqrt(q / Math.max(1, len))), .95 / Math.max(1e-4, spitze));
   const blende = Math.min(len >> 1, Math.round(sr * .006));
   for (let i = 0; i < len; i++) { let g = f; if (i < blende) g *= i / blende; else if (i >= len - blende) g *= (len - 1 - i) / blende; out[i] *= g; }
-  /* Kommt das Gerät nicht hinterher (Rechnen dauert fast so lange wie Sprechen), mit weniger Schritten weiterrechnen – klingt kaum anders */
-  langsam = .7 * langsam + .3 * ((performance.now() - start) / 1000 / Math.max(.5, len / sr));
-  if (langsam > .85 && SCHRITTE > 4) SCHRITTE = 4;
   return {pcm: out, sr};
 }
 

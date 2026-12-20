@@ -3588,6 +3588,8 @@ window.LL.WOERTER.fr = {
 "Nein danke": "Non merci",
 "Die natürliche Stimme ist bereit. Tipp auf Abspielen.": "La voix naturelle est prête. Appuie sur Lecture.",
 "Die natürliche Stimme ist bereit. Die Szene beginnt mit ihr noch einmal.": "La voix naturelle est prête. La scène recommence avec elle.",
+"Stimme wird vorbereitet …": "Préparation de la voix …",
+"<0></0> Stimme wird vorbereitet …": "<0></0> Préparation de la voix …",
 "Datei wählen": "Choisir un fichier",
 "gefunden": "{{trouvée|trouvées}}",
 "In eine": "Dans un",

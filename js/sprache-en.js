@@ -3582,6 +3582,8 @@ window.LL.WOERTER.en = {
 "Nein danke": "No thanks",
 "Die natürliche Stimme ist bereit. Tipp auf Abspielen.": "The natural voice is ready. Tap Play.",
 "Die natürliche Stimme ist bereit. Die Szene beginnt mit ihr noch einmal.": "The natural voice is ready. The scene starts again with it.",
+"Stimme wird vorbereitet …": "Preparing the voice …",
+"<0></0> Stimme wird vorbereitet …": "<0></0> Preparing the voice …",
 "Datei wählen": "Choose file",
 "gefunden": "found",
 "In eine": "Into a",

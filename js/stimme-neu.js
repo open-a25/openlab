@@ -7,7 +7,7 @@
   const LL = window.LL;
   const SEITE = 'https://open-a25.github.io/openlab/';
   const CACHE = 'openlab-stimme';
-  const SCHRITTE = 6;
+  const SCHRITTE = 8; /* wie in der Hörprobe; weniger Schritte klingen kratzig */
   /* [Pfad, Bytes] – große Dateien liegen in Teilen (.1, .2) auf der Seite und werden beim Laden zusammengesetzt */
   const MODELL = [
     ['vendor/stimme/onnx/tts.json', 8253], ['vendor/stimme/onnx/unicode_indexer.json', 277676],
@@ -72,40 +72,77 @@
     if (fort) fort(1);
     da = true; LL.emit('stimmen'); return true;
   })().finally(() => { laedt = null; }));
-  N.entfernen = async () => { N.halt(); if (w) { w.terminate(); w = null; wStart = null; } await caches.delete(CACHE); da = false; fertig.clear(); LL.emit('stimmen'); };
+  N.entfernen = async () => { N.halt(); pool.splice(0).forEach(h => h.w && h.w.terminate()); await caches.delete(CACHE); await caches.delete(TON).catch(() => {}); da = false; fertig.clear(); fertigK.clear(); LL.emit('stimmen'); };
 
-  /* ---------- Rechnen (Worker) ---------- */
-  let w = null, wStart = null, nr = 0, job = null; const warte = [], fertig = new Map();
+  /* ---------- Rechnen (Worker) ----------
+     Immer volle Qualität (8 Schritte wie in der Hörprobe), nie weniger: Langsame Geräte rechnen voraus, statt schlechter zu klingen.
+     Mit Abschottung (COOP/COEP) rechnet ein Worker mit mehreren Kernen, sonst rechnen mehrere Worker nebeneinander (z. B. iPhone-Safari).
+     Fertige Sätze bleiben im Gerätespeicher („openlab-stimme-ton“): beim zweiten Ansehen spricht das Video sofort, auch offline. */
+  const TON = CACHE + '-ton', TON_MAX = 300;
+  const pool = [], warte = [], fertig = new Map(), fertigK = new Set(); let nr = 0, rechenZeit = 0, sprechZeit = 0, grenze = 3;
   const kuerzen = t => String(t || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
   const opt = o => ({stimme: (o && o.stimme) || N.wahl(), lang: String((o && o.lang) || 'de').slice(0, 2), tempo: +((o && o.tempo) || 1)});
-  const worker = () => wStart || (wStart = new Promise((ok, nein) => {
-    w = new Worker('js/stimme-worker.js');
+  const kerne = () => Math.max(1, navigator.hardwareConcurrency || 4);
+  const poolGroesse = () => self.crossOriginIsolated ? 1 : Math.max(1, Math.min(grenze, kerne() - 1));
+  const tonUrl = k => { let h1 = 2166136261, h2 = 5381; for (let i = 0; i < k.length; i++) { const c = k.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2, 33) ^ c; } return eigen(`__ton/${SCHRITTE}-${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}.pcm`); };
+  const tonHolen = async k => { try { const c = await caches.open(TON); const r = await c.match(tonUrl(k)); if (!r) return null; const a = new Int16Array(await r.arrayBuffer()), f = new Float32Array(a.length); for (let i = 0; i < a.length; i++) f[i] = a[i] / 32767; return {pcm: f, sr: +r.headers.get('X-Sr') || 44100}; } catch (e) { return null; } };
+  let tonZaehler = 0;
+  const tonAblegen = async (k, d) => {
+    try {
+      const a = new Int16Array(d.pcm.length); for (let i = 0; i < a.length; i++) a[i] = Math.max(-1, Math.min(1, d.pcm[i])) * 32767;
+      const c = await caches.open(TON); await c.put(tonUrl(k), new Response(a.buffer, {headers: {'X-Sr': String(d.sr)}}));
+      if (++tonZaehler % 20 === 0) { const ks = await c.keys(); for (const r of ks.slice(0, Math.max(0, ks.length - TON_MAX))) await c.delete(r); } /* älteste zuerst */
+    } catch (e) { /* Speicher voll: dann eben ohne Ablage */ }
+  };
+  const helfer = h => h.start || (h.start = new Promise((ok, nein) => {
+    const w = h.w = new Worker('js/stimme-worker.js');
     w.onmessage = e => {
       const d = e.data;
       if (d.typ === 'bereit') { ok(); return; }
       if (d.id == null) { nein(new Error(d.text || 'Stimme startet nicht')); return; }
-      const j = job; job = null; if (j && j.id === d.id) { if (d.typ === 'ton') j.ok({pcm: d.pcm, sr: d.sr}); else j.nein(new Error(d.text)); }
+      const j = h.job; h.job = null;
+      if (j && j.id === d.id) {
+        if (d.typ === 'ton') { rechenZeit += (performance.now() - j.t0) / 1000; sprechZeit += d.pcm.length / d.sr; fertigK.add(j.k); j.ok({pcm: d.pcm, sr: d.sr}); tonAblegen(j.k, d); }
+        else j.nein(new Error(d.text));
+      }
       pumpe();
     };
-    w.onerror = e => { e.preventDefault && e.preventDefault(); const f = new Error((e && e.message) || 'Stimme abgestürzt'); nein(f); if (job) { job.nein(f); job = null; } warte.splice(0).forEach(j => j.nein(f)); w = null; wStart = null; };
-    w.postMessage({typ: 'start', cache: CACHE, basis: eigen('.'), threads: self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1, schritte: SCHRITTE});
+    w.onerror = e => {
+      e.preventDefault && e.preventDefault(); const f = new Error((e && e.message) || 'Stimme abgestürzt'); nein(f); weg(h, h.job, f);
+    };
+    w.postMessage({typ: 'start', cache: CACHE, basis: eigen('.'), threads: self.crossOriginIsolated ? Math.min(4, kerne()) : 1, schritte: SCHRITTE});
   }));
-  const pumpe = () => {
-    if (job || !warte.length) return; const j = job = warte.shift();
-    worker().then(() => w.postMessage({typ: 'sag', id: j.id, text: j.text, lang: j.o.lang, stimme: j.o.stimme, tempo: j.o.tempo}))
-      .catch(f => { job = null; j.nein(f); warte.splice(0).forEach(x => x.nein(f)); });
+  /* Ein Helfer fällt aus (zu wenig Speicher?): ohne ihn weiterrechnen; fällt der letzte aus, melden */
+  const weg = (h, j, f) => {
+    if (h.job === j) h.job = null; try { if (h.w) h.w.terminate(); } catch (e) { /* egal */ }
+    const n = pool.indexOf(h); if (n < 0) return; pool.splice(n, 1); grenze = Math.max(1, pool.length);
+    if (pool.length) { if (j) warte.unshift(j); pumpe(); }
+    else { if (j) j.nein(f); warte.splice(0).forEach(x => x.nein(f)); }
   };
+  const pumpe = () => {
+    while (pool.length < poolGroesse() && warte.length > pool.filter(h => !h.job).length) pool.push({w: null, start: null, job: null});
+    for (const h of pool) {
+      if (h.job || !warte.length) continue; const j = h.job = warte.shift();
+      helfer(h).then(() => { j.t0 = performance.now(); h.w.postMessage({typ: 'sag', id: j.id, text: j.text, lang: j.o.lang, stimme: j.o.stimme, tempo: j.o.tempo}); })
+        .catch(f => weg(h, h.job === j ? j : null, f));
+    }
+  };
+  const schluessel = (text, o) => [o.stimme, o.lang, o.tempo, text].join('|');
   /* Satz vorrechnen (für flüssige Videos). vorn: vor die Warteschlange */
   N.vorbereiten = (text, o, vorn) => {
-    text = kuerzen(text); o = opt(o); const k = [o.stimme, o.lang, o.tempo, text].join('|');
+    text = kuerzen(text); o = opt(o); const k = schluessel(text, o);
     let p = fertig.get(k);
     if (p) { if (vorn) { const n = warte.findIndex(j => j.k === k); if (n > 0) warte.unshift(...warte.splice(n, 1)); } return p; }
-    p = new Promise((ok, nein) => { const j = {id: ++nr, k, text, o, ok, nein}; if (vorn) warte.unshift(j); else warte.push(j); });
-    p.catch(() => fertig.delete(k)); fertig.set(k, p);
-    if (fertig.size > 90) fertig.delete(fertig.keys().next().value);
-    pumpe(); return p;
+    p = tonHolen(k).then(d => d ? (fertigK.add(k), d) : new Promise((ok, nein) => { const j = {id: ++nr, k, text, o, ok, nein}; if (vorn) warte.unshift(j); else warte.push(j); pumpe(); }));
+    p.catch(() => { fertig.delete(k); fertigK.delete(k); }); fertig.set(k, p);
+    if (fertig.size > 160) { const alt = fertig.keys().next().value; fertig.delete(alt); fertigK.delete(alt); }
+    return p;
   };
-  /* Noch nicht begonnene Sätze verwerfen (Szene gewechselt, Pause) */
+  /* Ist der Satz schon gerechnet? Für die Anzeige „Stimme wird vorbereitet“ */
+  N.bereit = (text, o) => fertigK.has(schluessel(kuerzen(text), opt(o)));
+  /* Wie schnell rechnet dieses Gerät? (Rechenzeit je Sekunde Sprache; unter 1 = schneller als Echtzeit) */
+  N.faktor = () => sprechZeit > 2 ? rechenZeit / sprechZeit : null;
+  /* Noch nicht begonnene Sätze verwerfen (Video geschlossen, Tempo geändert) */
   N.verwerfen = () => warte.splice(0).forEach(j => { fertig.delete(j.k); j.nein(Object.assign(new Error('verworfen'), {code: 'verworfen'})); });
 
   /* ---------- Abspielen ---------- */

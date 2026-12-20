@@ -1,7 +1,7 @@
 /* OpenLab – Offline-Unterstützung. Speichert die App-Dateien auf dem Gerät.
    Texterkennung, Sprachdaten, Formel-Schriften und das Anki-Leseprogramm werden beim ersten Gebrauch gespeichert und gehen danach auch offline.
    Bei jeder neuen Fassung VERSION erhöhen. */
-const VERSION = 'openlab-2-12-1';
+const VERSION = 'openlab-2-12-2';
 const EXTRA = 'openlab-extra';
 const STIMME = 'openlab-stimme'; /* natürliche Stimme: bleibt bei Updates erhalten */
 const DATEIEN = [
@@ -16,7 +16,7 @@ const DATEIEN = [
   'vendor/katex/fonts/KaTeX_AMS-Regular.woff2', 'vendor/katex/fonts/KaTeX_Caligraphic-Bold.woff2', 'vendor/katex/fonts/KaTeX_Caligraphic-Regular.woff2', 'vendor/katex/fonts/KaTeX_Fraktur-Bold.woff2', 'vendor/katex/fonts/KaTeX_Fraktur-Regular.woff2', 'vendor/katex/fonts/KaTeX_Main-Bold.woff2', 'vendor/katex/fonts/KaTeX_Main-BoldItalic.woff2', 'vendor/katex/fonts/KaTeX_Main-Italic.woff2', 'vendor/katex/fonts/KaTeX_Main-Regular.woff2', 'vendor/katex/fonts/KaTeX_Math-BoldItalic.woff2', 'vendor/katex/fonts/KaTeX_Math-Italic.woff2', 'vendor/katex/fonts/KaTeX_SansSerif-Bold.woff2', 'vendor/katex/fonts/KaTeX_SansSerif-Italic.woff2', 'vendor/katex/fonts/KaTeX_SansSerif-Regular.woff2', 'vendor/katex/fonts/KaTeX_Script-Regular.woff2', 'vendor/katex/fonts/KaTeX_Size1-Regular.woff2', 'vendor/katex/fonts/KaTeX_Size2-Regular.woff2', 'vendor/katex/fonts/KaTeX_Size3-Regular.woff2', 'vendor/katex/fonts/KaTeX_Size4-Regular.woff2', 'vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2'
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN))); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSION && n !== EXTRA && n !== STIMME).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSION && n !== EXTRA && !n.startsWith(STIMME)).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener('message', e => { if (e.data === 'jetzt') self.skipWaiting(); });
 /* „Abgeschottet“ ausliefern (COOP/COEP): erst dann darf die natürliche Stimme mit mehreren Rechenkernen arbeiten.
    GitHub Pages kann diese Kopfzeilen nicht senden, darum setzt sie der Service Worker. OpenLab lädt ohnehin nur eigene Dateien (CSP). */

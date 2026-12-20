@@ -329,6 +329,7 @@
 .la .v-play:active{transform:scale(.92)}.la .v-play svg{width:26px;height:26px;fill:currentColor;stroke:none}
 .la .v-ic-pause{display:none}.la .vid.spielt .v-ic-play{display:none}.la .vid.spielt .v-ic-pause{display:block}
 .la .v-hinweis{margin-top:8px}
+.la .v-warte{position:absolute;z-index:4;left:50%;top:clamp(8px,3%,20px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;background:rgba(10,12,24,.72);color:#fff;font-size:14px;font-weight:600;padding:.4em .9em;border-radius:99px;pointer-events:none}.la .v-warte[hidden]{display:none}.la .v-warte-p{font-variant-numeric:tabular-nums}
 .la .v-angebot{margin-top:14px}.la .v-angebot .lz{margin:0}.la .v-angebot .lz>b{display:block;margin-bottom:4px}.la .v-angebot-t{margin:0;font-weight:400!important;color:var(--leise);font-size:15px;line-height:1.45}.la .v-angebot-t b{color:var(--ink)}.la .v-angebot .reihe{display:flex;flex-wrap:wrap}
 .la .v-angebot .ki-fortschritt{margin-top:12px}.la .v-angebot .ki-prozent{font-weight:700;font-size:15px;margin-bottom:6px}.la .v-angebot .ki-balken{height:12px;border-radius:99px;background:var(--rand);overflow:hidden}.la .v-angebot .ki-balken span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7c5cff,#c86bfa 55%,#ff8fb1);transition:width .5s}
 .la .vid:fullscreen{background:#0e1018;display:flex;flex-direction:column;justify-content:center;padding:2vh 3vw;max-width:none}
